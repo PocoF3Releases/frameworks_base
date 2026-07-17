@@ -8,6 +8,7 @@ The Android framework and System UI from Synkaeon, with a few changes on top. We
 
 **Camera and flashlight**
 
+- **The flashlight recovers.** If the camera service is busy or was restarted, System UI looks for the flash again and retries once after 1.5 seconds. Your brightness is kept, and a newer tap cancels the retry.
 - **Xiaomi Camera can reprocess photos.** Android now accepts the extra input sizes that a Xiaomi camera driver lists in `xiaomi.scaler.availableStreamConfigurations`. Without this, it rejects the camera session with an error.
 
 ## Use it
@@ -28,6 +29,7 @@ For another device, run the `git fetch` above, then pick the commit by its title
 
 | Change | Commit | Set in the overlay |
 | --- | --- | --- |
+| Flashlight recovery | `SystemUI: Recover torch requests after transient camera HAL failures` | Nothing |
 | Xiaomi camera inputs | `Camera2: Support Xiaomi vendor reprocess input configurations` | Nothing |
 
 ## Credits
