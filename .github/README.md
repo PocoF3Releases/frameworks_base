@@ -11,6 +11,10 @@ The Android framework and System UI from Synkaeon, with a few changes on top. We
 - **The flashlight recovers.** If the camera service is busy or was restarted, System UI looks for the flash again and retries once after 1.5 seconds. Your brightness is kept, and a newer tap cancels the retry.
 - **Xiaomi Camera can reprocess photos.** Android now accepts the extra input sizes that a Xiaomi camera driver lists in `xiaomi.scaler.availableStreamConfigurations`. Without this, it rejects the camera session with an error.
 
+**Under the hood**
+
+- The fingerprint and lock screen service tests match the current framework methods again.
+
 ## Use it
 
 Checkout path `frameworks/base`, branch `aosp-17`. In a synced Synkaeon tree:
