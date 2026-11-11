@@ -27,6 +27,7 @@ import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLoggin
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.screenrecord.ScreenRecordingBlurState
 import com.android.systemui.shade.ShadeBlur
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.android.systemui.window.data.repository.WindowRootViewBlurRepository.Companion.isDisableBlurSysPropSet
@@ -110,20 +111,24 @@ constructor(
     override val hasBlursActive = MutableStateFlow(false)
 
     override val isBlurSupported: StateFlow<Boolean> =
-        conflatedCallbackFlow {
-                val sendUpdate =
-                    Consumer<Boolean> { value: Boolean ->
-                        trySendWithFailureLogging(
-                            isBlurAllowed() && value,
-                            TAG,
-                            "unable to send blur enabled/disable state change",
-                        )
-                    }
-                crossWindowBlurListeners.addListener(executor, sendUpdate)
-                sendUpdate.accept(crossWindowBlurListeners.isCrossWindowBlurEnabled)
-
-                awaitClose { crossWindowBlurListeners.removeListener(sendUpdate) }
-            } // stateIn because this is backed by a binder call.
+        combine(
+                conflatedCallbackFlow {
+                    val sendUpdate =
+                        Consumer<Boolean> { value: Boolean ->
+                            trySendWithFailureLogging(
+                                value,
+                                TAG,
+                                "unable to send blur enabled/disable state change",
+                            )
+                        }
+                    crossWindowBlurListeners.addListener(executor, sendUpdate)
+                    sendUpdate.accept(crossWindowBlurListeners.isCrossWindowBlurEnabled)
+                    awaitClose { crossWindowBlurListeners.removeListener(sendUpdate) }
+                },
+                ScreenRecordingBlurState.recordingActive,
+            ) { crossWindowBlurEnabled, recordingActive ->
+                isBlurAllowed() && crossWindowBlurEnabled && !recordingActive
+            }
             .stateIn(scope, SharingStarted.Eagerly, false)
 
     override val isShadeBlurEnabled: StateFlow<Boolean> = ShadeBlur.state(context)
