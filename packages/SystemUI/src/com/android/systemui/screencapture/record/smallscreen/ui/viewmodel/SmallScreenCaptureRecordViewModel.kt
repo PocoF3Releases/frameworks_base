@@ -327,6 +327,10 @@ constructor(
         val longerDuration = recordDetailsParametersViewModel.longerDuration
         val hevc = recordDetailsParametersViewModel.hevc
         val keepScreenAwake = recordDetailsParametersViewModel.keepScreenAwake
+        val maxFps =
+            recordDetailsParametersViewModel.maxFpsSupported &&
+                !lowQuality &&
+                recordDetailsParametersViewModel.maxFps
         when (target) {
             is ScreenCaptureTarget.Fullscreen -> {
                 val shouldShowTaps = recordDetailsParametersViewModel.shouldShowTaps
@@ -341,6 +345,7 @@ constructor(
                         longerDuration = longerDuration,
                         hevc = hevc,
                         keepScreenAwake = keepScreenAwake,
+                        maxFps = maxFps,
                     )
                 )
             }
@@ -382,6 +387,7 @@ constructor(
                         longerDuration = longerDuration,
                         hevc = hevc,
                         keepScreenAwake = keepScreenAwake,
+                        maxFps = maxFps,
                     )
                 )
             }
