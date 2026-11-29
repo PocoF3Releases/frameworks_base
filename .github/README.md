@@ -13,6 +13,7 @@ The Android framework and System UI from Synkaeon, with a few changes on top. We
 
 **Under the hood**
 
+- Removing a task listener needs the same permission as adding one.
 - The fingerprint and lock screen service tests match the current framework methods again.
 
 ## Use it
