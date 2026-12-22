@@ -268,8 +268,12 @@ public class ScreenMediaRecorder {
         mMediaRecorder.setVideoFrameRate(videoParameters.mRefreshRate);
         mMediaRecorder.setVideoEncodingBitRate(videoParameters.bitrate(mLowQuality));
         mMediaRecorder.setMaxDuration(mLongerDuration ? 0 : MAX_DURATION_MS);
+        // The bit rate grows with the frame rate. Let the limit grow as well, so that a recording
+        // above 60 fps can last as long as one at 60 fps.
+        final long maxFileSize =
+                MAX_FILESIZE_BYTES * Math.max(60, videoParameters.mRefreshRate) / 60;
         mMediaRecorder.setMaxFileSize(
-                mLongerDuration ? MAX_FILESIZE_BYTES_LONGER : MAX_FILESIZE_BYTES);
+                mLongerDuration ? MAX_FILESIZE_BYTES_LONGER : maxFileSize);
 
         // Set up audio
         if (mAudioSource == MIC && !Flags.screenRecordingMicTrack()) {
