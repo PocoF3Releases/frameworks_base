@@ -105,6 +105,8 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.development.ui.compose.BuildNumber
 import com.android.systemui.development.ui.compose.rememberShowDataUsage
 import com.android.systemui.development.ui.viewmodel.BuildNumberViewModel
+import com.android.systemui.evolution.scene.shade.QsHeaderImagePanelLayer
+import com.android.systemui.evolution.scene.shade.QuickSettingsShadeHeaderImageElement
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
@@ -253,6 +255,12 @@ constructor(
                 onScrimClicked = contentViewModel::onScrimClicked,
                 glassAlpha = { contentAlphaFromBrightnessMirror },
                 fillHeight = modularPanel != null,
+                backdrop = {
+                    QsHeaderImagePanelLayer(
+                        quickSettingsContainerViewModel.shadeHeaderViewModel.qsHeaderImageInteractor,
+                        QuickSettingsShadeHeaderImageElement,
+                    )
+                },
                 onBackgroundPlaced = { bounds, topRadius, bottomRadius ->
                     contentViewModel.onShadeOverlayBoundsChanged(bounds)
                     contentViewModel.onPanelShapeInWindowChanged(
