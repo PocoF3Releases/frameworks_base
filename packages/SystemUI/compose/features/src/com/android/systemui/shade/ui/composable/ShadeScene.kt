@@ -133,7 +133,6 @@ import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibi
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
-import com.android.systemui.qs.panels.ui.compose.EditMode
 import com.android.systemui.qs.panels.ui.compose.LocalRemixQsPanel
 import com.android.systemui.qs.panels.ui.compose.QuickQuickSettings
 import com.android.systemui.qs.panels.ui.compose.RemixQsTheme
@@ -146,6 +145,7 @@ import com.android.systemui.qs.ui.composable.ModularQsEdit
 import com.android.systemui.qs.ui.composable.ModularQsGrid
 import com.android.systemui.qs.ui.composable.ModularQsPanel
 import com.android.systemui.qs.ui.composable.ModularQsPanelFactory
+import com.android.systemui.qs.ui.composable.QsEditMode
 import com.android.systemui.qs.ui.composable.QuickSettingsContent
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.qs.ui.composable.QuickSettingsShade.systemGestureExclusionInShade
@@ -1094,8 +1094,8 @@ private fun ContentScope.SplitShade(
                                         )
                                     } else {
                                         GridAnchor()
-                                        EditMode(
-                                            qsContainerViewModel.editModeViewModel,
+                                        QsEditMode(
+                                            qsContainerViewModel,
                                             Modifier.testTag("edit_mode_scene")
                                                 .padding(
                                                     horizontal =
