@@ -53,4 +53,4 @@ Pick the four recorder commits in the order shown. With maximum FPS switched off
 
 ## Credits
 
-Based on [Evolution X frameworks_base](https://github.com/Evolution-X/frameworks_base), branch `cnb-q2`. The flashlight recovery is by Marco Telesca, adapted from LineageOS change 494211. The Xiaomi camera inputs are by Ivan Martynov. License: Apache 2.0, see [NOTICE](../NOTICE).
+Based on [Evolution X frameworks_base](https://github.com/Evolution-X/frameworks_base), branch `cnb-q2`. The flashlight recovery is by Marco Telesca, adapted from LineageOS change 494211. The Xiaomi camera inputs are by johnmart19. License: Apache 2.0, see [NOTICE](../NOTICE).
