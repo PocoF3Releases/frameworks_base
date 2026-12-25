@@ -111,6 +111,7 @@ import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.evolution.scene.shade.QsHeaderImageLayer
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.rememberViewModel
@@ -434,6 +435,14 @@ private fun ContentScope.SingleShade(
             }
 
         ShadePanelScrim(viewModel.isTransparencyEnabled)
+        QsHeaderImageLayer(
+            headerViewModel.qsHeaderImageInteractor,
+            Modifier.drawPunchHole {
+                notificationsPlaceholderViewModel.singleShadeRoundedRect(
+                    with(density) { animatedScrimCornerRadius.toPx() }
+                )
+            },
+        )
         SingleShadeNestedScrollLayout(
             shadeSession = shadeSession,
             viewModel = notificationsPlaceholderViewModel,
@@ -939,6 +948,7 @@ private fun ContentScope.SplitShade(
                 .thenIf(brightnessMirrorShowing) { Modifier.gesturesDisabled() }
     ) {
         ShadePanelScrim(viewModel.isTransparencyEnabled)
+        QsHeaderImageLayer(headerViewModel.qsHeaderImageInteractor)
 
         Column(modifier = Modifier.fillMaxSize()) {
             CollapsedShadeHeader(
