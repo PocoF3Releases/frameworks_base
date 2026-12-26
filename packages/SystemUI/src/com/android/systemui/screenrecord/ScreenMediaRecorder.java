@@ -295,14 +295,18 @@ public class ScreenMediaRecorder {
                         metrics.densityDpi)
                         .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR)
                         .setSurface(mInputSurface)
-                        .setDisplayIdToMirror(mDisplayId);
+                        .setMirroringDisplayConfig(
+                                new VirtualDisplayConfig.MirroringDisplayConfig.Builder()
+                                        .setDisplayIdToMirror(mDisplayId)
+                                        .setWindowManagerMirroringEnabled(true)
+                                        .build());
 
         if (!mLowQuality && mHighRefreshRateRecording) {
             virtualDisplayConfig.setRequestedRefreshRate(videoParameters.mRefreshRate);
         }
 
         mVirtualDisplay = mMediaProjection.createVirtualDisplay(
-                virtualDisplayConfig,
+                virtualDisplayConfig.build(),
                 new VirtualDisplay.Callback() {
                     @Override
                     public void onStopped() {
