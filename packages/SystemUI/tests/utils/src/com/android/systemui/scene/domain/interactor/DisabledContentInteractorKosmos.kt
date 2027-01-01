@@ -16,10 +16,18 @@
 
 package com.android.systemui.scene.domain.interactor
 
+import com.android.systemui.deviceentry.data.repository.deviceEntryRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.shade.domain.interactor.shadeStatusBarComponentsInteractor
+import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
+import com.android.systemui.synkaeon.scene.shade.LockscreenQuickSettingsInteractor
 
 val Kosmos.disabledContentInteractor by Fixture {
-    DisabledContentInteractor(shadeStatusBarComponentsInteractor)
+    DisabledContentInteractor(
+        shadeStatusBarComponentsInteractor,
+        LockscreenQuickSettingsInteractor(applicationCoroutineScope, secureSettingsRepository),
+        deviceEntryRepository,
+    )
 }

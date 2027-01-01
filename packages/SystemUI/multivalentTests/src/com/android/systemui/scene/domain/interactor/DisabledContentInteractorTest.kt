@@ -18,17 +18,25 @@ package com.android.systemui.scene.domain.interactor
 
 import android.app.StatusBarManager
 import android.platform.test.flag.junit.SetFlagsRule
+import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.Swipe
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryRepository
+import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.ui.viewmodel.dualShadeActions
+import com.android.systemui.shade.ui.viewmodel.singleShadeActions
+import com.android.systemui.shade.ui.viewmodel.splitShadeActions
+import com.android.systemui.shared.settings.data.repository.fakeSecureSettingsRepository
 import com.android.systemui.statusbar.disableflags.data.repository.fakeDisableFlagsRepository
 import com.android.systemui.statusbar.disableflags.shared.model.DisableFlagsModel
 import com.android.systemui.testKosmos
@@ -163,5 +171,58 @@ class DisabledContentInteractorTest : SysuiTestCase() {
             fakeDisableFlagsRepository.disableFlags.value =
                 DisableFlagsModel(disable1 = StatusBarManager.DISABLE_EXPAND)
             assertThat(filtered).isEqualTo(emptyMap<UserAction, UserActionResult>())
+        }
+
+    @Test
+    fun secureLockscreenSetting_filtersAllShadeLayoutsAndRestoresAfterUnlock() =
+        kosmos.runTest {
+            val unlock = fakeDeviceEntryRepository.deviceUnlockStatus
+            unlock.value = DeviceUnlockStatus(false, null)
+            val layouts = listOf(singleShadeActions(), splitShadeActions(), dualShadeActions())
+            val unfiltered = MutableStateFlow<Map<UserAction, UserActionResult>>(emptyMap())
+            val filtered by collectLastValue(underTest.filteredUserActions(unfiltered))
+            val bouncerAction = Swipe.Up to UserActionResult(Overlays.Bouncer)
+            val setting = Settings.Secure.ENABLE_LOCKSCREEN_QUICK_SETTINGS
+            val panels = listOf(
+                Scenes.Shade, Scenes.QuickSettings,
+                Overlays.NotificationsShade, Overlays.QuickSettingsShade,
+            )
+
+            for (layout in layouts) {
+                unfiltered.value = (layout.toList() + bouncerAction).toMap()
+                fakeSecureSettingsRepository.setInt(setting, 1)
+                assertThat(filtered).isEqualTo(unfiltered.value)
+
+                fakeSecureSettingsRepository.setInt(setting, 0)
+                assertThat(filtered).isEqualTo(mapOf(bouncerAction))
+                panels.forEach { assertThat(underTest.isDisabled(it)).isTrue() }
+                assertThat(underTest.isDisabled(Overlays.Bouncer)).isFalse()
+
+                unlock.value = DeviceUnlockStatus(true, null)
+                assertThat(filtered).isEqualTo(unfiltered.value)
+                panels.forEach { assertThat(underTest.isDisabled(it)).isFalse() }
+
+                unlock.value = DeviceUnlockStatus(false, null)
+                assertThat(filtered).isEqualTo(mapOf(bouncerAction))
+            }
+        }
+
+    @Test
+    fun secureLockscreenSetting_closesOpenShadeOnRelock() =
+        kosmos.runTest {
+            val unlock = fakeDeviceEntryRepository.deviceUnlockStatus
+            unlock.value = DeviceUnlockStatus(true, null)
+            fakeSecureSettingsRepository.setInt(Settings.Secure.ENABLE_LOCKSCREEN_QUICK_SETTINGS, 0)
+            var disabledCount = 0
+            applicationCoroutineScope.launch {
+                underTest.repeatWhenDisabled(Scenes.Shade) { disabledCount++ }
+            }
+            assertThat(disabledCount).isEqualTo(0)
+            unlock.value = DeviceUnlockStatus(false, null)
+            assertThat(disabledCount).isEqualTo(1)
+            unlock.value = DeviceUnlockStatus(true, null)
+            assertThat(disabledCount).isEqualTo(1)
+            unlock.value = DeviceUnlockStatus(false, null)
+            assertThat(disabledCount).isEqualTo(2)
         }
 }

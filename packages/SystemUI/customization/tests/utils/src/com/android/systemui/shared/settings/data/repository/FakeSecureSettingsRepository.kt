@@ -38,6 +38,8 @@ class FakeSecureSettingsRepository : SecureSettingsRepository {
         return settings.map { it.getOrDefault(name, defaultValue) }
     }
 
+    override fun stringSetting(name: String): Flow<String?> = stringSetting(name, null)
+
     override suspend fun setBoolean(name: String, value: Boolean) {
         settings.value =
             settings.value.toMutableMap().apply { this[name] = (if (value) 1 else 0).toString() }

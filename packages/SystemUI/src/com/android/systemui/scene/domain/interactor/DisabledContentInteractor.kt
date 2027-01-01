@@ -19,33 +19,59 @@ package com.android.systemui.scene.domain.interactor
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
+import com.android.systemui.deviceentry.data.repository.DeviceEntryRepository
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeStatusBarComponentsInteractor
 import com.android.systemui.statusbar.disableflags.shared.model.DisableFlagsModel
+import com.android.systemui.synkaeon.scene.shade.LockscreenQuickSettingsInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 class DisabledContentInteractor
 @Inject
-constructor(private val shadeStatusBarComponentsInteractor: ShadeStatusBarComponentsInteractor) {
+constructor(
+    private val shadeStatusBarComponentsInteractor: ShadeStatusBarComponentsInteractor,
+    private val lockscreenQuickSettingsInteractor: LockscreenQuickSettingsInteractor,
+    private val deviceEntryRepository: DeviceEntryRepository,
+) {
+
+    // A split shade contains QS even when its destination is Scenes.Shade. Gate both panels
+    // here so gestures, programmatic expansion and already-open content follow the same policy.
+    private val shadeBlockedOnLockscreen: Flow<Boolean> =
+        combine(
+            lockscreenQuickSettingsInteractor.isAllowed,
+            deviceEntryRepository.deviceUnlockStatus,
+        ) { isAllowed, unlockStatus -> !isAllowed && !unlockStatus.isUnlocked }
+            .distinctUntilChanged()
 
     /** Returns `true` if the given [key] is disabled; `false` if it's enabled */
     fun isDisabled(
         key: ContentKey,
         disabledFlags: DisableFlagsModel = shadeStatusBarComponentsInteractor.disableFlags.value,
+    ): Boolean =
+        isDisabled(
+            key,
+            disabledFlags,
+            !lockscreenQuickSettingsInteractor.isAllowed.value &&
+                !deviceEntryRepository.deviceUnlockStatus.value.isUnlocked,
+        )
+
+    private fun isDisabled(
+        key: ContentKey,
+        disabledFlags: DisableFlagsModel,
+        shadeBlocked: Boolean,
     ): Boolean {
         return with(disabledFlags) {
             when (key) {
                 Scenes.Shade,
-                Overlays.NotificationsShade -> !isShadeEnabled()
+                Overlays.NotificationsShade -> shadeBlocked || !isShadeEnabled()
                 Scenes.QuickSettings,
-                Overlays.QuickSettingsShade -> !isQuickSettingsEnabled()
+                Overlays.QuickSettingsShade -> shadeBlocked || !isQuickSettingsEnabled()
                 else -> false
             }
         }
@@ -54,8 +80,9 @@ constructor(private val shadeStatusBarComponentsInteractor: ShadeStatusBarCompon
     /** Runs the given [block] each time that [key] becomes disabled. */
     suspend fun repeatWhenDisabled(key: ContentKey, block: suspend (disabled: ContentKey) -> Unit) {
         coroutineScope {
-            shadeStatusBarComponentsInteractor.disableFlags
-                .map { isDisabled(key) }
+            combine(shadeStatusBarComponentsInteractor.disableFlags, shadeBlockedOnLockscreen) {
+                    flags, shadeBlocked -> isDisabled(key, flags, shadeBlocked)
+                }
                 .distinctUntilChanged()
                 .collectLatest { isDisabled ->
                     if (isDisabled) {
@@ -72,9 +99,11 @@ constructor(private val shadeStatusBarComponentsInteractor: ShadeStatusBarCompon
     fun filteredUserActions(
         unfiltered: Flow<Map<UserAction, UserActionResult>>
     ): Flow<Map<UserAction, UserActionResult>> {
-        return combine(shadeStatusBarComponentsInteractor.disableFlags, unfiltered) {
-            disabledFlags,
-            unfilteredMap ->
+        return combine(
+            shadeStatusBarComponentsInteractor.disableFlags,
+            shadeBlockedOnLockscreen,
+            unfiltered,
+        ) { disabledFlags, shadeBlocked, unfilteredMap ->
             unfilteredMap.filterValues { actionResult ->
                 val destination =
                     when (actionResult) {
@@ -85,7 +114,7 @@ constructor(private val shadeStatusBarComponentsInteractor: ShadeStatusBarCompon
                     }
                 if (destination != null) {
                     // results that lead to a disabled destination get filtered out.
-                    !isDisabled(key = destination, disabledFlags = disabledFlags)
+                    !isDisabled(destination, disabledFlags, shadeBlocked)
                 } else {
                     // Action results that don't lead to a destination are never filtered out.
                     true

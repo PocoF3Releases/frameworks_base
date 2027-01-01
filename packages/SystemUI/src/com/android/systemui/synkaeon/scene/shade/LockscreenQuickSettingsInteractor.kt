@@ -17,12 +17,8 @@
 package com.android.systemui.synkaeon.scene.shade
 
 import android.provider.Settings
-import com.android.compose.animation.scene.UserAction
-import com.android.compose.animation.scene.UserActionResult
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.scene.shared.model.Overlays
-import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -33,8 +29,8 @@ import kotlinx.coroutines.flow.stateIn
 
 /**
  * "Quick Settings on lockscreen" for the scene container. When the user turns it off
- * ([Settings.Secure.ENABLE_LOCKSCREEN_QUICK_SETTINGS] = 0), the shade can still be pulled down on
- * the lockscreen but Quick Settings can not be opened until the device is entered.
+ * ([Settings.Secure.ENABLE_LOCKSCREEN_QUICK_SETTINGS] = 0), neither shade can be opened while
+ * the device is securely locked. Scene navigation enforces this setting centrally.
  */
 @SysUISingleton
 class LockscreenQuickSettingsInteractor
@@ -48,21 +44,4 @@ constructor(
             .intSetting(Settings.Secure.ENABLE_LOCKSCREEN_QUICK_SETTINGS, 1)
             .map { it != 0 }
             .stateIn(applicationScope, SharingStarted.Eagerly, true)
-
-    /**
-     * Removes the ways to open Quick Settings from [actions]. A swipe that would have opened the
-     * Quick Settings scene opens the shade instead.
-     */
-    fun restrict(
-        actions: List<Pair<UserAction, UserActionResult>>
-    ): List<Pair<UserAction, UserActionResult>> =
-        actions.mapNotNull { (action, result) ->
-            when {
-                result is UserActionResult.ChangeScene && result.toScene == Scenes.QuickSettings ->
-                    action to UserActionResult(Scenes.Shade)
-                result is UserActionResult.ShowOverlay &&
-                    result.overlay == Overlays.QuickSettingsShade -> null
-                else -> action to result
-            }
-        }
 }
