@@ -114,7 +114,7 @@ class MobileDataTileUserActionInteractorTest : SysuiTestCase() {
             underTest.handleInput(QSTileInputTestKtx.click(testData))
 
             verify(internetDialogManager)
-                .create(anyBoolean(), anyBoolean(), anyBoolean(), anyOrNull())
+                .createForMobileData(anyBoolean(), anyBoolean(), anyOrNull())
         }
 
     @Test
@@ -129,7 +129,7 @@ class MobileDataTileUserActionInteractorTest : SysuiTestCase() {
             underTest.handleInput(QSTileInputTestKtx.click(testData))
 
             verify(internetDialogManager)
-                .create(anyBoolean(), anyBoolean(), anyBoolean(), anyOrNull())
+                .createForMobileData(anyBoolean(), anyBoolean(), anyOrNull())
         }
 
     @Test

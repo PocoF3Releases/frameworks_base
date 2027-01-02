@@ -28,11 +28,13 @@ import com.android.systemui.animation.TransitionAnimator
 import com.android.systemui.coroutines.newTracingContext
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.qs.submenu.StyledSubmenus
 import com.android.systemui.res.R
 import com.android.systemui.retail.domain.interactor.RetailModeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.statusbar.phone.SystemUIDialog
+import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +56,7 @@ constructor(
     @Background private val bgDispatcher: CoroutineDispatcher,
     private val shadeModeInteractor: ShadeModeInteractor,
     private val retailModeInteractor: RetailModeInteractor,
+    private val styledSubmenus: Lazy<StyledSubmenus>,
 ) {
     private lateinit var coroutineScope: CoroutineScope
 
@@ -94,6 +97,25 @@ constructor(
         }
     }
 
+    /** The same as [create] with a submenu for mobile data alone, in the styles that have one. */
+    fun createForMobileData(
+        canConfigMobileData: Boolean,
+        canConfigWifi: Boolean,
+        expandable: Expandable?,
+    ) {
+        val isShown =
+            styledSubmenus
+                .get()
+                .showInternet(
+                    InternetSubmenuPage.MOBILE_DATA,
+                    canConfigMobileData,
+                    canConfigWifi,
+                    expandable,
+                )
+        if (isShown) return
+        create(aboveStatusBar = true, canConfigMobileData, canConfigWifi, expandable)
+    }
+
     /**
      * Creates an internet dialog. The dialog will be animated from [expandable] if it is not null.
      */
@@ -107,6 +129,20 @@ constructor(
             if (DEBUG) {
                 Log.d(TAG, "InternetDialog is showing, do not create it twice.")
             }
+            return
+        }
+        // The submenu takes the whole screen, which only fits a window above the status bar.
+        if (
+            aboveStatusBar &&
+                styledSubmenus
+                    .get()
+                    .showInternet(
+                        InternetSubmenuPage.of(canConfigMobileData),
+                        canConfigMobileData,
+                        canConfigWifi,
+                        expandable,
+                    )
+        ) {
             return
         }
         coroutineScope = CoroutineScope(bgDispatcher + newTracingContext("InternetDialogScope"))
