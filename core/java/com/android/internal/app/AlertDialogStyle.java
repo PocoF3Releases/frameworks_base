@@ -40,11 +40,11 @@ import com.android.internal.widget.ButtonBarLayout;
 @VisibleForTesting
 public enum AlertDialogStyle {
     COLOR_OS(2, R.style.ThemeOverlay_DialogStyle_ColorOs,
-            R.drawable.dialog_style_background_coloros, 18, 13, 16, 8, 2, true),
+            R.drawable.dialog_style_background_coloros, 18, 13, 16, 8, 2, 16, 16, true),
     ONE_UI(7, R.style.ThemeOverlay_DialogStyle_OneUi,
-            R.drawable.dialog_style_background_oneui, 17, 14, 17, 8, 3, false),
+            R.drawable.dialog_style_background_oneui, 17, 14, 17, 8, 3, 24, 20, false),
     HYPER_OS(8, R.style.ThemeOverlay_DialogStyle_HyperOs,
-            R.drawable.dialog_style_background_hyperos, 18, 16, 17, 12, 2, true);
+            R.drawable.dialog_style_background_hyperos, 18, 16, 17, 12, 2, 24, 24, true);
 
     private static final String TAG = "AlertDialogStyle";
 
@@ -57,7 +57,9 @@ public enum AlertDialogStyle {
     /** From here on the other systems have their dialogs in the middle too. */
     private static final int TABLET_WIDTH_DP = 600;
     private static final int BUTTON_BAR_TOP_DP = 16;
-    private static final int BUTTON_BAR_BOTTOM_DP = 20;
+    /** One UI has a line between its buttons. */
+    private static final int BUTTON_LINE_HEIGHT_DP = 16;
+    private static final int ONE_UI_BUTTON_HEIGHT_DP = 48;
 
     private final int mValue;
     private final @StyleRes int mOverlay;
@@ -67,12 +69,15 @@ public enum AlertDialogStyle {
     private final int mButtonSp;
     private final int mButtonSpacingDp;
     private final int mMaxButtonsInRow;
+    /** From the buttons to the edge of the dialog. */
+    private final int mButtonSideDp;
+    private final int mButtonBottomDp;
     /** Whether the title and a message of one line are in the middle. */
     private final boolean mIsCentered;
 
     AlertDialogStyle(int value, @StyleRes int overlay, @DrawableRes int background,
             int titleSp, int messageSp, int buttonSp, int buttonSpacingDp, int maxButtonsInRow,
-            boolean isCentered) {
+            int buttonSideDp, int buttonBottomDp, boolean isCentered) {
         mValue = value;
         mOverlay = overlay;
         mBackground = background;
@@ -81,6 +86,8 @@ public enum AlertDialogStyle {
         mButtonSp = buttonSp;
         mButtonSpacingDp = buttonSpacingDp;
         mMaxButtonsInRow = maxButtonsInRow;
+        mButtonSideDp = buttonSideDp;
+        mButtonBottomDp = buttonBottomDp;
         mIsCentered = isCentered;
     }
 
@@ -176,13 +183,15 @@ public enum AlertDialogStyle {
 
     private void setUpButtonBar(ButtonBarLayout bar) {
         bar.setEqualButtons(dp(bar, mButtonSpacingDp), mMaxButtonsInRow);
+        if (this == ONE_UI) {
+            bar.setDividerDrawable(bar.getContext().getDrawable(R.drawable.dialog_style_button_line));
+            bar.setDividerPadding((dp(bar, ONE_UI_BUTTON_HEIGHT_DP)
+                    - dp(bar, BUTTON_LINE_HEIGHT_DP)) / 2);
+        }
         // In the layout of SystemUI the space lies around the bar.
         if (bar.getPaddingStart() == 0) return;
-        final TypedValue side = new TypedValue();
-        bar.getContext().getTheme().resolveAttribute(R.attr.dialogPreferredPadding, side, true);
-        final int padding = (int) side.getDimension(bar.getResources().getDisplayMetrics());
-        bar.setPaddingRelative(
-                padding, dp(bar, BUTTON_BAR_TOP_DP), padding, dp(bar, BUTTON_BAR_BOTTOM_DP));
+        final int side = dp(bar, mButtonSideDp);
+        bar.setPaddingRelative(side, dp(bar, BUTTON_BAR_TOP_DP), side, dp(bar, mButtonBottomDp));
         ((View) bar.getParent()).setPadding(0, 0, 0, 0);
     }
 

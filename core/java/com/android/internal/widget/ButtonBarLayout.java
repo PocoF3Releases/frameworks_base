@@ -155,6 +155,9 @@ public class ButtonBarLayout extends LinearLayout {
         if (stacked != isStacked()) {
             setStacked(stacked);
         }
+        if (getDividerDrawable() != null) {
+            setShowDividers(stacked ? SHOW_DIVIDER_NONE : SHOW_DIVIDER_MIDDLE);
+        }
         final View spacer = findViewById(R.id.spacer);
         if (spacer != null) {
             spacer.setVisibility(View.GONE);

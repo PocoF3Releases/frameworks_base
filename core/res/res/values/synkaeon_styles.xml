@@ -28,23 +28,28 @@
     <style name="ThemeOverlay.DialogStyle" parent="">
         <item name="windowMinWidthMajor">@dimen/dialog_style_width</item>
         <item name="windowMinWidthMinor">@dimen/dialog_style_width_portrait</item>
-        <item name="buttonBarPositiveButtonStyle">@style/Widget.DialogStyle.Button.Primary</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.DialogStyle.Button</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.DialogStyle.Button</item>
     </style>
 
     <!-- ColorOS 17 -->
     <style name="ThemeOverlay.DialogStyle.ColorOs">
-        <item name="dialogCornerRadius">22dp</item>
+        <item name="dialogCornerRadius">32dp</item>
         <item name="windowBackground">@drawable/dialog_style_background_coloros</item>
-        <item name="buttonCornerRadius">25dp</item>
+        <item name="buttonCornerRadius">22dp</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.DialogStyle.Button.Accent</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.DialogStyle.Button.Small</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.DialogStyle.Button.Small</item>
     </style>
 
     <!-- One UI 9 -->
     <style name="ThemeOverlay.DialogStyle.OneUi">
         <item name="dialogCornerRadius">26dp</item>
         <item name="windowBackground">@drawable/dialog_style_background_oneui</item>
-        <item name="buttonCornerRadius">25dp</item>
+        <item name="buttonCornerRadius">24dp</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.DialogStyle.Button.Text</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.DialogStyle.Button.Text</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.DialogStyle.Button.Text</item>
     </style>
 
     <!-- HyperOS 4 -->
@@ -52,6 +57,7 @@
         <item name="dialogCornerRadius">36dp</item>
         <item name="windowBackground">@drawable/dialog_style_background_hyperos</item>
         <item name="buttonCornerRadius">16dp</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.DialogStyle.Button.Primary</item>
     </style>
 
     <style name="Widget.DialogStyle.Button" parent="Widget.DeviceDefault.Button">
@@ -69,5 +75,20 @@
     <style name="Widget.DialogStyle.Button.Primary">
         <item name="background">@drawable/dialog_style_button_primary</item>
         <item name="textColor">@color/dialog_style_button_primary_text</item>
+    </style>
+
+    <!-- ColorOS: gray, and the text of the main one has the accent color -->
+    <style name="Widget.DialogStyle.Button.Small">
+        <item name="minHeight">44dp</item>
+    </style>
+
+    <style name="Widget.DialogStyle.Button.Accent" parent="Widget.DialogStyle.Button.Small">
+        <item name="textColor">@color/dialog_style_button_accent_text</item>
+    </style>
+
+    <!-- One UI: only text -->
+    <style name="Widget.DialogStyle.Button.Text">
+        <item name="background">@drawable/dialog_style_button_text</item>
+        <item name="minHeight">48dp</item>
     </style>
 </resources>

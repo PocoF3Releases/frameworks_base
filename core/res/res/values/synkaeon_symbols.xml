@@ -129,6 +129,7 @@
     <!-- Dialogs in the look of another system -->
     <java-symbol type="dimen" name="config_dialogCornerRadius" />
     <java-symbol type="drawable" name="dialog_background_material" />
+    <java-symbol type="drawable" name="dialog_style_button_line" />
     <java-symbol type="drawable" name="dialog_style_background_coloros" />
     <java-symbol type="drawable" name="dialog_style_background_hyperos" />
     <java-symbol type="drawable" name="dialog_style_background_oneui" />
