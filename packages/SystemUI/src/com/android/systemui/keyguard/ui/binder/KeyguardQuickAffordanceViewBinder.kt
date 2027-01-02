@@ -82,8 +82,8 @@ constructor(
     private val DIM_ALPHA = 0.3f
     private val DIM_ALPHA_FOR_BLUR = 0.8f
     private val COS_ACTIVE_FILL = Color.argb(230, 255, 255, 255)
-    private val OUTLINE_DP = .42f
-    private val OUTLINE_COLOR = Color.argb(26, 255, 255, 255)
+    private val OUTLINE_DP = 1f
+    private val OUTLINE_COLOR = Color.argb(51, 255, 255, 255)
     private val TAG = "KeyguardQuickAffordanceViewBinder"
 
     private val isLockscreenBlurEnabled = isLockscreenBlurEnabled()

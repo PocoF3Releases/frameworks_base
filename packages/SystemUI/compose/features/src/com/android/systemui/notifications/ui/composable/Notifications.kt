@@ -177,6 +177,7 @@ fun ContentScope.ConstrainedNotificationStack(
     stackScrollView: NotificationScrollView,
     viewModel: NotificationsPlaceholderViewModel,
     modifier: Modifier = Modifier,
+    isAtBottom: Boolean = false,
 ) {
     Box(
         modifier =
@@ -198,6 +199,7 @@ fun ContentScope.ConstrainedNotificationStack(
             tag = "Constrained",
             viewModel = viewModel,
             stackScrollView = stackScrollView,
+            modifier = if (isAtBottom) Modifier.align(Alignment.BottomCenter) else Modifier,
         )
         HeadsUpPlaceholder(
             tag = "Constrained",

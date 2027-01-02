@@ -86,6 +86,7 @@ import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.keyguard.logging.KeyguardQuickAffordancesLogger
+import com.android.settingslib.Utils
 import com.android.systemui.Flags.composeFocusRingsOnLockScreen
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription.Companion.loadContentDescription
@@ -211,7 +212,12 @@ constructor(
         val isGlassDark = rememberDarkGlass() || LocalConfiguration.current.isNightModeActive
         val foregroundTint =
             if (style != ShortcutStyle.DEFAULT) {
-                if (quickAffordanceViewModel.isActivated) Color.Black else Color.White
+                when {
+                    quickAffordanceViewModel.isActivated -> Color.Black
+                    // The circle is light, so the icon has to be dark on a light wallpaper.
+                    style == ShortcutStyle.ONE_UI -> Color(wallpaperTextColor())
+                    else -> Color.White
+                }
             } else if (showsGlass && isGlassDark) {
                 Color.White
             } else if (quickAffordanceViewModel.isActivated) {
@@ -617,8 +623,8 @@ constructor(
 
         // For the styles other than the default one
         private const val ACTIVE_FILL_ALPHA = .9f
-        private const val OUTLINE_ALPHA = .1f
-        private val OUTLINE_WIDTH = .42.dp
+        private const val OUTLINE_ALPHA = .2f
+        private val OUTLINE_WIDTH = 1.dp
 
         private fun isAnimatedVectorDrawable(@DrawableRes res: Int, resources: Resources): Boolean {
             /**
@@ -646,6 +652,16 @@ constructor(
                 false
             }
         }
+    }
+}
+
+@Composable
+private fun wallpaperTextColor(): Int {
+    val context = LocalContext.current
+    // A wallpaper with another color comes with a new theme and configuration.
+    val configuration = LocalConfiguration.current
+    return remember(context, configuration) {
+        Utils.getColorAttrDefaultColor(context, R.attr.wallpaperTextColor)
     }
 }
 

@@ -18,10 +18,14 @@ package com.android.systemui.keyguard.ui.composable.elements
 
 import android.content.Context
 import android.view.WindowManager
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key as composeKey
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -47,7 +51,9 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.flags.FeatureFlagsClassic
 import com.android.systemui.flags.Flags
+import com.android.systemui.keyguard.ui.LockScreenLook.LockIconPlace
 import com.android.systemui.keyguard.ui.binder.DeviceEntryIconViewBinder
+import com.android.systemui.keyguard.ui.rememberLockScreenLook
 import com.android.systemui.keyguard.ui.view.DeviceEntryIconView
 import com.android.systemui.keyguard.ui.viewmodel.DeviceEntryBackgroundViewModel
 import com.android.systemui.keyguard.ui.viewmodel.DeviceEntryForegroundViewModel
@@ -105,13 +111,29 @@ constructor(
 
         @Composable
         override fun LockscreenScope<ElementContentScope>.LockscreenElement() {
-            with(contentScope) { LockIcon() }
+            val look = rememberLockScreenLook()
+            val isUdfpsSupported by
+                deviceEntryIconViewModel.get().isUdfpsSupported.collectAsStateWithLifecycle()
+            val isHidden = look?.lockIcon == LockIconPlace.NONE && !isUdfpsSupported
+            // The view only gets its color once.
+            composeKey(isHidden) {
+                with(contentScope) {
+                    LockIcon(
+                        overrideColor = Color.Transparent.takeIf { isHidden },
+                        place = look?.lockIcon,
+                    )
+                }
+            }
         }
     }
 
     @Composable
-    fun ContentScope.LockIcon(modifier: Modifier = Modifier, overrideColor: Color? = null) {
-        val lockIconBounds = rememberLockIconBounds()
+    fun ContentScope.LockIcon(
+        modifier: Modifier = Modifier,
+        overrideColor: Color? = null,
+        place: LockIconPlace? = null,
+    ) {
+        val lockIconBounds = rememberLockIconBounds(place)
         val (disposable, setDisposable) = remember { mutableStateOf<DisposableHandle?>(null) }
 
         LaunchedEffect(Unit) {
@@ -193,9 +215,12 @@ constructor(
      *
      * The bounds will have new values as the UDFPS location changes (something that definitely
      * happens shortly after device boot) or the window view bounds change.
+     *
+     * Without UDFPS the icon is at the lower end of the screen, or at its [place].
      */
+    @OptIn(ExperimentalLayoutApi::class)
     @Composable
-    private fun rememberLockIconBounds(): IntRect {
+    private fun rememberLockIconBounds(place: LockIconPlace?): IntRect {
         val isUdfpsSupported: Boolean by
             deviceEntryIconViewModel.get().isUdfpsSupported.collectAsStateWithLifecycle()
         val udfpsLocation: SensorLocation? by
@@ -206,9 +231,17 @@ constructor(
             with(density) { dimensionResource(clocksR.dimen.lock_icon_margin_bottom).roundToPx() }
 
         val windowViewBounds = LocalWindowInfo.current.containerSize
+        val statusBarHeight = WindowInsets.statusBarsIgnoringVisibility.getTop(density)
 
         val bounds: IntRect by
-            remember(isUdfpsSupported, udfpsLocation, windowViewBounds, density) {
+            remember(
+                isUdfpsSupported,
+                udfpsLocation,
+                windowViewBounds,
+                density,
+                place,
+                statusBarHeight,
+            ) {
                 derivedStateOf {
                     var widthPx = windowViewBounds.width
                     if (featureFlags.isEnabled(Flags.LOCKSCREEN_ENABLE_LANDSCAPE)) {
@@ -235,16 +268,18 @@ constructor(
 
                         val scaleFactor = deviceEntryIconViewModel.get().scaleFactor
                         val heightPx = windowViewBounds.height
+                        val placeY = place?.centerY(statusBarHeight, heightPx, density.density)
 
                         IntRect(
                             center =
                                 IntOffset(
                                     x = widthPx / 2,
                                     y =
-                                        (heightPx -
-                                                ((bottomPaddingPx + lockIconRadiusPx) *
-                                                    scaleFactor))
-                                            .toInt(),
+                                        placeY
+                                            ?: (heightPx -
+                                                    ((bottomPaddingPx + lockIconRadiusPx) *
+                                                        scaleFactor))
+                                                .toInt(),
                                 ),
                             radius = (lockIconRadiusPx * scaleFactor).toInt(),
                         )

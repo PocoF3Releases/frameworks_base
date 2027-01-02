@@ -42,6 +42,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.compose.animation.scene.Key
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.keyguard.ui.LockScreenLook
+import com.android.systemui.keyguard.ui.rememberLockScreenLook
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardQuickAffordanceViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardQuickAffordancesCombinedViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardQuickAffordancesCombinedViewModelModule.Companion.LOCKSCREEN_INSTANCE
@@ -81,16 +83,18 @@ constructor(
         @Composable
         override fun LockscreenScope<ElementContentScope>.LockscreenElement() {
             val viewModel = rememberViewModel("LockscreenLowerRegion") { viewModelFactory.create() }
-            val indicationMarginBottom = dimensionResource(R.dimen.keyguard_indication_margin_bottom)
-            val shortcutsMarginBottom = dimensionResource(R.dimen.keyguard_affordance_vertical_offset)
+            val look = rememberLockScreenLook()
+            val indicationMarginBottom = indicationMarginBottom(look)
+            val shortcutsMarginBottom = shortcutsMarginBottom(look)
             val shortcutsHeight = dimensionResource(R.dimen.keyguard_affordance_fixed_height)
             // The indication area sits between the shortcuts. Devices with a low fingerprint sensor
             // raise its bottom margin over the shortcuts instead, to keep it clear of the sensor.
             val isIndicationAreaRaised =
-                indicationMarginBottom >= shortcutsMarginBottom + shortcutsHeight
+                look != null ||
+                    indicationMarginBottom >= shortcutsMarginBottom + shortcutsHeight
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(),
+                modifier = Modifier.fillMaxWidth().padding(look),
             ) {
                 ShortcutElement(Shortcuts.Start, viewModel)
 
@@ -140,12 +144,19 @@ constructor(
         }
 
         @Composable
-        private fun Modifier.padding(): Modifier {
-            val horizontalPadding = dimensionResource(R.dimen.keyguard_affordance_horizontal_offset)
+        private fun shortcutsMarginBottom(look: LockScreenLook?): Dp =
+            if (look != null) look.shortcutCenter.y - shortcutSize().height / 2
+            else dimensionResource(R.dimen.keyguard_affordance_vertical_offset)
+
+        @Composable
+        private fun Modifier.padding(look: LockScreenLook?): Modifier {
+            val horizontalPadding =
+                if (look != null) look.shortcutCenter.x - shortcutSize().width / 2
+                else dimensionResource(R.dimen.keyguard_affordance_horizontal_offset)
             return padding(
                     start = horizontalPadding,
                     end = horizontalPadding,
-                    bottom = dimensionResource(R.dimen.keyguard_affordance_vertical_offset),
+                    bottom = shortcutsMarginBottom(look),
                 )
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom))
         }
@@ -199,6 +210,11 @@ constructor(
         }
     }
 }
+
+/** From the lower edge of the screen to the indication area. */
+@Composable
+internal fun indicationMarginBottom(look: LockScreenLook?): Dp =
+    look?.hintBottom ?: dimensionResource(R.dimen.keyguard_indication_margin_bottom)
 
 /**
  * The edges of the indication area. Only provided when it is raised over the shortcuts.

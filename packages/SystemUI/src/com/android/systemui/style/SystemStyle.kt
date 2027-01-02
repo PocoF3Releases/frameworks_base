@@ -35,7 +35,9 @@ enum class SystemStyle(val value: Int) {
         STATUS_BAR_BATTERY("status_bar_battery_look"),
         STATUS_BAR_SIGNAL("status_bar_signal_look"),
         STATUS_BAR_CLOCK("status_bar_clock_look"),
-        SHADE("shade_style");
+        SHADE("shade_style"),
+        /** The places on the lock screen, and its pages for the PIN, password and pattern. */
+        LOCK_SCREEN("lock_screen_style");
 
         /** What to observe for a change of [of], for all users. */
         val uris: List<Uri>
