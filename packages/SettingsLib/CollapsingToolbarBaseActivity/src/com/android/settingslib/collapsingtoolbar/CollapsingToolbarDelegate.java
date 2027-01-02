@@ -47,7 +47,6 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
 import com.android.settingslib.collapsingtoolbar.widget.ScrollableToolbarItemLayout;
-import com.android.settingslib.look.SettingsLook;
 import com.android.settingslib.widget.SettingsThemeHelper;
 
 import com.google.android.material.appbar.AppBarLayout;
@@ -286,10 +285,8 @@ public class CollapsingToolbarDelegate {
     }
 
     private @DrawableRes int getBackIcon() {
-        final int icon = mCoordinatorLayout == null ? 0 : SettingsLook.drawableOf(
-                mCoordinatorLayout.getContext(),
-                com.android.settingslib.look.R.attr.settingsLookBackArrow);
-        return icon != 0 ? icon : R.drawable.settingslib_expressive_icon_back;
+        return mCoordinatorLayout == null ? R.drawable.settingslib_expressive_icon_back
+                : SettingsLookToolbar.backIconOf(mCoordinatorLayout.getContext());
     }
 
     /** Returns an instance of collapsing toolbar. */

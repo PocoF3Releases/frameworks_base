@@ -204,7 +204,8 @@ private fun LookTopAppBar(
             )
         },
         titleTextStyle =
-            MaterialTheme.typography.displaySmallEmphasized.copy(
+            // The font of the other one has one weight only.
+            MaterialTheme.typography.displaySmall.copy(
                 fontSize = look.headerTextSize,
                 fontWeight = look.headerTextWeight,
             ),

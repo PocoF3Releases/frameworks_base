@@ -39,6 +39,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 
 import com.android.settingslib.collapsingtoolbar.R;
+import com.android.settingslib.collapsingtoolbar.SettingsLookToolbar;
 import com.android.settingslib.widget.SettingsThemeHelper;
 
 import com.google.android.material.appbar.AppBarLayout;
@@ -178,7 +179,8 @@ public class CollapsingCoordinatorLayout extends CoordinatorLayout {
             actionBar.setHomeButtonEnabled(true);
             actionBar.setDisplayShowTitleEnabled(true);
             if (SettingsThemeHelper.isExpressiveTheme(getContext())) {
-                actionBar.setHomeAsUpIndicator(R.drawable.settingslib_expressive_icon_back);
+                actionBar.setHomeAsUpIndicator(
+                        SettingsLookToolbar.backIconOf(getContext()));
             }
         }
     }
@@ -217,7 +219,8 @@ public class CollapsingCoordinatorLayout extends CoordinatorLayout {
             actionBar.setHomeButtonEnabled(true);
             actionBar.setDisplayShowTitleEnabled(true);
             if (SettingsThemeHelper.isExpressiveTheme(getContext())) {
-                actionBar.setHomeAsUpIndicator(R.drawable.settingslib_expressive_icon_back);
+                actionBar.setHomeAsUpIndicator(
+                        SettingsLookToolbar.backIconOf(getContext()));
             }
         }
     }

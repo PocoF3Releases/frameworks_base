@@ -19,6 +19,7 @@ import android.view.ViewGroup
 import android.widget.Toolbar
 import androidx.annotation.AttrRes
 import androidx.annotation.ColorInt
+import androidx.annotation.DrawableRes
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.graphics.ColorUtils
 import com.android.settingslib.look.R as LookR
@@ -40,6 +41,7 @@ object SettingsLookToolbar {
     private const val CIRCLE_SIZE_DP = 40
     private const val SHADOW_ALPHA = 0x3C
     private const val FADE_DP = 16
+    private const val FADE_MILLIS = 120L
     private const val FADE_ALPHA = 0xC0
 
     /**
@@ -77,12 +79,14 @@ object SettingsLookToolbar {
 
     /**
      * Lets the content fade out below [appBar] where the look has that, and returns the view for
-     * it. It is a still picture that lies on the page, in the color of the page.
+     * it. It is a still picture in the color of the page, which only appears when the content
+     * begins to go below the bar. A page without a large title cannot tell that, so it has none.
      */
     @JvmStatic
     fun addFadeBelow(appBar: AppBarLayout): View? {
         val context = appBar.context
         if (SettingsLook.of(context) != SettingsLook.HYPER_OS) return null
+        if (SettingsLook.headerHeightOf(context) == 0) return null
         val page = appBar.parent as? CoordinatorLayout ?: return null
         val fade = View(context)
         fade.id = ThemeR.id.settingslib_look_fade
@@ -97,7 +101,17 @@ object SettingsLookToolbar {
         params.anchorId = appBar.id
         params.anchorGravity = Gravity.BOTTOM
         params.gravity = Gravity.BOTTOM
+        fade.alpha = 0f
         page.addView(fade, params)
+        var isShown = false
+        appBar.addOnOffsetChangedListener(
+            AppBarLayout.OnOffsetChangedListener { bar, offset ->
+                val isSmall = bar.totalScrollRange > 0 && -offset >= bar.totalScrollRange
+                if (isSmall != isShown) {
+                    isShown = isSmall
+                    fade.animate().alpha(if (isSmall) 1f else 0f).setDuration(FADE_MILLIS)
+                }
+            })
         return fade
     }
 
@@ -116,14 +130,14 @@ object SettingsLookToolbar {
     @SuppressLint("RestrictedApi")
     private fun applyTexts(collapsing: CollapsingToolbarLayout) {
         val context = collapsing.context
-        val font =
-            SettingsLookFont.familyOf(context)?.let { Typeface.create(it, Typeface.NORMAL) }
+        // The fonts of the stock titles have one weight only.
+        val font = SettingsLookFont.typefaceOf(context)
         val density = context.resources.displayMetrics.density
         val margin = context.size(LookR.attr.settingsLookHeaderMargin)
         collapsing.setExpandedTitleTextSize(
             context.size(LookR.attr.settingsLookHeaderTextSize).toFloat())
         collapsing.setExpandedTitleTypeface(
-            (font ?: collapsing.expandedTitleTypeface).withWeight(
+            font.withWeight(
                 context.weight(LookR.attr.settingsLookHeaderTextWeight)))
         collapsing.expandedTitleMarginStart = margin
         collapsing.expandedTitleMarginEnd = margin
@@ -135,12 +149,19 @@ object SettingsLookToolbar {
         collapsing.setCollapsedTitleTextSize(
             context.size(LookR.attr.settingsLookBarTextSize).toFloat())
         collapsing.setCollapsedTitleTypeface(
-            (font ?: collapsing.collapsedTitleTypeface).withWeight(
+            font.withWeight(
                 context.weight(LookR.attr.settingsLookBarTextWeight)))
         if (SettingsLook.has(context, LookR.attr.settingsLookBarTextCentered)) {
             collapsing.collapsedTitleGravity = Gravity.CENTER
         }
     }
+
+    /** The back arrow for a page with [context], that of the stock look if it has no other. */
+    @JvmStatic
+    @DrawableRes
+    fun backIconOf(context: Context): Int =
+        SettingsLook.drawableOf(context, LookR.attr.settingsLookBackArrow).takeIf { it != 0 }
+            ?: R.drawable.settingslib_expressive_icon_back
 
     /** Puts the back arrow and the small title of an inner page where the look has them. */
     private fun placeBar(toolbar: Toolbar) {

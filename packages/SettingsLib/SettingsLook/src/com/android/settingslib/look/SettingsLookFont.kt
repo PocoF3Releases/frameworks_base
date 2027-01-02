@@ -28,6 +28,11 @@ object SettingsLookFont {
         return value.string?.toString()
     }
 
+    /** The font for texts of any weight, that of the look or the one of the system. */
+    @JvmStatic
+    fun typefaceOf(context: Context): Typeface =
+        Typeface.create(familyOf(context) ?: bodyFamilyOf(context.resources), Typeface.NORMAL)
+
     /** Whether the phone has [family], and the user did not pick another font. */
     internal fun canUse(family: String, resources: Resources): Boolean =
         hasFamily(family) && !hasFamily(USER_FAMILY) && isDefault(bodyFamilyOf(resources))

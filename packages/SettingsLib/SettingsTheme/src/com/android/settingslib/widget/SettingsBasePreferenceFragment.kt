@@ -279,6 +279,11 @@ abstract class SettingsBasePreferenceFragment : PreferenceFragmentCompat() {
             val viewHolder = parent.getChildViewHolder(view)
             val position = viewHolder.bindingAdapterPosition
 
+            if (position == 0 && startsWithCard(view, parent.adapter)) {
+                outRect.top =
+                    view.resources.getDimensionPixelSize(
+                        R.dimen.settingslib_expressive_space_extrasmall4)
+            }
             getLookSpacing(view, parent.adapter, position)?.let {
                 outRect.bottom = it
                 return
@@ -298,6 +303,11 @@ abstract class SettingsBasePreferenceFragment : PreferenceFragmentCompat() {
                 bottom = view.resources.getDimensionPixelSize(dimensionResId)
             }
         }
+
+        /** Whether the first row is a card in a look, and not a category with its own space. */
+        private fun startsWithCard(view: View, adapter: RecyclerView.Adapter<*>?) =
+            SettingsLook.of(view.context) != SettingsLook.STOCK &&
+                (adapter as? PreferenceGroupAdapter)?.getItem(0) !is PreferenceCategory
 
         /**
          * The space below a row in a look, or null where it is the stock one. The rows of a card
