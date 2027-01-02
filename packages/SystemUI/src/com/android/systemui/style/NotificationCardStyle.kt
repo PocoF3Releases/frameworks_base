@@ -85,6 +85,9 @@ object NotificationCardStyle {
             dark = longArrayOf(0xF7171717, 0xF7171717, 0xF7171717, 0xFF171717),
         )
 
+    /** A card of HyperOS in the shade, which is see-through glass on the backdrop of its frame. */
+    private const val HYPER_OS_GLASS = 0x1FFFFFFF
+
     private const val LIGHT_HEADS_UP_EDGE = 0x14000000
     private const val DARK_HEADS_UP_EDGE = 0x1FFFFFFF
 
@@ -102,6 +105,15 @@ object NotificationCardStyle {
     var headsUp = SystemStyle.STOCK
         private set
 
+    /**
+     * The style of what is around the cards in the shade, see [SystemStyles.shade]. Its backdrop is
+     * dark in both themes, so the cards are too, wherever they are: they have one look at a time.
+     */
+    @JvmStatic
+    @Volatile
+    var shade = SystemStyle.STOCK
+        private set
+
     /** Reads the styles unless they are known. */
     @JvmStatic
     fun start(context: Context) {
@@ -113,16 +125,20 @@ object NotificationCardStyle {
     fun update(context: Context): Boolean {
         val oldCards = cards
         val oldHeadsUp = headsUp
+        val oldShade = shade
         set(
             cards = SystemStyle.of(context, SystemStyle.Part.NOTIFICATION_CARDS),
             headsUp = SystemStyle.of(context, SystemStyle.Part.HEADS_UP),
+            shade = SystemStyles.readShade(context),
         )
-        return cards != oldCards || headsUp != oldHeadsUp
+        return cards != oldCards || headsUp != oldHeadsUp || shade != oldShade
     }
 
     @VisibleForTesting
-    fun set(cards: SystemStyle, headsUp: SystemStyle) {
+    @JvmOverloads
+    fun set(cards: SystemStyle, headsUp: SystemStyle, shade: SystemStyle = SystemStyle.STOCK) {
         isRead = true
+        this.shade = shade
         this.cards = cards
         this.headsUp = headsUp
     }
@@ -134,6 +150,18 @@ object NotificationCardStyle {
     /** Whether the heads-ups have a look of their own. */
     @JvmStatic
     fun hasHeadsUp(): Boolean = headsUp != SystemStyle.STOCK
+
+    /** Whether the cards are dark in the light theme too. */
+    @JvmStatic
+    fun isAlwaysDark(context: Context): Boolean {
+        start(context)
+        return shade != SystemStyle.STOCK
+    }
+
+    /** Whether a card that rests in the shade is see-through glass with a lit rim. */
+    @JvmStatic
+    fun hasGlassInShade(): Boolean =
+        cards == SystemStyle.HYPER_OS && shade == SystemStyle.HYPER_OS
 
     private fun look(style: SystemStyle): Look? =
         when (style) {
@@ -175,6 +203,7 @@ object NotificationCardStyle {
     @ColorInt
     fun fill(isHeadsUp: Boolean, place: Place, isNight: Boolean, @ColorInt default: Int): Int {
         val look = look(if (isHeadsUp) headsUp else cards) ?: return default
+        if (!isHeadsUp && place == Place.SHADE && hasGlassInShade()) return HYPER_OS_GLASS
         return (if (isNight) look.dark else look.light)[place.ordinal].toInt()
     }
 

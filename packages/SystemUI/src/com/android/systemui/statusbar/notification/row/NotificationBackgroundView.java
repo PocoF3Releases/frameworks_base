@@ -379,13 +379,20 @@ public class NotificationBackgroundView extends View implements Dumpable,
 
     private void drawGlassRim(Canvas canvas, Rect bounds) {
         // The material of the heads-up draws its own edge.
-        if (bounds.isEmpty() || !mGlassCard || (mPanelGlass && mPanelShown > 0f)
+        if (bounds.isEmpty() || !(mGlassCard || hasStyledGlass())
+                || (mPanelGlass && mPanelShown > 0f)
                 || mHeadsUpMaterial != BackgroundBlurDrawable.MATERIAL_NONE) {
             return;
         }
         mGlassBounds.set(bounds);
         LiquidGlass.drawRim(canvas, mGlassBounds, mCornerRadii,
                 getResources().getDisplayMetrics().density, /* darkEdge= */ !mCosGlass);
+    }
+
+    /** Whether the style of the cards makes this one see-through glass, without Liquid Glass. */
+    private boolean hasStyledGlass() {
+        return hasShadeGlass() && !mShouldBlurBehind && !mHeadsUpCard
+                && NotificationCardStyle.hasGlassInShade();
     }
 
     /** Sets whether the card is a heads-up that blurs the app behind it. */

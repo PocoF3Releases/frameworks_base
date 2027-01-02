@@ -95,6 +95,40 @@ class NotificationCardStyleTest : SysuiTestCase() {
     }
 
     @Test
+    fun shadeWithoutAFrame_leavesTheCardsAsTheyAre() {
+        for (style in SystemStyle.entries) {
+            NotificationCardStyle.set(style, style)
+            assertThat(NotificationCardStyle.isAlwaysDark(mContext)).isFalse()
+            assertThat(NotificationCardStyle.hasGlassInShade()).isFalse()
+        }
+    }
+
+    @Test
+    fun frameOfTheShade_makesTheCardsDark() {
+        for (style in SystemStyle.entries - SystemStyle.STOCK) {
+            NotificationCardStyle.set(SystemStyle.STOCK, SystemStyle.STOCK, shade = style)
+            assertThat(NotificationCardStyle.isAlwaysDark(mContext)).isTrue()
+        }
+    }
+
+    @Test
+    fun cardsOfHyperOs_areGlassOnlyInTheShadeWithTheirFrame() {
+        NotificationCardStyle.set(SystemStyle.HYPER_OS, SystemStyle.HYPER_OS)
+        val card = NotificationCardStyle.fill(false, Place.SHADE, true, 0)
+        NotificationCardStyle.set(SystemStyle.HYPER_OS, SystemStyle.HYPER_OS, SystemStyle.ONE_UI)
+        assertThat(NotificationCardStyle.fill(false, Place.SHADE, true, 0)).isEqualTo(card)
+        NotificationCardStyle.set(SystemStyle.HYPER_OS, SystemStyle.HYPER_OS, SystemStyle.HYPER_OS)
+        val glass = NotificationCardStyle.fill(false, Place.SHADE, true, 0)
+        assertThat(Color.alpha(glass)).isLessThan(Color.alpha(card))
+        for (place in Place.entries - Place.SHADE) {
+            assertThat(Color.alpha(NotificationCardStyle.fill(false, place, true, 0)))
+                .isGreaterThan(200)
+        }
+        assertThat(Color.alpha(NotificationCardStyle.fill(true, Place.SHADE, true, 0)))
+            .isGreaterThan(200)
+    }
+
+    @Test
     fun solidFill_coversWhatIsBehind() {
         for (style in SystemStyle.entries - SystemStyle.STOCK) {
             NotificationCardStyle.set(style, style)

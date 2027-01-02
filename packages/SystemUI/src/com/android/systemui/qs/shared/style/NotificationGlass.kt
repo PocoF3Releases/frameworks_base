@@ -65,7 +65,7 @@ object NotificationGlass {
     private val notify = Runnable {
         val context = appContext ?: return@Runnable
         NotificationCardStyle.update(context)
-        val isDarkGlass = hasDarkGlass(context)
+        val isDarkGlass = isDark(context)
         // The content keeps the colors it was inflated with. In the dark theme they are the same.
         val text = textChanged || (isDarkGlass != wasDarkGlass && !isNight(context))
         wasDarkGlass = isDarkGlass
@@ -82,7 +82,7 @@ object NotificationGlass {
         if (observing) return
         observing = true
         appContext = context.applicationContext
-        wasDarkGlass = hasDarkGlass(context)
+        wasDarkGlass = isDark(context)
         val axTint =
             listOf(
                     AxBlurCustomization.TINT_ENABLED,
@@ -114,7 +114,9 @@ object NotificationGlass {
                 )
                 .map { Settings.Secure.getUriFor(it) } +
                 // The header and the spaces in a group are read with the views.
-                (SystemStyle.Part.NOTIFICATION_CARDS.uris + SystemStyle.Part.HEADS_UP.uris)
+                (SystemStyle.Part.NOTIFICATION_CARDS.uris +
+                        SystemStyle.Part.HEADS_UP.uris +
+                        SystemStyle.Part.SHADE.uris)
                     .distinct()
         val observer =
             object : ContentObserver(handler) {
@@ -167,13 +169,17 @@ object NotificationGlass {
     private fun hasDarkGlass(context: Context): Boolean =
         canBeGlass(context) && LiquidGlassShade.isDarkGlass(context)
 
+    /** Whether the cards are dark in the light theme too, on glass or in the frame of a style. */
+    private fun isDark(context: Context): Boolean =
+        NotificationCardStyle.isAlwaysDark(context) || hasDarkGlass(context)
+
     /**
      * The context to resolve the colors of a card and its content from: [context] itself, or one
-     * with the dark theme where the glass is dark in both themes. Creating that one is not cheap.
+     * with the dark theme where the shade is dark in both themes. Creating that one is not cheap.
      */
     @JvmStatic
     fun cardContext(context: Context): Context =
-        if (canBeGlass(context)) LiquidGlassShade.glassContext(context) else context
+        if (isDark(context)) LiquidGlassShade.darkContext(context) else context
 
     /** Whether the notifications of the shade sit on glass. */
     @JvmStatic

@@ -47,6 +47,7 @@ import com.android.systemui.statusbar.notification.row.dagger.BundleRowComponent
 import com.android.systemui.statusbar.notification.row.dagger.ExpandableNotificationRowComponent
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.BundleHeaderViewModel
 import com.android.systemui.statusbar.notification.stack.NotificationListContainer
+import com.android.systemui.style.NotificationCardStyle
 import com.android.systemui.util.time.SystemClock
 import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import dagger.Lazy
@@ -189,7 +190,11 @@ private fun HeaderComposeViewContent(
                 traceName = "BundleHeaderViewModel",
                 factory = bundleHeaderViewModelFactory,
             )
-        GlassTheme(onGlass = NotificationGlass.canBeGlass(LocalContext.current)) {
+        val context = LocalContext.current
+        GlassTheme(
+            onGlass = NotificationGlass.canBeGlass(context),
+            isDark = NotificationCardStyle.isAlwaysDark(context),
+        ) {
             BundleHeader(viewModel)
         }
         DisposableEffect(viewModel) {
