@@ -7,6 +7,7 @@ package com.android.settingslib.widget
 
 import android.content.Context
 import android.content.DialogInterface
+import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.Window
@@ -20,6 +21,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import com.android.settingslib.look.R as LookR
 import com.android.settingslib.look.SettingsLook
+import com.android.settingslib.look.SettingsLookFont
 import com.android.settingslib.widget.theme.R
 
 /**
@@ -46,6 +48,13 @@ internal object SettingsLookDialogs : FragmentManager.FragmentLifecycleCallbacks
         SettingsLook.has(context, LookR.attr.settingsLookDialogAtBottom) &&
             context.resources.configuration.smallestScreenWidthDp < TABLET_WIDTH_DP
 
+    override fun onFragmentViewCreated(
+        manager: FragmentManager, fragment: Fragment, view: View, savedInstanceState: Bundle?,
+    ) {
+        // Pages with a layout of their own. The rows of a list get it when they are made.
+        SettingsLookFont.applyTo(view)
+    }
+
     override fun onFragmentStarted(manager: FragmentManager, fragment: Fragment) {
         val dialog = (fragment as? DialogFragment)?.dialog ?: return
         // Others, such as a sheet or a page without a frame, have a place of their own.
@@ -53,6 +62,7 @@ internal object SettingsLookDialogs : FragmentManager.FragmentLifecycleCallbacks
         val window = dialog.window ?: return
         if (areAtBottom(window.context)) moveToBottom(window)
         alignTitle(window)
+        SettingsLookFont.applyTo(window.decorView)
         val buttons = BUTTONS.map { id ->
             if (dialog is AlertDialog) dialog.getButton(id)
             else (dialog as android.app.AlertDialog).getButton(id)

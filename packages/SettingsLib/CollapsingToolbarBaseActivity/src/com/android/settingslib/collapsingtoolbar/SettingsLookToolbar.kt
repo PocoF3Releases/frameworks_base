@@ -14,6 +14,7 @@ import android.widget.Toolbar
 import androidx.annotation.AttrRes
 import com.android.settingslib.look.R as LookR
 import com.android.settingslib.look.SettingsLook
+import com.android.settingslib.look.SettingsLookFont
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.CollapsingToolbarLayout
 
@@ -49,12 +50,14 @@ object SettingsLookToolbar {
     @SuppressLint("RestrictedApi")
     private fun applyTexts(collapsing: CollapsingToolbarLayout) {
         val context = collapsing.context
+        val font =
+            SettingsLookFont.familyOf(context)?.let { Typeface.create(it, Typeface.NORMAL) }
         val density = context.resources.displayMetrics.density
         val margin = context.size(LookR.attr.settingsLookHeaderMargin)
         collapsing.setExpandedTitleTextSize(
             context.size(LookR.attr.settingsLookHeaderTextSize).toFloat())
         collapsing.setExpandedTitleTypeface(
-            collapsing.expandedTitleTypeface.withWeight(
+            (font ?: collapsing.expandedTitleTypeface).withWeight(
                 SettingsLook.numberOf(context, LookR.attr.settingsLookHeaderTextWeight, 400f)
                     .toInt()))
         collapsing.expandedTitleMarginStart = margin
@@ -67,7 +70,7 @@ object SettingsLookToolbar {
         collapsing.setCollapsedTitleTextSize(
             context.size(LookR.attr.settingsLookBarTextSize).toFloat())
         collapsing.setCollapsedTitleTypeface(
-            collapsing.collapsedTitleTypeface.withWeight(BAR_TEXT_WEIGHT))
+            (font ?: collapsing.collapsedTitleTypeface).withWeight(BAR_TEXT_WEIGHT))
         if (SettingsLook.has(context, LookR.attr.settingsLookBarTextCentered)) {
             collapsing.collapsedTitleGravity = Gravity.CENTER
             centerBetweenButtons(collapsing.findViewById(R.id.action_bar))

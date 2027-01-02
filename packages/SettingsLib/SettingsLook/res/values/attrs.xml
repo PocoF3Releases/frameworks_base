@@ -34,6 +34,8 @@
     <attr name="settingsLookRowTextWeight" format="integer" />
     <attr name="settingsLookSummaryTextSize" format="dimension" />
     <attr name="settingsLookIconSize" format="dimension" />
+    <!-- The name of a font. Missing with the font of the system, or one that the user picked. -->
+    <attr name="settingsLookFont" format="string" />
     <!-- Whether a short value is at the end of the row, and not below its title -->
     <attr name="settingsLookValueAtEnd" format="boolean" />
     <!-- At the end of a row that opens a page, and of one that opens a list. Missing without one. -->
@@ -72,7 +74,6 @@
     <!-- The search field of the first page -->
     <attr name="settingsLookSearchHeight" format="dimension" />
     <attr name="settingsLookSearchColor" format="color" />
-    <attr name="settingsLookSearchAtBottom" format="boolean" />
 
     <attr name="settingsLookSliderHeight" format="dimension" />
     <attr name="settingsLookSliderThumb" format="dimension" />

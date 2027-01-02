@@ -15,7 +15,7 @@
         <item name="settingsLookRowPaddingVertical">14dp</item>
         <item name="settingsLookRowMinHeight">60dp</item>
         <item name="settingsLookDividerHeight">0.33dp</item>
-        <item name="settingsLookDividerStartWithIcon">76dp</item>
+        <item name="settingsLookDividerStartWithIcon">72dp</item>
         <item name="settingsLookSwitchWidth">44dp</item>
         <item name="settingsLookSwitchHeight">24dp</item>
         <item name="settingsLookSwitchThumb">18dp</item>
@@ -23,7 +23,7 @@
         <item name="settingsLookRowTextSize">16sp</item>
         <item name="settingsLookRowTextWeight">500</item>
         <item name="settingsLookSummaryTextSize">14sp</item>
-        <item name="settingsLookIconSize">32dp</item>
+        <item name="settingsLookIconSize">24dp</item>
         <item name="settingsLookValueAtEnd">true</item>
         <item name="settingsLookArrow">@drawable/settings_look_arrow_wide</item>
         <item name="settingsLookMenuArrow">@drawable/settings_look_menu_arrow_wide</item>
@@ -41,7 +41,6 @@
         <item name="settingsLookSectionPadding">16dp</item>
         <item name="settingsLookSearchHeight">40dp</item>
         <item name="settingsLookSearchColor">?attr/settingsLookCardColor</item>
-        <item name="settingsLookSearchAtBottom">false</item>
         <item name="settingsLookSliderHeight">20dp</item>
         <item name="settingsLookSliderThumb">12dp</item>
         <item name="settingsLookDialogCentered">true</item>
@@ -84,7 +83,6 @@
         <item name="settingsLookSectionPadding">16dp</item>
         <item name="settingsLookSearchHeight">52dp</item>
         <item name="settingsLookSearchColor">?attr/settingsLookCardColor</item>
-        <item name="settingsLookSearchAtBottom">true</item>
         <item name="settingsLookSliderHeight">14dp</item>
         <item name="settingsLookSliderThumb">20dp</item>
         <item name="settingsLookDialogCentered">false</item>
@@ -130,7 +128,6 @@
         <item name="settingsLookSectionPadding">16dp</item>
         <item name="settingsLookSearchHeight">44dp</item>
         <item name="settingsLookSearchColor">?attr/settingsLookCardColor</item>
-        <item name="settingsLookSearchAtBottom">false</item>
         <item name="settingsLookSliderHeight">28dp</item>
         <item name="settingsLookSliderThumb">20dp</item>
         <item name="settingsLookDialogCentered">true</item>
@@ -182,5 +179,13 @@
         <item name="settingsLookArrowColor">@color/settings_look_hyperos_arrow</item>
         <item name="settingsLookSearchColor">@color/settings_look_hyperos_search</item>
         <item name="settingsLookOnAccentColor">@android:color/white</item>
+    </style>
+
+    <style name="ThemeOverlay.SettingsLook.ColorOs.Font" parent="">
+        <item name="settingsLookFont">google-sans-flex</item>
+    </style>
+
+    <style name="ThemeOverlay.SettingsLook.OneUi.Font" parent="">
+        <item name="settingsLookFont">oneuisans</item>
     </style>
 </resources>

@@ -31,7 +31,12 @@ constructor(
 
     /** Puts the look on [theme]. To be called after each style that the activity sets itself. */
     fun applyTo(theme: Resources.Theme) {
-        val choice = choice ?: SettingsLookChoice.read(activity).also { choice = it }
+        val choice =
+            choice
+                ?: SettingsLookChoice.read(activity).also {
+                    choice = it
+                    if (it.isGray) SettingsLookColors.install(activity, it.look)
+                }
         choice.applyTo(theme, widgets)
     }
 

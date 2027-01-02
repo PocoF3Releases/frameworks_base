@@ -446,9 +446,9 @@ private class SettingsTypography(settingsFontFamily: SettingsFontFamily) {
 }
 
 @Composable
-internal fun rememberSettingsTypography(): Typography {
-    val settingsFontFamily = rememberSettingsFontFamily()
-    return remember {
+internal fun rememberSettingsTypography(lookFont: String? = null): Typography {
+    val settingsFontFamily = rememberSettingsFontFamily(lookFont)
+    return remember(lookFont) {
         if (isSpaExpressiveEnabled) SettingsTypography(settingsFontFamily).expressiveTypography
         else SettingsTypography(settingsFontFamily).typography
     }

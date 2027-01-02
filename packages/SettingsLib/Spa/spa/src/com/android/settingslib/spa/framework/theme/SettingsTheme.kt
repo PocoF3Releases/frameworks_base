@@ -40,7 +40,7 @@ fun SettingsTheme(content: @Composable () -> Unit) {
     val isDarkTheme = isSystemInDarkTheme()
     val look = rememberSettingsLook()
     val colorScheme = materialColorScheme(isDarkTheme)
-    val typography = rememberSettingsTypography()
+    val typography = rememberSettingsTypography(look?.font)
 
     MaterialExpressiveTheme(
         colorScheme = remember(look, colorScheme) { look?.applyTo(colorScheme) ?: colorScheme },

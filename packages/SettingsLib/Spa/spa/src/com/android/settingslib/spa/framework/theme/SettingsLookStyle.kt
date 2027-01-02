@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.settingslib.look.R as LookR
 import com.android.settingslib.look.SettingsLook
+import com.android.settingslib.look.SettingsLookFont
 
 /** The sizes of a [SettingsLook] for Compose, taken from the theme of the activity. */
 @Immutable
@@ -47,6 +48,8 @@ class SettingsLookStyle private constructor(context: Context) {
     val switchThumb = dimension(context, LookR.attr.settingsLookSwitchThumb)
     val switchInset = dimension(context, LookR.attr.settingsLookSwitchInset)
     val cardShape = RoundedCornerShape(corner)
+    /** The name of the font, or null for that of the system. */
+    val font = SettingsLookFont.familyOf(context)
     private val rowTextSize = textSize(context, LookR.attr.settingsLookRowTextSize)
     private val rowTextWeight = weight(context, LookR.attr.settingsLookRowTextWeight)
     private val summaryTextSize = textSize(context, LookR.attr.settingsLookSummaryTextSize)

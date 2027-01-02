@@ -19,12 +19,14 @@ import androidx.annotation.StyleRes
 /**
  * How the lists of Settings are drawn. The values are those of the system style, see
  * com.android.systemui.style.SystemStyle. [overlay] has the sizes and [grayOverlay] the colors of
- * that system, which replace those of the wallpaper.
+ * that system, which replace those of the wallpaper. HyperOS has the font of our system.
  */
 enum class SettingsLook(
     val value: Int,
     @StyleRes internal val overlay: Int,
     @StyleRes internal val grayOverlay: Int,
+    @StyleRes internal val fontOverlay: Int = 0,
+    internal val font: String = "",
 ) {
     /** The look of AOSP. Its theme has none of the attributes of a look. */
     STOCK(0, 0, 0),
@@ -32,11 +34,15 @@ enum class SettingsLook(
         2,
         R.style.ThemeOverlay_SettingsLook_ColorOs,
         R.style.ThemeOverlay_SettingsLook_ColorOs_Gray,
+        R.style.ThemeOverlay_SettingsLook_ColorOs_Font,
+        "google-sans-flex",
     ),
     ONE_UI(
         7,
         R.style.ThemeOverlay_SettingsLook_OneUi,
         R.style.ThemeOverlay_SettingsLook_OneUi_Gray,
+        R.style.ThemeOverlay_SettingsLook_OneUi_Font,
+        "oneuisans",
     ),
     HYPER_OS(
         8,
@@ -135,6 +141,9 @@ data class SettingsLookChoice(val look: SettingsLook, val isGray: Boolean) {
         if (widgets != 0) theme.applyStyle(widgets, true)
         theme.applyStyle(look.overlay, true)
         if (isGray) theme.applyStyle(look.grayOverlay, true)
+        if (look.fontOverlay != 0 && SettingsLookFont.canUse(look.font, theme.resources)) {
+            theme.applyStyle(look.fontOverlay, true)
+        }
     }
 
     companion object {

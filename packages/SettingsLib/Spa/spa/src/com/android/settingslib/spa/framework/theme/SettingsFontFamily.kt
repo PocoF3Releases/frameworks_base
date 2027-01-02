@@ -21,6 +21,7 @@ package com.android.settingslib.spa.framework.theme
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
@@ -97,7 +98,36 @@ private fun Context.getAndroidConfig(configName: String): String {
     return resources.getString(configId)
 }
 
+/** The same font for all texts. */
+private class SingleFontFamily(name: String) : SettingsFontFamily {
+    private val family =
+        FontFamily(
+            listOf(400, 500, 600, 700).map {
+                Font(DeviceFontFamilyName(name), FontWeight(it))
+            })
+
+    override val brand = family
+    override val plain = family
+    override val displayLargeEmphasized = family
+    override val displayMediumEmphasized = family
+    override val displaySmallEmphasized = family
+    override val headlineLargeEmphasized = family
+    override val headlineMediumEmphasized = family
+    override val headlineSmallEmphasized = family
+    override val titleLargeEmphasized = family
+    override val titleMediumEmphasized = family
+    override val titleSmallEmphasized = family
+    override val bodyLargeEmphasized = family
+    override val bodyMediumEmphasized = family
+    override val bodySmallEmphasized = family
+    override val labelLargeEmphasized = family
+    override val labelMediumEmphasized = family
+    override val labelSmallEmphasized = family
+}
+
+/** The fonts of the system, or only [lookFont] in a look that has one. */
 @Composable
-internal fun rememberSettingsFontFamily(): SettingsFontFamily {
+internal fun rememberSettingsFontFamily(lookFont: String? = null): SettingsFontFamily {
+    if (lookFont != null) return remember(lookFont) { SingleFontFamily(lookFont) }
     return rememberContext(Context::getSettingsFontFamily)
 }

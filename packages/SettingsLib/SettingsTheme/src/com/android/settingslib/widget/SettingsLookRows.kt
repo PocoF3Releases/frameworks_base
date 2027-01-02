@@ -18,6 +18,7 @@ import androidx.preference.ListPreference
 import androidx.preference.Preference
 import com.android.settingslib.look.R as LookR
 import com.android.settingslib.look.SettingsLook
+import com.android.settingslib.look.SettingsLookFont
 import com.android.settingslib.widget.theme.R
 import kotlin.math.ceil
 
@@ -104,6 +105,7 @@ object SettingsLookRows {
 
         adaptIcon(row)
         addEnd(row)
+        SettingsLookFont.applyTo(row)
     }
 
     private fun adaptIcon(row: View) {
