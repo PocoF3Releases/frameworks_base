@@ -410,6 +410,7 @@ public class SliderPreference extends Preference {
             mSlider.setThumbTrackGapSize(mThumbTrackGapSize);
             mSlider.setTickActiveRadius(mTickRadius);
             mSlider.setTickInactiveRadius(mTickRadius);
+            SettingsLookSlider.applyTo(mSlider, getContext());
         }
 
         TextView startText = (TextView) holder.findViewById(android.R.id.text1);

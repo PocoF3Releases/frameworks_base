@@ -62,6 +62,9 @@ open class SettingsPreferenceGroupAdapter @JvmOverloads constructor(
     private var mGroupPaddingEnd = 0
     @DrawableRes private var mLegacyBackgroundRes: Int
 
+    /** Whether the page is a list of values, which then can have two lines in a look. */
+    var mayValuesWrap = false
+
     private val mHandler = Handler(Looper.getMainLooper())
 
     private val syncRunnable = Runnable { updatePreferencesList() }
@@ -125,6 +128,7 @@ open class SettingsPreferenceGroupAdapter @JvmOverloads constructor(
             updateBackground(holder, position)
         }
         val preference = getItem(position)
+        if (preference != null) SettingsLookRows.bind(holder.itemView, preference, mayValuesWrap)
         val footerData = preference?.key?.let { footerDataMap[it] }
         bindFooter(holder, footerData)
     }

@@ -12,6 +12,23 @@
         <item name="settingsLookDividerColor">@color/settingslib_materialColorOutlineVariant</item>
         <item name="settingsLookDialogColor">@color/settingslib_materialColorSurfaceContainerHigh</item>
 
+        <item name="settingsLookAccentColor">@color/settingslib_materialColorPrimary</item>
+        <item name="settingsLookOnAccentColor">@color/settingslib_materialColorOnPrimary</item>
+        <item name="settingsLookTrackColor">@color/settingslib_materialColorOutlineVariant</item>
+        <item name="settingsLookSecondaryTextColor">@color/settingslib_text_color_secondary</item>
+        <item name="settingsLookArrowColor">@color/settingslib_materialColorOutline</item>
+        <item name="android:colorAccent">?attr/settingsLookAccentColor</item>
+        <item name="colorAccent">?attr/settingsLookAccentColor</item>
+        <item name="colorPrimary">?attr/settingsLookAccentColor</item>
+        <item name="colorOnPrimary">?attr/settingsLookOnAccentColor</item>
+
+        <item name="android:homeAsUpIndicator">?attr/settingsLookBackArrow</item>
+        <item name="android:textAppearanceListItem">@style/TextAppearance.SettingsLook.Title</item>
+        <item name="android:textAppearanceListItemSecondary">@style/TextAppearance.SettingsLook.Summary</item>
+        <item name="preferenceCategoryTitleTextAppearance">@style/TextAppearance.SettingsLook.Section</item>
+        <item name="preferenceCategoryTitleTextColor">?attr/settingsLookSecondaryTextColor</item>
+        <item name="expressivePreferenceCategoryTheme">@style/ExpressivePreferenceCategoryTheme.Look</item>
+
         <item name="android:listPreferredItemPaddingStart">?attr/settingsLookSideMargin</item>
         <item name="android:listPreferredItemPaddingLeft">?attr/settingsLookSideMargin</item>
         <item name="android:listPreferredItemPaddingEnd">?attr/settingsLookSideMargin</item>
@@ -21,6 +38,31 @@
         <item name="expressiveSwitchStyle">@style/SettingslibSwitchStyle.Expressive.Look</item>
         <item name="alertDialogTheme">@style/Theme.AlertDialog.SettingsLib.Expressive.Look</item>
         <item name="android:alertDialogTheme">@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive.Look</item>
+    </style>
+
+    <style name="TextAppearance.SettingsLook.Title" parent="@style/TextAppearance.SettingsLib.PreferenceTitle">
+        <item name="android:textSize">?attr/settingsLookRowTextSize</item>
+        <item name="android:textFontWeight">?attr/settingsLookRowTextWeight</item>
+    </style>
+
+    <style name="TextAppearance.SettingsLook.Summary" parent="@style/TextAppearance.SettingsLib.PreferenceSummary">
+        <item name="android:textSize">?attr/settingsLookSummaryTextSize</item>
+        <item name="android:textColor">?attr/settingsLookSecondaryTextColor</item>
+    </style>
+
+    <style name="TextAppearance.SettingsLook.Section" parent="@style/TextAppearance.CategoryTitle.SettingsLib">
+        <item name="android:textSize">?attr/settingsLookSectionTextSize</item>
+        <item name="android:textFontWeight">?attr/settingsLookSectionTextWeight</item>
+        <item name="android:textColor">?attr/settingsLookSecondaryTextColor</item>
+    </style>
+
+    <style name="ExpressivePreferenceCategoryTheme.Look">
+        <item name="expressivePreferenceCategoryRelativeLayoutStyle">@style/ExpressivePreferenceCategoryRelativeLayoutStyle.Look</item>
+    </style>
+
+    <style name="ExpressivePreferenceCategoryRelativeLayoutStyle.Look">
+        <item name="android:paddingStart">?attr/settingsLookSectionPadding</item>
+        <item name="android:paddingEnd">?attr/settingsLookSectionPadding</item>
     </style>
 
     <style name="SettingslibSwitchStyle.Expressive.Look">
@@ -37,11 +79,38 @@
         <item name="android:colorBackground">?attr/settingsLookDialogColor</item>
         <item name="android:windowBackground">@drawable/settingslib_look_dialog_background</item>
         <item name="dialogCornerRadius">?attr/settingsLookDialogCorner</item>
+        <item name="colorAccent">?attr/settingsLookAccentColor</item>
+        <item name="android:windowTitleStyle">@style/Widget.SettingsLook.DialogTitle</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.SettingsLook.DialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.SettingsLook.DialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.SettingsLook.DialogButton</item>
     </style>
 
     <style name="Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive.Look">
         <item name="android:colorBackground">?attr/settingsLookDialogColor</item>
         <item name="android:windowBackground">@drawable/settingslib_look_dialog_background</item>
         <item name="android:dialogCornerRadius">?attr/settingsLookDialogCorner</item>
+        <item name="android:colorAccent">?attr/settingsLookAccentColor</item>
+        <item name="android:windowTitleStyle">@style/Widget.SettingsLook.DialogTitle</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.SettingsLook.DialogButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.SettingsLook.DialogButton</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/Widget.SettingsLook.DialogButton</item>
+    </style>
+
+    <style name="Widget.SettingsLook.DialogTitle" parent="@style/Widget.SettingsLib.DialogWindowTitle">
+        <item name="android:textAppearance">@style/TextAppearance.SettingsLook.DialogTitle</item>
+    </style>
+
+    <style name="TextAppearance.SettingsLook.DialogTitle" parent="@style/TextAppearance.SettingsLib.HeadlineSmall">
+        <item name="android:textSize">18sp</item>
+        <item name="android:textFontWeight">600</item>
+    </style>
+
+    <!-- SettingsLookDialogs fills the buttons in a look that has them filled. -->
+    <style name="Widget.SettingsLook.DialogButton" parent="@style/Widget.SettingsLib.DialogButton">
+        <item name="android:minHeight">44dp</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textColor">?attr/settingsLookAccentColor</item>
     </style>
 </resources>

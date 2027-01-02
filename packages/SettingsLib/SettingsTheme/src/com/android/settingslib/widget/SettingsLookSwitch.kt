@@ -5,6 +5,8 @@
 
 package com.android.settingslib.widget
 
+import android.view.View
+import android.widget.TextView
 import com.android.settingslib.look.R as LookR
 import com.android.settingslib.look.SettingsLook
 import com.android.settingslib.widget.theme.R
@@ -26,5 +28,26 @@ object SettingsLookSwitch {
         switch.switchMinWidth =
             SettingsLook.sizeOf(
                 context, LookR.attr.settingsLookSwitchWidth, switch.switchMinWidth)
+    }
+
+    /**
+     * Draws the main switch of a page as a card with one row, which it is in all looks. [bar] is
+     * the whole item, and [frame] what is filled with the color of the card.
+     */
+    @JvmStatic
+    fun applyToBar(bar: View, frame: View, title: TextView, summary: TextView?) {
+        val context = bar.context
+        if (SettingsLook.of(context) == SettingsLook.STOCK) return
+        bar.background = null
+        val padding =
+            SettingsLook.sizeOf(context, LookR.attr.settingsLookRowPadding, frame.paddingStart) -
+                SettingsLook.sizeOf(context, LookR.attr.settingsLookSideMargin, 0)
+        frame.setBackgroundResource(R.drawable.settingslib_look_main_switch)
+        frame.setPaddingRelative(padding, frame.paddingTop, padding, frame.paddingBottom)
+        frame.minimumHeight =
+            SettingsLook.sizeOf(
+                context, LookR.attr.settingsLookRowMinHeight, frame.minimumHeight)
+        title.setTextAppearance(R.style.TextAppearance_SettingsLook_Title)
+        summary?.setTextAppearance(R.style.TextAppearance_SettingsLook_Summary)
     }
 }

@@ -5,9 +5,14 @@
 
 package com.android.settingslib.look
 
+import android.content.Context
 import android.view.ContextThemeWrapper
+import android.view.LayoutInflater
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.test.core.app.ApplicationProvider
 import com.android.settingslib.widget.SettingsLookRows
@@ -26,11 +31,19 @@ class SettingsLookTest {
         ContextThemeWrapper(
             ApplicationProvider.getApplicationContext(),
             ThemeR.style.Theme_SettingsBase_Expressive,
-        )
+        ).apply { theme.applyStyle(ThemeR.style.PreferenceTheme_SettingsLib_Expressive, false) }
     private val oneUi =
         ContextThemeWrapper(stock, ThemeR.style.Theme_SettingsBase_Expressive).apply {
             theme.applyStyle(ThemeR.style.ThemeOverlay_SettingsLook_Widgets, true)
             theme.applyStyle(R.style.ThemeOverlay_SettingsLook_OneUi, true)
+            theme.applyStyle(ThemeR.style.PreferenceTheme_SettingsLib_Expressive, false)
+        }
+
+    private val hyperOs =
+        ContextThemeWrapper(stock, ThemeR.style.Theme_SettingsBase_Expressive).apply {
+            theme.applyStyle(ThemeR.style.ThemeOverlay_SettingsLook_Widgets, true)
+            theme.applyStyle(R.style.ThemeOverlay_SettingsLook_HyperOs, true)
+            theme.applyStyle(ThemeR.style.PreferenceTheme_SettingsLib_Expressive, false)
         }
 
     private fun read() = SettingsLookChoice.read { key, default -> settings[key] ?: default }
@@ -151,6 +164,101 @@ class SettingsLookTest {
 
         assertThat(row.minimumHeight).isLessThan(stockHeight)
         assertThat(own.minimumHeight).isEqualTo((100 * density).toInt())
+    }
+
+    private fun row(look: Context, preference: Preference): View {
+        val row =
+            LayoutInflater.from(look)
+                .inflate(ThemeR.layout.settingslib_expressive_preference, FrameLayout(look), false)
+        SettingsLookRows.adapt(row)
+        row.requireViewById<View>(android.R.id.widget_frame).visibility = View.GONE
+        row.requireViewById<TextView>(android.R.id.title).text = preference.title
+        row.requireViewById<TextView>(android.R.id.summary).apply {
+            text = preference.summary
+            visibility = if (preference.summary.isNullOrEmpty()) View.GONE else View.VISIBLE
+        }
+        SettingsLookRows.bind(row, preference)
+        return row
+    }
+
+    private fun page(look: Context, summary: String) =
+        Preference(look).apply {
+            title = "Storage"
+            this.summary = summary
+            fragment = "a.page"
+        }
+
+    @Test
+    fun bind_stock_changesNothing() {
+        val row = row(stock, page(stock, "40%"))
+
+        assertThat(row.findViewById<View>(ThemeR.id.settingslib_look_row_end)).isNull()
+        assertThat(row.requireViewById<View>(android.R.id.summary).visibility)
+            .isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    fun bind_oneUi_keepsTheSummaryBelowTheTitle() {
+        val row = row(oneUi, page(oneUi, "40%"))
+
+        assertThat(row.findViewById<View>(ThemeR.id.settingslib_look_row_end)).isNull()
+        assertThat(row.requireViewById<View>(android.R.id.summary).visibility)
+            .isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    fun bind_hyperOs_showsAShortValueAtTheEnd() {
+        val row = row(hyperOs, page(hyperOs, "40%"))
+
+        val end = row.requireViewById<TextView>(ThemeR.id.settingslib_look_row_end)
+        assertThat(end.visibility).isEqualTo(View.VISIBLE)
+        assertThat(end.text.toString()).isEqualTo("40%")
+        assertThat(end.compoundDrawablesRelative[2]).isNotNull()
+        assertThat(row.requireViewById<View>(android.R.id.summary).visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    fun bind_rowThatOpensNothing_hasNoArrow() {
+        val preference = Preference(hyperOs).apply { title = "Up time" }
+
+        val row = row(hyperOs, preference)
+
+        assertThat(row.requireViewById<View>(ThemeR.id.settingslib_look_row_end).visibility)
+            .isEqualTo(View.GONE)
+    }
+
+    @Test
+    fun bindFirstPage_hidesADescriptionButTellsIt() {
+        val row = row(hyperOs, page(hyperOs, "Colors, icons, app grid"))
+        row.requireViewById<View>(android.R.id.summary).visibility = View.VISIBLE
+
+        SettingsLookRows.bindFirstPage(row, isDescription = true)
+
+        assertThat(row.tooltipText.toString()).isEqualTo("Colors, icons, app grid")
+        assertThat(row.requireViewById<View>(android.R.id.summary).visibility).isEqualTo(View.GONE)
+        assertThat(row.requireViewById<TextView>(ThemeR.id.settingslib_look_row_end).text.length)
+            .isEqualTo(0)
+    }
+
+    @Test
+    fun fit_valueThatDoesNotFit_staysBelowTheTitle() {
+        assertThat(SettingsLookRows.fit(300f, 100f, 150f, mayWrap = false)).isEqualTo(150)
+        assertThat(SettingsLookRows.fit(300f, 100f, 250f, mayWrap = false)).isEqualTo(0)
+        // Two lines, then too much for them.
+        assertThat(SettingsLookRows.fit(300f, 100f, 250f, mayWrap = true)).isEqualTo(200)
+        assertThat(SettingsLookRows.fit(300f, 100f, 800f, mayWrap = true)).isEqualTo(0)
+    }
+
+    @Test
+    fun kindOf_isWhatTheRowOpens() {
+        val kinds = listOf(
+            Preference(stock),
+            page(stock, ""),
+            ListPreference(stock),
+            page(stock, "").apply { isSelectable = false },
+        ).map { SettingsLookRows.kindOf(it).name }
+
+        assertThat(kinds).containsExactly("PLAIN", "PAGE", "MENU", "PLAIN").inOrder()
     }
 
     private companion object {

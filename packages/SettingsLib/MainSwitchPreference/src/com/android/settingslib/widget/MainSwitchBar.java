@@ -114,6 +114,7 @@ public class MainSwitchBar extends LinearLayout implements OnCheckedChangeListen
         mSwitch = findViewById(android.R.id.switch_widget);
         if (mSwitch instanceof MaterialSwitch) {
             SettingsLookSwitch.applyTo((MaterialSwitch) mSwitch);
+            SettingsLookSwitch.applyToBar(getChildAt(0), mFrameView, mTextView, mSummaryView);
         }
         addOnSwitchChangeListener((switchView, isChecked) -> setChecked(isChecked));
 

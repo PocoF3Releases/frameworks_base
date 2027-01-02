@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Synkaeon
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- The value and the arrow at the end of a row in a look of Settings. Both are read with the row. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settingslib_look_row_end"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:drawablePadding="6dp"
+    android:duplicateParentState="true"
+    android:ellipsize="end"
+    android:gravity="end|center_vertical"
+    android:maxLines="3"
+    android:textAlignment="gravity"
+    android:textAppearance="?android:attr/textAppearanceListItemSecondary"
+    android:textColor="@color/settingslib_look_secondary_text"
+    android:visibility="gone" />

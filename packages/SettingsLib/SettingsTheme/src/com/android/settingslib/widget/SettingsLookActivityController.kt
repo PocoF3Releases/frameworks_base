@@ -7,6 +7,7 @@ package com.android.settingslib.widget
 
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.LifecycleOwner
+import com.android.settingslib.look.SettingsLook
 import com.android.settingslib.look.SettingsLookController
 import com.android.settingslib.widget.theme.R
 
@@ -15,7 +16,7 @@ class SettingsLookActivityController(private val fragmentActivity: FragmentActiv
     SettingsLookController(fragmentActivity, R.style.ThemeOverlay_SettingsLook_Widgets) {
 
     override fun onCreate(owner: LifecycleOwner) {
-        if (SettingsLookDialogs.areAtBottom(fragmentActivity)) {
+        if (SettingsLook.of(fragmentActivity) != SettingsLook.STOCK) {
             fragmentActivity.supportFragmentManager.registerFragmentLifecycleCallbacks(
                 SettingsLookDialogs, true /* recursive */)
         }

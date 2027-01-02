@@ -5,7 +5,7 @@
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:alpha="0.12" android:color="@color/settingslib_materialColorOnSurface" android:state_checked="true" android:state_enabled="false" />
-    <item android:color="@color/settingslib_materialColorPrimary" android:state_checked="true" />
-    <item android:alpha="0.38" android:color="@color/settingslib_materialColorOutlineVariant" android:state_enabled="false" />
-    <item android:color="@color/settingslib_materialColorOutlineVariant" />
+    <item android:color="?attr/settingsLookAccentColor" android:state_checked="true" />
+    <item android:alpha="0.38" android:color="?attr/settingsLookTrackColor" android:state_enabled="false" />
+    <item android:color="?attr/settingsLookTrackColor" />
 </selector>
