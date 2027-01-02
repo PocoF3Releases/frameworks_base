@@ -78,6 +78,8 @@ internal data class SubmenuLook(
     /** How dark it is behind the card, where that is blurred and where it can't be. */
     val blurredDim: Float,
     val plainDim: Float,
+    /** Whether the card is the glass of HyperOS where what is behind it is blurred. */
+    val hasGlass: Boolean = false,
 ) {
     /** Where a small ring turns while something is searched for. */
     enum class Progress {
@@ -216,6 +218,7 @@ private fun hyperOsSubmenu(font: FontFamily?): SubmenuLook {
             ),
         blurredDim = .55f,
         plainDim = PLAIN_DIM,
+        hasGlass = true,
     )
 }
 

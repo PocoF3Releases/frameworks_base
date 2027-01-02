@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,13 +40,19 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.systemui.cos.cosSpring
 import com.android.systemui.globalactions.style.PowerMenuBackdrop
+import com.android.systemui.qs.shared.style.LocalGlassBlurAlpha
+import com.android.systemui.qs.shared.style.LocalGlassClipBottom
+import com.android.systemui.shade.rememberShadeBlur
+import com.android.systemui.shade.ui.ShadeColors
 import com.android.systemui.statusbar.BlurUtils
 
 /**
@@ -77,6 +85,10 @@ internal fun SubmenuScreen(
     BackHandler(onBack = goBack)
 
     val isBlurred = remember { blurUtils.supportsBlursOnWindows() }
+    val context = LocalContext.current
+    val isBlurOn = rememberShadeBlur() && remember { PowerMenuBackdrop.isBlurWanted(context) }
+    val hasGlass =
+        look.hasGlass && isBlurred && isBlurOn && !ShadeColors.hasOwnPanel(context, isBlurred)
     Box(
         modifier =
             Modifier.fillMaxSize()
@@ -93,31 +105,64 @@ internal fun SubmenuScreen(
         contentAlignment = Alignment.Center,
     ) {
         AndroidView(
-            factory = { PowerMenuBackdrop(it, blurUtils, look.blurredDim, look.plainDim) },
+            factory = {
+                if (hasGlass) {
+                    // The dark layer is a part of the glass, or it would darken the card as well.
+                    val material = BackgroundBlurDrawable.MATERIAL_HYPER_OS_PANEL
+                    PowerMenuBackdrop(it, blurUtils, blurredDim = 0f, look.plainDim, material)
+                } else {
+                    PowerMenuBackdrop(it, blurUtils, look.blurredDim, look.plainDim)
+                }
+            },
             update = { it.setAmount(openness.value.coerceIn(0f, 1f)) },
             modifier = Modifier.fillMaxSize(),
         )
         var place by remember { mutableStateOf(Offset.Zero) }
+        var height by remember { mutableFloatStateOf(0f) }
+        // The glass is a part of the blur of the window, which does not know the layer of the card:
+        // it comes in while the card is almost there, and ends where the card is cut.
+        val glass =
+            remember(openness) {
+                { ((openness.value - GLASS_START) / (1f - GLASS_START)).coerceIn(0f, 1f) }
+            }
+        val glassBottom =
+            remember(openness, origin) {
+                {
+                    if (origin == null || origin.isEmpty) Float.POSITIVE_INFINITY
+                    else
+                        lerp(origin.top, place.y, openness.value) +
+                            lerp(origin.height(), height, openness.value)
+                }
+            }
         // Around the card, as what the card itself reports moves with its layer.
         Box(
             Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .widthIn(max = look.width)
-                .onGloballyPositioned { place = it.positionOnScreen() }
+                .onGloballyPositioned {
+                    place = it.positionOnScreen()
+                    height = it.size.height.toFloat()
+                }
         ) {
-            SubmenuCard(
-                submenu = submenu,
-                look = look,
-                isBlurred = isBlurred,
-                onDone = close,
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .graphicsLayer {
-                            growFrom(origin, place, openness.value, look.corner.toPx())
-                        }
-                        // Not beside the card, so it doesn't close.
-                        .pointerInput(Unit) { detectTapGestures {} },
-            )
+            CompositionLocalProvider(
+                LocalGlassBlurAlpha provides glass,
+                LocalGlassClipBottom provides glassBottom,
+            ) {
+                SubmenuCard(
+                    submenu = submenu,
+                    look = look,
+                    isBlurred = isBlurred,
+                    onDone = close,
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .graphicsLayer {
+                                growFrom(origin, place, openness.value, look.corner.toPx())
+                            }
+                            // Not beside the card, so it doesn't close.
+                            .pointerInput(Unit) { detectTapGestures {} },
+                    glass = glass.takeIf { hasGlass },
+                )
+            }
         }
     }
 }
@@ -163,6 +208,8 @@ private data class TopPart(val height: Float, val corner: Float) : Shape {
 private const val START_SCALE = .9f
 /** The part of the way after which the card can be seen in full. */
 private const val FADE_PART = .35f
+/** The part of the way after which the card turns into glass. */
+private const val GLASS_START = .6f
 
 private val OpenSpring: SpringSpec<Float> = cosSpring(bounce = .1f, response = .4f)
 private val CloseSpring: SpringSpec<Float> = cosSpring(bounce = 0f, response = .3f)

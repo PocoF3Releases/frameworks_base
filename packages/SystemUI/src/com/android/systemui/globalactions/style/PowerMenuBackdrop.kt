@@ -22,23 +22,20 @@ import java.util.function.Consumer
  * The blur and the dark layer behind the power menu. Without blur, like while the battery saver is
  * on, the layer alone hides what is behind. Only the opacity of the blur changes, as each new
  * radius would be one more blur for the frame.
+ *
+ * @param material the glass that the blur is drawn with, null for plain blur
  */
 internal class PowerMenuBackdrop(
     context: Context,
     private val blurUtils: BlurUtils,
     private val blurredDim: Float,
     private val plainDim: Float,
+    private val material: Int? = null,
 ) : View(context) {
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private val dim = ColorDrawable(Color.BLACK)
     private val blurSettingListener = Consumer<Boolean> { updateBlur() }
-    private val isBlurWanted =
-        Settings.System.getIntForUser(
-            context.contentResolver,
-            Settings.System.DIALOG_BLUR_ENABLED,
-            1,
-            UserHandle.USER_CURRENT,
-        ) != 0
+    private val isBlurWanted = isBlurWanted(context)
     private var blur: BackgroundBlurDrawable? = null
     private var amount = 0f
 
@@ -75,7 +72,7 @@ internal class PowerMenuBackdrop(
         blur =
             if (isOn) {
                 viewRootImpl?.createBackgroundBlurDrawable()?.apply {
-                    setMaterial(LiquidGlassShade.tintedBlurMaterial(context))
+                    setMaterial(material ?: LiquidGlassShade.tintedBlurMaterial(context))
                     setBlurRadius(
                         resources.getDimensionPixelSize(R.dimen.global_actions_blur_radius)
                     )
@@ -91,5 +88,16 @@ internal class PowerMenuBackdrop(
         val blur = blur
         blur?.alpha = (255 * amount).toInt()
         dim.alpha = (255 * amount * if (blur != null) blurredDim else plainDim).toInt()
+    }
+
+    companion object {
+        /** Whether the user lets dialogs blur what is behind them. */
+        fun isBlurWanted(context: Context): Boolean =
+            Settings.System.getIntForUser(
+                context.contentResolver,
+                Settings.System.DIALOG_BLUR_ENABLED,
+                1,
+                UserHandle.USER_CURRENT,
+            ) != 0
     }
 }

@@ -45,10 +45,13 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,10 +63,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.qs.panels.shared.model.NothingQsPalette
 import com.android.systemui.qs.panels.ui.compose.AxQsValueSlider
 import com.android.systemui.qs.panels.ui.compose.ModularQsTheme
+import com.android.systemui.qs.shared.style.glassBlurRegion
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.wifi.ui.compose.StyledWifiIcon
 import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiSignal
@@ -73,6 +78,7 @@ import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiSignal
  * bottom, which always stays visible.
  *
  * @param isBlurred whether what is behind the card is blurred, so that it can be seen through
+ * @param glass how much of the card is glass, from 0 to 1, or null if it never is
  */
 @Composable
 internal fun SubmenuCard(
@@ -81,15 +87,37 @@ internal fun SubmenuCard(
     isBlurred: Boolean,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    glass: (() -> Float)? = null,
 ) {
     val shape = RoundedCornerShape(look.corner)
+    val surface =
+        if (glass != null) {
+            // It has the blur radius of the backdrop, which needs no blur of its own then.
+            Modifier.glassBlurRegion(
+                    shape,
+                    material = BackgroundBlurDrawable.MATERIAL_HYPER_OS_GLASS,
+                    blurRadius =
+                        LocalResources.current.getDimensionPixelSize(
+                            R.dimen.global_actions_blur_radius
+                        ),
+                )
+                .drawBehind {
+                    drawRoundRect(
+                        look.card,
+                        cornerRadius = CornerRadius(look.corner.toPx()),
+                        alpha = 1f - glass(),
+                    )
+                }
+        } else {
+            Modifier.background(if (isBlurred) look.card else look.plainCard, shape)
+                .then(if (look.rim != null) Modifier.border(1.dp, look.rim, shape) else Modifier)
+        }
     val title = submenu.title
     CompositionLocalProvider(LocalContentColor provides look.content) {
         Column(
             modifier
                 .heightIn(max = look.maxHeight)
-                .background(if (isBlurred) look.card else look.plainCard, shape)
-                .then(if (look.rim != null) Modifier.border(1.dp, look.rim, shape) else Modifier)
+                .then(surface)
                 .semantics { paneTitle = title }
         ) {
             val question = submenu.question
