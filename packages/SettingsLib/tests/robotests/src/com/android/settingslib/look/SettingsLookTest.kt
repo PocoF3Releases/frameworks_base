@@ -16,6 +16,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class SettingsLookTest {
@@ -65,12 +66,43 @@ class SettingsLookTest {
     }
 
     @Test
-    fun read_grayOnlyWithALook() {
+    fun read_ownColorsOnlyWithALook() {
         settings["settings_look_gray"] = 1
         assertThat(read().isGray).isFalse()
 
         settings["settings_look"] = 7
         assertThat(read().isGray).isTrue()
+    }
+
+    @Test
+    fun read_aLookHasItsOwnColorsUnlessTurnedOff() {
+        settings["settings_look"] = 8
+        assertThat(read().isGray).isTrue()
+
+        settings["settings_look_gray"] = 0
+        assertThat(read().isGray).isFalse()
+    }
+
+    @Test
+    fun stockTheme_hasNothingOfALook() {
+        assertThat(SettingsLook.has(stock, R.attr.settingsLookValueAtEnd)).isFalse()
+        assertThat(SettingsLook.drawableOf(stock, R.attr.settingsLookArrow)).isEqualTo(0)
+        assertThat(SettingsLook.numberOf(stock, R.attr.settingsLookRowTextWeight, 3f)).isEqualTo(3f)
+        assertThat(SettingsLook.colorOf(stock, R.attr.settingsLookAccentColor, 5)).isEqualTo(5)
+        assertThat(SettingsLook.headerHeightOf(stock)).isEqualTo(0)
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h869dp-port")
+    fun headerHeightOf_oneUi_isAPartOfThePage() {
+        val page = 869 * oneUi.resources.displayMetrics.density
+        assertThat(SettingsLook.headerHeightOf(oneUi).toFloat()).isWithin(2f).of(0.36f * page)
+    }
+
+    @Test
+    @Config(qualifiers = "w869dp-h400dp-land")
+    fun headerHeightOf_lowPage_hasNoLargeTitle() {
+        assertThat(SettingsLook.headerHeightOf(oneUi)).isEqualTo(0)
     }
 
     @Test

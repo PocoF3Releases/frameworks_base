@@ -16,14 +16,32 @@
     <attr name="settingsLookGroupGap" format="dimension" />
     <attr name="settingsLookCardColor" format="color" />
     <attr name="settingsLookPageColor" format="color" />
+    <!-- Switches, sliders, chosen values and buttons, and what is drawn on them -->
+    <attr name="settingsLookAccentColor" format="color" />
+    <attr name="settingsLookOnAccentColor" format="color" />
+    <!-- The part of a switch or slider that is off, and a button that is not the main one -->
+    <attr name="settingsLookTrackColor" format="color" />
+    <!-- The second line of a row, a value at its end and the title of a section -->
+    <attr name="settingsLookSecondaryTextColor" format="color" />
+    <attr name="settingsLookArrowColor" format="color" />
 
     <!-- A row in a card. The padding counts from the edge of the page. -->
     <attr name="settingsLookRowPadding" format="dimension" />
     <attr name="settingsLookRowPaddingVertical" format="dimension" />
     <attr name="settingsLookRowMinHeight" format="dimension" />
 
+    <attr name="settingsLookRowTextSize" format="dimension" />
+    <attr name="settingsLookRowTextWeight" format="integer" />
+    <attr name="settingsLookSummaryTextSize" format="dimension" />
+    <attr name="settingsLookIconSize" format="dimension" />
+    <!-- Whether a short value is at the end of the row, and not below its title -->
+    <attr name="settingsLookValueAtEnd" format="boolean" />
+    <!-- At the end of a row that opens a page, and of one that opens a list. Missing without one. -->
+    <attr name="settingsLookArrow" format="reference" />
+    <attr name="settingsLookMenuArrow" format="reference" />
+
     <!-- The line between two rows. It starts at the text, so a row with an icon has its own start,
-         which is settingsLookRowPadding, the icon of 32dp and the space of 12dp after it. -->
+         which is settingsLookRowPadding, the icon and the space after it. -->
     <attr name="settingsLookDividerHeight" format="dimension" />
     <attr name="settingsLookDividerStartWithIcon" format="dimension" />
     <attr name="settingsLookDividerColor" format="color" />
@@ -34,6 +52,34 @@
     <!-- From the thumb to the edge of the track -->
     <attr name="settingsLookSwitchInset" format="dimension" />
 
+    <!-- The large title, which is smaller and in the bar after scrolling -->
+    <attr name="settingsLookHeaderHeight" format="dimension" />
+    <!-- The same as a part of the height of the page, or 0. The larger one of both is used. -->
+    <attr name="settingsLookHeaderProportion" format="float" />
+    <attr name="settingsLookHeaderTextSize" format="dimension" />
+    <attr name="settingsLookHeaderTextWeight" format="integer" />
+    <attr name="settingsLookHeaderMargin" format="dimension" />
+    <attr name="settingsLookHeaderCentered" format="boolean" />
+    <attr name="settingsLookBarTextSize" format="dimension" />
+    <attr name="settingsLookBarTextCentered" format="boolean" />
+    <attr name="settingsLookBackArrow" format="reference" />
+
+    <!-- The title above a card. Its start counts from the edge of the card. -->
+    <attr name="settingsLookSectionTextSize" format="dimension" />
+    <attr name="settingsLookSectionTextWeight" format="integer" />
+    <attr name="settingsLookSectionPadding" format="dimension" />
+
+    <!-- The search field of the first page -->
+    <attr name="settingsLookSearchHeight" format="dimension" />
+    <attr name="settingsLookSearchColor" format="color" />
+    <attr name="settingsLookSearchAtBottom" format="boolean" />
+
+    <attr name="settingsLookSliderHeight" format="dimension" />
+    <attr name="settingsLookSliderThumb" format="dimension" />
+
+    <attr name="settingsLookDialogCentered" format="boolean" />
+    <!-- Whether the buttons of a dialog are filled, and not only text -->
+    <attr name="settingsLookDialogButtonFilled" format="boolean" />
     <attr name="settingsLookDialogCorner" format="dimension" />
     <attr name="settingsLookDialogMargin" format="dimension" />
     <attr name="settingsLookDialogAtBottom" format="boolean" />

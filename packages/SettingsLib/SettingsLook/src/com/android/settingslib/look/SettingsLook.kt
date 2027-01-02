@@ -12,12 +12,14 @@ import android.provider.Settings
 import android.util.Log
 import android.util.TypedValue
 import androidx.annotation.AttrRes
+import androidx.annotation.ColorInt
+import androidx.annotation.DrawableRes
 import androidx.annotation.StyleRes
 
 /**
  * How the lists of Settings are drawn. The values are those of the system style, see
- * com.android.systemui.style.SystemStyle. [overlay] has the sizes and [grayOverlay] the grays that
- * can replace the colors of the wallpaper.
+ * com.android.systemui.style.SystemStyle. [overlay] has the sizes and [grayOverlay] the colors of
+ * that system, which replace those of the wallpaper.
  */
 enum class SettingsLook(
     val value: Int,
@@ -46,7 +48,7 @@ enum class SettingsLook(
         /** The look, a secure setting of each user. */
         const val SETTING = "settings_look"
 
-        /** Whether a look has gray pages, a secure setting of each user. */
+        /** Whether a look has its own colors, a secure setting of each user. Missing means it has. */
         const val SETTING_GRAY = "settings_look_gray"
 
         /** The value of [SETTING] that follows the style of the whole system. */
@@ -71,6 +73,56 @@ enum class SettingsLook(
             return TypedValue.complexToDimensionPixelSize(
                 value.data, context.resources.displayMetrics)
         }
+
+        /** Whether the look has what [attr] says. Never with the stock look. */
+        @JvmStatic
+        fun has(context: Context, @AttrRes attr: Int): Boolean {
+            val value = TypedValue()
+            return context.theme.resolveAttribute(attr, value, true) && value.data != 0
+        }
+
+        /** A number of the look without a unit, or [default] in a theme with the stock look. */
+        @JvmStatic
+        fun numberOf(context: Context, @AttrRes attr: Int, default: Float): Float {
+            val value = TypedValue()
+            if (!context.theme.resolveAttribute(attr, value, true)) return default
+            return if (value.type == TypedValue.TYPE_FLOAT) value.float else value.data.toFloat()
+        }
+
+        /** A color of the look, or [default] in a theme with the stock look. */
+        @JvmStatic
+        @ColorInt
+        fun colorOf(context: Context, @AttrRes attr: Int, @ColorInt default: Int): Int {
+            val value = TypedValue()
+            if (!context.theme.resolveAttribute(attr, value, true)) return default
+            return if (value.resourceId != 0) context.getColor(value.resourceId) else value.data
+        }
+
+        /** The drawable of the look for [attr], or 0 if it has none. */
+        @JvmStatic
+        @DrawableRes
+        fun drawableOf(context: Context, @AttrRes attr: Int): Int {
+            val value = TypedValue()
+            return if (context.theme.resolveAttribute(attr, value, true)) value.resourceId else 0
+        }
+
+        /**
+         * How high the page of [context] has its bar with the large title, in pixels, or 0 if it
+         * starts with the small one. That is the case on a low page, such as in landscape.
+         */
+        @JvmStatic
+        fun headerHeightOf(context: Context): Int {
+            val page = context.resources.configuration.screenHeightDp
+            if (page < MIN_PAGE_WITH_HEADER_DP) return 0
+            val proportion = numberOf(context, R.attr.settingsLookHeaderProportion, 0f)
+            val density = context.resources.displayMetrics.density
+            return maxOf(
+                sizeOf(context, R.attr.settingsLookHeaderHeight, 0),
+                (proportion * page * density).toInt(),
+            )
+        }
+
+        private const val MIN_PAGE_WITH_HEADER_DP = 480
     }
 }
 
@@ -121,7 +173,7 @@ data class SettingsLookChoice(val look: SettingsLook, val isGray: Boolean) {
             }
             val look = SettingsLook.of(value)
             if (look == SettingsLook.STOCK) return NONE
-            return SettingsLookChoice(look, setting(SettingsLook.SETTING_GRAY, 0) != 0)
+            return SettingsLookChoice(look, setting(SettingsLook.SETTING_GRAY, 1) != 0)
         }
     }
 }

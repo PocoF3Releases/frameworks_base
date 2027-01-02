@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Synkaeon
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- How much of a page the large title of One UI takes. Low pages have none. -->
+    <item name="settings_look_oneui_header" type="dimen" format="float">0</item>
+</resources>

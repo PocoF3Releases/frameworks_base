@@ -8,11 +8,26 @@
     <color name="settings_look_coloros_card">#1A1A1A</color>
     <color name="settings_look_coloros_divider">#484848</color>
     <color name="settings_look_coloros_dialog">#1E1E1E</color>
+    <color name="settings_look_coloros_accent">#1A8CFF</color>
+    <color name="settings_look_coloros_track">#40FFFFFF</color>
+    <color name="settings_look_coloros_secondary">#8AFFFFFF</color>
+    <color name="settings_look_coloros_arrow">#40FFFFFF</color>
+    <color name="settings_look_coloros_search">#1AFFFFFF</color>
     <color name="settings_look_oneui_page">#010102</color>
     <color name="settings_look_oneui_card">#17171A</color>
     <color name="settings_look_oneui_divider">#3A3A3D</color>
     <color name="settings_look_oneui_dialog">#252528</color>
+    <color name="settings_look_oneui_accent">#387AFF</color>
+    <color name="settings_look_oneui_track">#636368</color>
+    <color name="settings_look_oneui_secondary">#A3A3A7</color>
+    <color name="settings_look_oneui_arrow">#A3A3A7</color>
+    <color name="settings_look_oneui_search">#252528</color>
     <color name="settings_look_hyperos_page">#000000</color>
     <color name="settings_look_hyperos_card">#242424</color>
     <color name="settings_look_hyperos_dialog">#242424</color>
+    <color name="settings_look_hyperos_accent">#4078EF</color>
+    <color name="settings_look_hyperos_track">#33FFFFFF</color>
+    <color name="settings_look_hyperos_secondary">#80FFFFFF</color>
+    <color name="settings_look_hyperos_arrow">#66FFFFFF</color>
+    <color name="settings_look_hyperos_search">#242424</color>
 </resources>
