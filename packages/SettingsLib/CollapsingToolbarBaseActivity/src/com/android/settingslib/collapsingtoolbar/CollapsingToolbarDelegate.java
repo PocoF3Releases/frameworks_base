@@ -53,7 +53,6 @@ import com.android.settingslib.widget.SettingsThemeHelper;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.CollapsingToolbarLayout;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.color.MaterialColors;
 import com.google.android.material.floatingtoolbar.FloatingToolbarLayout;
 
 import java.util.List;
@@ -184,7 +183,7 @@ public class CollapsingToolbarDelegate {
                 actionBar.setDisplayHomeAsUpEnabled(true);
                 actionBar.setHomeButtonEnabled(true);
                 if (useCollapsingToolbar && mIsExpressiveTheme) {
-                    actionBar.setHomeAsUpIndicator(R.drawable.settingslib_expressive_icon_back);
+                    actionBar.setHomeAsUpIndicator(getBackIcon());
                 }
                 actionBar.setDisplayShowTitleEnabled(true);
             }
@@ -210,12 +209,7 @@ public class CollapsingToolbarDelegate {
             CollapsingToolbarLayout collapsingToolbarLayout, AppBarLayout appBarLayout) {
         if (collapsingToolbarLayout != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             collapsingToolbarLayout.setLineSpacingMultiplier(TOOLBAR_LINE_SPACING_MULTIPLIER);
-            if (SettingsLook.of(collapsingToolbarLayout.getContext()) != SettingsLook.STOCK) {
-                // A look can have a page color of its own.
-                collapsingToolbarLayout.setContentScrimColor(MaterialColors.getColor(
-                        collapsingToolbarLayout,
-                        com.android.settingslib.look.R.attr.settingsLookPageColor));
-            }
+            SettingsLookToolbar.applyTo(collapsingToolbarLayout, appBarLayout);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 collapsingToolbarLayout.setHyphenationFrequency(HYPHENATION_FREQUENCY_NORMAL_FAST);
                 collapsingToolbarLayout.setStaticLayoutBuilderConfigurer(
@@ -289,6 +283,13 @@ public class CollapsingToolbarDelegate {
             mCollapsingToolbarLayout.setTitle(title);
         }
         mHostCallback.setOuterTitle(title);
+    }
+
+    private @DrawableRes int getBackIcon() {
+        final int icon = mCoordinatorLayout == null ? 0 : SettingsLook.drawableOf(
+                mCoordinatorLayout.getContext(),
+                com.android.settingslib.look.R.attr.settingsLookBackArrow);
+        return icon != 0 ? icon : R.drawable.settingslib_expressive_icon_back;
     }
 
     /** Returns an instance of collapsing toolbar. */
@@ -394,7 +395,7 @@ public class CollapsingToolbarDelegate {
             actionBar.setDisplayHomeAsUpEnabled(true);
             actionBar.setHomeButtonEnabled(true);
             if (mIsExpressiveTheme) {
-                actionBar.setHomeAsUpIndicator(R.drawable.settingslib_expressive_icon_back);
+                actionBar.setHomeAsUpIndicator(getBackIcon());
             }
             actionBar.setDisplayShowTitleEnabled(true);
         }
@@ -411,7 +412,7 @@ public class CollapsingToolbarDelegate {
             actionBar.setDisplayHomeAsUpEnabled(true);
             actionBar.setHomeButtonEnabled(true);
             if (mIsExpressiveTheme) {
-                actionBar.setHomeAsUpIndicator(R.drawable.settingslib_expressive_icon_back);
+                actionBar.setHomeAsUpIndicator(getBackIcon());
             }
             actionBar.setDisplayShowTitleEnabled(true);
         }
