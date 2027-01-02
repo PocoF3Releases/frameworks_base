@@ -48,6 +48,19 @@ class AodItemsInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun clock_isOnlySmallerWhileDozing() =
+        kosmos.runTest {
+            setDozing(true)
+            assertThat(underTest.clockScale.value).isEqualTo(1f)
+
+            put(AodSettings.CLOCK_SIZE, 70)
+            assertThat(underTest.clockScale.value).isEqualTo(0.7f)
+
+            setDozing(false)
+            assertThat(underTest.clockScale.value).isEqualTo(1f)
+        }
+
+    @Test
     fun date_isOnlyHiddenWhileDozing() =
         kosmos.runTest {
             put(AodSettings.SHOW_DATE, 0)

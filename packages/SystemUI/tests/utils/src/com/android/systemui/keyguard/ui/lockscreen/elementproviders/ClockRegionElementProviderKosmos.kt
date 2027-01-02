@@ -18,6 +18,8 @@ package com.android.systemui.keyguard.ui.lockscreen.elementproviders
 
 import android.content.testableContext
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
+import com.android.systemui.keyguard.domain.interactor.aodItemsInteractor
+import com.android.systemui.keyguard.domain.interactor.keyguardClockInteractor
 import com.android.systemui.keyguard.ui.composable.elements.ClockRegionElementProvider
 import com.android.systemui.keyguard.ui.viewmodel.keyguardClockViewModelWithImpl
 import com.android.systemui.keyguard.ui.viewmodel.keyguardSmartspaceViewModel
@@ -30,5 +32,7 @@ val Kosmos.clockRegionElementProvider by Kosmos.Fixture {
         keyguardClockViewModel = keyguardClockViewModelWithImpl,
         keyguardSmartspaceViewModel = keyguardSmartspaceViewModel,
         deviceEntryInteractor = Lazy { deviceEntryInteractor },
+        keyguardClockInteractor = keyguardClockInteractor,
+        aodItemsInteractor = aodItemsInteractor,
     )
 }

@@ -17,6 +17,7 @@
 package com.android.systemui.keyguard.ui.composable.elements
 
 import android.content.Context
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -31,13 +32,18 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Alignment.Companion.CenterStart
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.systemui.Flags
@@ -45,6 +51,7 @@ import com.android.systemui.customization.clocks.R as clocksR
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.synkaeon.scene.SynkaeonLockscreenKeys
+import com.android.systemui.keyguard.domain.interactor.AodItemsInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardClockInteractor
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardClockViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardSmartspaceViewModel
@@ -72,6 +79,7 @@ constructor(
     private val keyguardSmartspaceViewModel: KeyguardSmartspaceViewModel,
     private val deviceEntryInteractor: Lazy<DeviceEntryInteractor>,
     private val keyguardClockInteractor: KeyguardClockInteractor,
+    private val aodItemsInteractor: AodItemsInteractor,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy {
         listOf(SmallClockRegionElement(), LargeClockRegionElement())
@@ -113,7 +121,7 @@ constructor(
                 if (isCustomClockEnabled) {
                     LockscreenElement(
                         SynkaeonLockscreenKeys.ClockStyle,
-                        Modifier.padding(top = clockTopPadding),
+                        Modifier.padding(top = clockTopPadding).aodClockSize(TopCenter),
                     )
                 } else Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -123,6 +131,7 @@ constructor(
                         LockscreenElement(
                             Clock.Small,
                             Modifier.padding(horizontal = clockXPadding)
+                                .aodClockSize(CenterStart)
                                 .widthIn(min = clockBounds.width.toDp())
                                 .heightIn(
                                     min = clockBounds.height.toDp(),
@@ -195,7 +204,10 @@ constructor(
                 )
                 if (isCustomClockEnabled) {
                     // At the top, like KeyguardClockStyleSection.
-                    LockscreenElement(SynkaeonLockscreenKeys.ClockStyle)
+                    LockscreenElement(
+                        SynkaeonLockscreenKeys.ClockStyle,
+                        Modifier.aodClockSize(TopCenter),
+                    )
                 }
                 Column(
                     horizontalAlignment = Alignment.Start,
@@ -235,7 +247,8 @@ constructor(
                     if (!isCustomClockEnabled) with(LocalDensity.current) {
                         LockscreenElement(
                             Clock.Large,
-                            Modifier.widthIn(min = clockBounds.width.toDp())
+                            Modifier.aodClockSize(Alignment.Center)
+                                .widthIn(min = clockBounds.width.toDp())
                                 .heightIn(min = clockBounds.height.toDp())
                                 .pointerInput(deviceEntryInteractor) {
                                     awaitEachGesture {
@@ -266,6 +279,28 @@ constructor(
                     if (!isCustomClockEnabled) SynkaeonBelowClockElements()
                 }
             }
+        }
+    }
+
+    /**
+     * Makes the clock smaller while the device dozes, towards [alignment]. It keeps its room, and
+     * the burn-in protection of the clock itself goes on inside.
+     */
+    @Composable
+    private fun Modifier.aodClockSize(alignment: Alignment): Modifier {
+        val target by aodItemsInteractor.clockScale.collectAsStateWithLifecycle()
+        val scale by animateFloatAsState(target, label = "aodClockSize")
+        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val origin =
+            when (alignment) {
+                TopCenter -> TransformOrigin(.5f, 0f)
+                CenterStart -> TransformOrigin(if (isRtl) 1f else 0f, .5f)
+                else -> TransformOrigin.Center
+            }
+        return graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = origin
         }
     }
 

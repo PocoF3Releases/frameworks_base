@@ -47,6 +47,13 @@ class AodSettingsTest : SysuiTestCase() {
     }
 
     @Test
+    fun clockSize_isNeverLargerThanOnTheLockScreen() {
+        assertThat(AodSettings.clockScaleOf(100)).isEqualTo(1f)
+        assertThat(AodSettings.clockScaleOf(300)).isEqualTo(1f)
+        assertThat(AodSettings.clockScaleOf(0)).isEqualTo(0.5f)
+    }
+
+    @Test
     fun choiceOfAnotherUser_changesNothing() =
         kosmos.runTest {
             val dim by collectLastValue(underTest.wallpaperDim)

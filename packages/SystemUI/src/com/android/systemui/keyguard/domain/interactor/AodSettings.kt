@@ -36,7 +36,15 @@ class AodSettings @Inject constructor(private val repository: SecureSettingsRepo
     val areNotificationIconsShown: Flow<Boolean> =
         repository.boolSetting(SHOW_NOTIFICATION_ICONS, defaultValue = true)
 
+    /** How large the clock is, as a part of its size on the lock screen. */
+    val clockScale: Flow<Float> =
+        repository.intSetting(CLOCK_SIZE, CLOCK_SIZE_RANGE.last).map(::clockScaleOf)
+
     companion object {
+        /** In percent. Larger would light up more, and could cover what is next to the clock. */
+        const val CLOCK_SIZE = "aod_clock_size"
+        private val CLOCK_SIZE_RANGE = 50..100
+
         /** The battery level and how it charges, see KeyguardIndicationController. */
         const val SHOW_BATTERY = "aod_show_battery"
         const val SHOW_NOTIFICATION_ICONS = "aod_show_notification_icons"
@@ -52,6 +60,9 @@ class AodSettings @Inject constructor(private val repository: SecureSettingsRepo
 
         /** Less than Android has would light up more of the screen, and all black is no wallpaper. */
         private val WALLPAPER_DIM_RANGE = 40..95
+
+        internal fun clockScaleOf(percent: Int): Float =
+            percent.coerceIn(CLOCK_SIZE_RANGE) / 100f
 
         internal fun wallpaperDimOf(percent: Int): Float? =
             if (percent <= 0) null else percent.coerceIn(WALLPAPER_DIM_RANGE) / 100f

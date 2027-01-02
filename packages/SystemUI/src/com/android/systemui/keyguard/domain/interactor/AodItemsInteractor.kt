@@ -30,6 +30,13 @@ constructor(
     /** The cards of At a Glance, which only Google's clock has. */
     val areCardsHidden: StateFlow<Boolean> = hiddenUnless(settings.areCardsShown)
 
+    /** How much smaller the clock is than on the lock screen. */
+    val clockScale: StateFlow<Float> =
+        combine(keyguardInteractor.isDozing, settings.clockScale) { isDozing, scale ->
+                if (isDozing) scale else 1f
+            }
+            .stateIn(scope, SharingStarted.Eagerly, 1f)
+
     private fun hiddenUnless(isShown: Flow<Boolean>): StateFlow<Boolean> =
         combine(keyguardInteractor.isDozing, isShown) { isDozing, isShown ->
                 isDozing && !isShown
