@@ -1,10 +1,12 @@
 package com.android.systemui.pulse
 
 import android.content.Context
+import android.media.session.PlaybackState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.media.MediaSessionManager
 import com.android.systemui.util.ScrimUtils
 import javax.inject.Inject
 
@@ -48,7 +50,7 @@ class PulseAudioBridge @Inject constructor(
             }
         }
 
-    private var activeClientCount = 0
+    @Volatile private var activeClientCount = 0
     private var onPulseEnabledChanged: (() -> Unit)? = null
 
     val renderer: PulseRenderer by lazy { PulseRenderer(context, settingsRepository) }
@@ -66,20 +68,40 @@ class PulseAudioBridge @Inject constructor(
     private val dataListener = object : PulseAudioDataProcessor.DataListener {
         override fun onDataUpdate(data: PulseData) {
             when (audioProcessor.captureMode) {
-                PulseAudioDataProcessor.CaptureMode.FFT ->
-                    data.fftBytes?.let { engine.processFFT(it) }
+                PulseAudioDataProcessor.CaptureMode.FFT -> {
+                    if (settingsRepository.getPulseHapticsMode() > 0) {
+                        bassHaptics.process(data.fftBytes)
+                    }
+                    if (activeClientCount > 0) data.fftBytes?.let { engine.processFFT(it) }
+                }
                 PulseAudioDataProcessor.CaptureMode.WAVEFORM ->
                     data.waveformBytes?.let { engine.processWaveform(it) }
             }
         }
     }
 
-    private val audioProcessor: PulseAudioDataProcessor by lazy {
+    private val lazyAudioProcessor = lazy {
         PulseAudioDataProcessor(context).apply {
             captureMode = settingsRepository.getCaptureMode()
             setDataListener(dataListener)
         }
     }
+    private val audioProcessor: PulseAudioDataProcessor by lazyAudioProcessor
+
+    private val bassHaptics = PulseBassHaptics(context)
+    private var followsPlayback = false
+    private var isMediaPlaying = false
+
+    // Called on a background thread
+    private val playbackListener =
+        object : MediaSessionManager.MediaDataListener {
+            override fun onPlaybackStateChanged(state: Int) {
+                context.mainExecutor.execute {
+                    isMediaPlaying = state == PlaybackState.STATE_PLAYING
+                    updateCapture()
+                }
+            }
+        }
 
     init {
         settingsRepository.setOnSettingsChangedListener {
@@ -88,26 +110,48 @@ class PulseAudioBridge @Inject constructor(
                 pulseEnabledState.value = newEnabled
                 onPulseEnabledChanged?.invoke()
             }
-            audioProcessor.captureMode = settingsRepository.getCaptureMode()
+            if (lazyAudioProcessor.isInitialized()) {
+                audioProcessor.captureMode = settingsRepository.getCaptureMode()
+            }
+            updateCapture()
         }
         settingsRepository.startObserving()
         ScrimUtils.get(context).addListener(visibilityListener)
+        updateCapture()
     }
 
     fun acquire() {
         activeClientCount++
-        if (!pulseEnabled) return
-        if (!audioProcessor.isCapturing()) audioProcessor.startCapture()
+        updateCapture()
     }
 
     fun release() {
         activeClientCount = (activeClientCount - 1).coerceAtLeast(0)
-        if (activeClientCount == 0) {
+        updateCapture()
+    }
+
+    /** Captures for the players on screen, and for the haptics set to always while music plays. */
+    private fun updateCapture() {
+        val always = pulseEnabled && settingsRepository.getPulseHapticsMode() > 1
+        if (always != followsPlayback) {
+            followsPlayback = always
+            if (always) {
+                MediaSessionManager.get().addListener(playbackListener)
+            } else {
+                MediaSessionManager.get().removeListener(playbackListener)
+                isMediaPlaying = false
+            }
+        }
+        if (pulseEnabled && (activeClientCount > 0 || (always && isMediaPlaying))) {
+            if (!audioProcessor.isCapturing()) audioProcessor.startCapture()
+        } else if (lazyAudioProcessor.isInitialized()) {
             audioProcessor.stopCapture()
+            bassHaptics.reset()
         }
     }
 
     fun destroy() {
+        MediaSessionManager.get().removeListener(playbackListener)
         engine.stop()
         audioProcessor.cleanup()
         renderer.cleanup()
