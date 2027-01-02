@@ -257,6 +257,49 @@ public class DozeScreenBrightnessTest extends SysuiTestCase {
     }
 
     @Test
+    public void aod_fixedBrightness_staysWithLightSensor() {
+        setDozeBrightness(27);
+        mScreen.transitionTo(UNINITIALIZED, INITIALIZED);
+        mScreen.transitionTo(INITIALIZED, DOZE_AOD);
+        waitForSensorManager();
+
+        mSensor.sendSensorEvent(1);
+
+        assertEquals(27 / 255f, mServiceFake.screenBrightness, DELTA);
+        // The scrims still follow the sensor.
+        verify(mDozeHost).setAodDimmingScrim(eq(SENSOR_TO_OPACITY[1] / 255f));
+    }
+
+    @Test
+    public void aod_fixedBrightness_isNotBrighterThanTheScreenInManualMode() {
+        when(mDisplayManager.getBrightness(Display.DEFAULT_DISPLAY)).thenReturn(0.02f);
+        setDozeBrightness(27);
+        mScreen.transitionTo(UNINITIALIZED, INITIALIZED);
+        mScreen.transitionTo(INITIALIZED, DOZE_AOD);
+
+        assertEquals(0.02f, mServiceFake.screenBrightness, DELTA);
+    }
+
+    @Test
+    public void pulse_ignoresFixedBrightnessOfAod() {
+        setDozeBrightness(2);
+        mScreen.transitionTo(UNINITIALIZED, INITIALIZED);
+        mScreen.transitionTo(INITIALIZED, DOZE);
+        mScreen.transitionTo(DOZE, DOZE_REQUEST_PULSE);
+        mScreen.transitionTo(DOZE_REQUEST_PULSE, DOZE_PULSING);
+        waitForSensorManager();
+
+        mSensor.sendSensorEvent(3);
+
+        assertEquals(SENSOR_TO_BRIGHTNESS[3], mServiceFake.screenBrightness, DELTA);
+    }
+
+    private void setDozeBrightness(int value) {
+        when(mSystemSettings.getIntForUser(eq("doze_brightness"), anyInt(),
+                eq(UserHandle.USER_CURRENT))).thenReturn(value);
+    }
+
+    @Test
     public void lightSensorChangesInAod_doesNotClampToAutoBrightnessValue() {
         // GIVEN auto brightness reports low brightness
         float maxBrightnessFromAutoBrightness = DEFAULT_BRIGHTNESS / 2;

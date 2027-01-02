@@ -221,9 +221,7 @@ public class DozeScreenBrightness extends BroadcastReceiver implements DozeMachi
                                         clampToUserSetting(getPulseBrightnessValue())));
                     }
                 } else {
-                    int customDoze = mSystemSettings.getIntForUser(
-                            DOZE_BRIGHTNESS, -1, UserHandle.USER_CURRENT);
-                    if (customDoze != -1) {
+                    if (hasCustomDozeBrightness()) {
                         mDozeService.setDozeScreenBrightness(
                                 clampToDimBrightnessForScreenOff(
                                         clampToUserSetting(getDozeBrightnessValue())));
@@ -277,6 +275,10 @@ public class DozeScreenBrightness extends BroadcastReceiver implements DozeMachi
             float brightness = computeBrightness(sensorValue);
             brightnessReady = brightness >= 0;
             if (brightnessReady) {
+                if (isAlwaysOnState() && hasCustomDozeBrightness()) {
+                    // The sensor only tells when the scrims can go, not how bright it gets.
+                    brightness = getDozeBrightnessValue();
+                }
                 mDozeService.setDozeScreenBrightness(
                         clampToDimBrightnessForScreenOff(clampToUserSetting(brightness)));
             }
@@ -369,12 +371,25 @@ public class DozeScreenBrightness extends BroadcastReceiver implements DozeMachi
      * otherwise returns the default hardware doze brightness.
      */
     private float getDozeBrightnessValue() {
-        int brightnessInt = mSystemSettings.getIntForUser(
-                DOZE_BRIGHTNESS, -1, UserHandle.USER_CURRENT);
-        if (brightnessInt == -1) {
+        if (!hasCustomDozeBrightness()) {
             return mDefaultDozeBrightness;
         }
-        return brightnessInt / 255f;
+        return mSystemSettings.getIntForUser(
+                DOZE_BRIGHTNESS, -1, UserHandle.USER_CURRENT) / 255f;
+    }
+
+    /** Whether the always-on display has a fixed brightness. 0 would be a black screen. */
+    private boolean hasCustomDozeBrightness() {
+        return mSystemSettings.getIntForUser(
+                DOZE_BRIGHTNESS, -1, UserHandle.USER_CURRENT) > 0;
+    }
+
+    private boolean isAlwaysOnState() {
+        return switch (mState) {
+            case DOZE_AOD, DOZE_AOD_DOCKED, DOZE_AOD_MINMODE, DOZE_AOD_PAUSING,
+                    DOZE_AOD_PAUSED -> true;
+            default -> false;
+        };
     }
 
     /**
