@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.android.systemui.cos.CosFeature
 import com.android.systemui.cos.CosFeatures
 import com.android.systemui.qs.shared.style.LiquidGlassUser
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.style.SystemStyle.Part
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,12 +55,7 @@ object SystemStyles {
             part = SystemStyle.of(context, Part.STATUS_BAR_SIGNAL),
             isOwn = SystemStyle.isOwn(context, Part.STATUS_BAR_SIGNAL),
             isCosOn = CosFeatures.read(context, CosFeature.MobileIcons),
-            isCosSet =
-                Settings.Secure.getStringForUser(
-                    context.contentResolver,
-                    CosFeature.MobileIcons.key,
-                    UserHandle.USER_CURRENT,
-                ) != null,
+            isCosSet = isSet(context, CosFeature.MobileIcons),
         )
 
     @VisibleForTesting
@@ -76,6 +72,50 @@ object SystemStyles {
             part == SystemStyle.COLOR_OS && isCosSet -> SystemStyle.STOCK
             else -> part
         }
+
+    /**
+     * The style of what is around the notifications in the shade, see [ShadeFrame]. It is that of
+     * [Part.SHADE], but the switch for the ColorOS shade goes first, as that one brings the glass.
+     */
+    fun shade(context: Context): StateFlow<SystemStyle> {
+        val uris =
+            Part.SHADE.uris +
+                listOf(CosFeature.Shade.key, CosFeature.ALL).map { Settings.Secure.getUriFor(it) }
+        return state(context, CosFeature.Shade, uris, ::readShade)
+    }
+
+    /** Reads the style for [shade] again. Only the scenes have the frames. */
+    internal fun readShade(context: Context): SystemStyle {
+        if (!SceneContainerFlag.isEnabled) return SystemStyle.STOCK
+        return shade(
+            part = SystemStyle.of(context, Part.SHADE),
+            isOwn = SystemStyle.isOwn(context, Part.SHADE),
+            isCosOn = CosFeatures.read(context, CosFeature.Shade),
+            isCosSet = isSet(context, CosFeature.Shade),
+        )
+    }
+
+    @VisibleForTesting
+    fun shade(
+        part: SystemStyle,
+        isOwn: Boolean,
+        isCosOn: Boolean,
+        isCosSet: Boolean,
+    ): SystemStyle =
+        when {
+            isCosOn -> SystemStyle.COLOR_OS
+            isOwn -> part
+            // Turned off by hand while the whole system is ColorOS
+            part == SystemStyle.COLOR_OS && isCosSet -> SystemStyle.STOCK
+            else -> part
+        }
+
+    private fun isSet(context: Context, feature: CosFeature): Boolean =
+        Settings.Secure.getStringForUser(
+            context.contentResolver,
+            feature.key,
+            UserHandle.USER_CURRENT,
+        ) != null
 
     private fun state(
         context: Context,
@@ -119,5 +159,12 @@ fun rememberSystemStyle(part: Part): SystemStyle {
 @Composable
 fun rememberMobileSignalStyle(): SystemStyle {
     val style by SystemStyles.mobileSignal(LocalContext.current).collectAsState()
+    return style
+}
+
+/** The style of what is around the notifications in the shade, see [SystemStyles.shade]. */
+@Composable
+fun rememberShadeStyle(): SystemStyle {
+    val style by SystemStyles.shade(LocalContext.current).collectAsState()
     return style
 }

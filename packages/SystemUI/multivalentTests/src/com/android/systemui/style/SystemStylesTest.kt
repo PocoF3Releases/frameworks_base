@@ -43,4 +43,37 @@ class SystemStylesTest : SysuiTestCase() {
         // AeonLab writes it as off for the other styles
         assertThat(signal(SystemStyle.ONE_UI, isCosSet = true)).isEqualTo(SystemStyle.ONE_UI)
     }
+
+    private fun shade(
+        part: SystemStyle,
+        isOwn: Boolean = false,
+        isCosOn: Boolean = false,
+        isCosSet: Boolean = false,
+    ) = SystemStyles.shade(part, isOwn, isCosOn, isCosSet)
+
+    @Test
+    fun shade_followsTheSystemStyle() {
+        for (style in SystemStyle.entries) assertThat(shade(style)).isEqualTo(style)
+        // AeonLab writes the switch as off for the other styles
+        assertThat(shade(SystemStyle.ONE_UI, isCosSet = true)).isEqualTo(SystemStyle.ONE_UI)
+        assertThat(shade(SystemStyle.HYPER_OS, isCosSet = true)).isEqualTo(SystemStyle.HYPER_OS)
+    }
+
+    @Test
+    fun shade_switchForTheColorOsShade_wins() {
+        for (style in SystemStyle.entries) {
+            for (isOwn in listOf(false, true)) {
+                assertThat(shade(style, isOwn, isCosOn = true, isCosSet = true))
+                    .isEqualTo(SystemStyle.COLOR_OS)
+            }
+        }
+    }
+
+    @Test
+    fun shade_switchTurnedOff_onlyKeepsColorOsAway() {
+        assertThat(shade(SystemStyle.COLOR_OS, isCosSet = true)).isEqualTo(SystemStyle.STOCK)
+        for (style in SystemStyle.entries) {
+            assertThat(shade(style, isOwn = true, isCosSet = true)).isEqualTo(style)
+        }
+    }
 }

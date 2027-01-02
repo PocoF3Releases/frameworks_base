@@ -34,7 +34,8 @@ enum class SystemStyle(val value: Int) {
         // status_bar_battery_style is the battery that the user picks for the stock look.
         STATUS_BAR_BATTERY("status_bar_battery_look"),
         STATUS_BAR_SIGNAL("status_bar_signal_look"),
-        STATUS_BAR_CLOCK("status_bar_clock_look");
+        STATUS_BAR_CLOCK("status_bar_clock_look"),
+        SHADE("shade_style");
 
         /** What to observe for a change of [of], for all users. */
         val uris: List<Uri>

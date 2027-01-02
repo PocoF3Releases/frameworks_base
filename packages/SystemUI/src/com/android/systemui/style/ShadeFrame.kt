@@ -1,0 +1,100 @@
+/*
+ * SPDX-FileCopyrightText: Synkaeon
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package com.android.systemui.style
+
+import android.content.res.Resources
+import androidx.annotation.ColorInt
+import androidx.annotation.VisibleForTesting
+import androidx.compose.runtime.Composable
+import kotlin.math.roundToInt
+
+/**
+ * What a style has around the cards of the shade: a dark backdrop over the whole screen in the
+ * place of a panel, the sizes of the header, and a footer that stays at the bottom. All sizes are
+ * in dp. The stock shade has no frame, which is null everywhere.
+ *
+ * The content on it is light in both themes, as the backdrop is dark in both.
+ */
+enum class ShadeFrame(
+    val style: SystemStyle,
+    /** The space at the sides of the cards. */
+    val cardMargin: Int,
+    /** The space at the sides of the header. */
+    val headerMargin: Int,
+    /** The space between the header and the first card. */
+    val cardsTop: Int,
+    /** The space between the footer and the lower edge of the screen. */
+    val footerBottom: Int,
+    /** What lies on the dimmed blur, in the light and in the dark theme. */
+    private val lightBackdrop: Long,
+    private val darkBackdrop: Long,
+    /** What takes the place of the blur where there is none. */
+    private val solidBackdrop: Long,
+) {
+    COLOR_OS(
+        SystemStyle.COLOR_OS,
+        cardMargin = 16,
+        headerMargin = 24,
+        cardsTop = 9,
+        footerBottom = 32,
+        lightBackdrop = 0x00000000,
+        darkBackdrop = 0x00000000,
+        solidBackdrop = 0xFF1A1A1A,
+    ),
+    // One UI brings the colors of the blur into a range from 34, or 40 in the light theme. This
+    // lifts the black of the dimmed blur to the same values.
+    ONE_UI(
+        SystemStyle.ONE_UI,
+        cardMargin = 14,
+        headerMargin = 26,
+        cardsTop = 8,
+        footerBottom = 6,
+        lightBackdrop = 0x3CAAAAAA,
+        darkBackdrop = 0x33AAAAAA,
+        solidBackdrop = 0xFF252525,
+    ),
+    HYPER_OS(
+        SystemStyle.HYPER_OS,
+        cardMargin = 14,
+        headerMargin = 28,
+        cardsTop = 16,
+        footerBottom = 40,
+        lightBackdrop = 0xAD262626,
+        darkBackdrop = 0xAD262626,
+        solidBackdrop = 0xFF1B1B1B,
+    );
+
+    /** The color of the backdrop, over the dimmed blur or, if not [isBlurred], instead of it. */
+    @ColorInt
+    fun backdrop(isBlurred: Boolean, isNight: Boolean): Int =
+        when {
+            !isBlurred -> solidBackdrop
+            isNight -> darkBackdrop
+            else -> lightBackdrop
+        }.toInt()
+
+    /** [cardMargin] in pixels. */
+    fun cardMarginPx(resources: Resources): Int =
+        (cardMargin * resources.displayMetrics.density).roundToInt()
+
+    /**
+     * The space below the footer in dp, which has to end above a navigation bar that is
+     * [navigationBar] dp high.
+     */
+    fun footerSpace(navigationBar: Float): Float =
+        maxOf(footerBottom.toFloat(), navigationBar + FOOTER_ABOVE_BAR)
+
+    companion object {
+        @VisibleForTesting const val FOOTER_ABOVE_BAR = 4f
+
+        /** The frame of [style], null for the stock shade. */
+        @JvmStatic
+        fun of(style: SystemStyle): ShadeFrame? = entries.firstOrNull { it.style == style }
+    }
+}
+
+/** The frame that the shade has now, null for the stock one. */
+@Composable fun rememberShadeFrame(): ShadeFrame? = ShadeFrame.of(rememberShadeStyle())
