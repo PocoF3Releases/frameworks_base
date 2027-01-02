@@ -135,6 +135,7 @@ import com.android.systemui.qs.shared.style.liquidGlassEnabled
 import com.android.systemui.res.R
 import com.android.systemui.securelockdevice.ui.composable.SecureLockDeviceContent
 import com.android.systemui.statusbar.phone.SystemUIDialog
+import com.android.systemui.style.SystemStyle
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.pow
@@ -785,9 +786,13 @@ internal fun StatusMessage(viewModel: BouncerMessageViewModel, modifier: Modifie
         onDispose {}
     }
 
-    val lineGap = if (LocalBouncerLook.current != null) 6.dp else 10.dp
+    val look = LocalBouncerLook.current
+    val isOneUi = look?.style == SystemStyle.ONE_UI
+    val lineGap = if (look != null) 6.dp else 10.dp
     Column(verticalArrangement = Arrangement.spacedBy(lineGap), modifier = modifier.fillMaxWidth()) {
         message?.let { msg ->
+            // In One UI the first line is right above the PIN when there is no second one.
+            val hasSecondaryRoom = !isOneUi || !msg.secondaryText.isNullOrEmpty()
             if (msg.isUpdateAnimated) {
                 Crossfade(
                     targetState = msg.text,
@@ -797,17 +802,19 @@ internal fun StatusMessage(viewModel: BouncerMessageViewModel, modifier: Modifie
                 ) {
                     StatusMessagePrimaryText(it)
                 }
-                Crossfade(
-                    targetState = msg.secondaryText,
-                    label = "Bouncer secondary message",
-                    animationSpec = tween(),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    StatusMessageSecondaryText(it)
+                if (hasSecondaryRoom) {
+                    Crossfade(
+                        targetState = msg.secondaryText,
+                        label = "Bouncer secondary message",
+                        animationSpec = tween(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        StatusMessageSecondaryText(it)
+                    }
                 }
             } else {
                 StatusMessagePrimaryText(msg.text)
-                StatusMessageSecondaryText(msg.secondaryText)
+                if (hasSecondaryRoom) StatusMessageSecondaryText(msg.secondaryText)
             }
         }
     }
@@ -981,7 +988,7 @@ internal fun ActionArea(viewModel: BouncerOverlayContentViewModel, modifier: Mod
                             if (look != null) {
                                 // The button is as high as a finger, but what is seen is not.
                                 Modifier.background(look.action.fill, CircleShape)
-                                    .padding(horizontal = 14.dp, vertical = 4.dp)
+                                    .padding(look.action.padding)
                             } else {
                                 Modifier.padding(ButtonDefaults.ContentPadding)
                             }

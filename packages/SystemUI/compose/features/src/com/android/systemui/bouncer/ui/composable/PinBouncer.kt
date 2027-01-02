@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
@@ -164,13 +165,18 @@ fun PinPad(
     val accessibilityManager = remember(context) { AccessibilityManager.getInstance(context) }
 
     val actionButtonBg = PinBouncerColors.actionButtonBg
+    val hasActionKeys = look?.pad?.hasActionKeys == true
     val scrambledDigits by viewModel.scrambledDigits.collectAsStateWithLifecycle()
     val backspace: @Composable () -> Unit = {
         ActionButton(
             icon =
                 Icon.Resource(
                     resId =
-                        if (viewModel.backspaceButtonAppearance == ActionButtonAppearance.Shown) {
+                        if (hasActionKeys) {
+                            R.drawable.ic_bouncer_oneui_delete
+                        } else if (
+                            viewModel.backspaceButtonAppearance == ActionButtonAppearance.Shown
+                        ) {
                             R.drawable.pin_bouncer_delete_outline
                         } else {
                             R.drawable.pin_bouncer_delete_filled
@@ -186,6 +192,7 @@ fun PinPad(
             onLongClickLabel =
                 stringResource(R.string.keyguard_accessibility_pin_delete_long_click),
             appearance = viewModel.backspaceButtonAppearance,
+            alphaWhenHidden = if (hasActionKeys) 1f else 0f,
             scaling = buttonScaleAnimatables[9]::value,
             elementId = "delete_button",
             backgroundColor = actionButtonBg,
@@ -209,6 +216,9 @@ fun PinPad(
             onClicked = viewModel::onAuthenticateButtonClicked,
             onPointerDown = { viewModel.onDown() },
             appearance = viewModel.confirmButtonAppearance,
+            label = if (hasActionKeys) stringResource(android.R.string.ok) else null,
+            // It only looks like that, the view model knows when a PIN is too short.
+            isFaint = hasActionKeys && viewModel.enteredPinLength < ONE_UI_MIN_PIN_LENGTH,
             scaling = buttonScaleAnimatables[11]::value,
             elementId = "key_enter",
             backgroundColor = actionButtonBg,
@@ -381,7 +391,11 @@ private fun deleteAllDigits(
 @Composable
 private fun StyledDigit(pad: BouncerLook.Pad, digit: Int, color: () -> Color) {
     val density = LocalDensity.current
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    val rise = if (digit != 0) pad.letterRise else 0.dp
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.offset(y = -rise),
+    ) {
         BasicText(
             text = digit.toString(),
             style =
@@ -480,9 +494,21 @@ fun ActionButton(
     backgroundColor: Color,
     foregroundColor: Color = MaterialTheme.colorScheme.onSurface,
     modifier: Modifier = Modifier,
+    /** A word on the key of a style, in place of the [icon]. */
+    label: String? = null,
+    alphaWhenHidden: Float = 0f,
+    isFaint: Boolean = false,
 ) {
     val isHidden = appearance == ActionButtonAppearance.Hidden
-    val hiddenAlpha by animateFloatAsState(if (isHidden) 0f else 1f, label = "Action button alpha")
+    val hiddenAlpha by
+        animateFloatAsState(
+            when {
+                isHidden -> alphaWhenHidden
+                isFaint -> FAINT_KEY_ALPHA
+                else -> 1f
+            },
+            label = "Action button alpha",
+        )
 
     val backgroundColorOrTransparentWhenHidden =
         when (appearance) {
@@ -510,7 +536,21 @@ fun ActionButton(
                 scaleY = scale
             },
     ) { contentColor ->
-        Icon(icon = icon, tint = contentColor)
+        val pad = LocalBouncerLook.current?.pad
+        if (label != null && pad != null) {
+            BasicText(
+                text = label,
+                style =
+                    TextStyle(
+                        fontSize = with(LocalDensity.current) { ActionLabelSize.toSp() },
+                        fontFamily = pad.digitFont,
+                    ),
+                maxLines = 1,
+                color = { contentColor() },
+            )
+        } else {
+            Icon(icon = icon, tint = contentColor)
+        }
     }
 }
 
@@ -572,7 +612,7 @@ private fun PinPadButton(
                 pad != null ->
                     when {
                         isPressed && isAnimationEnabled -> pad.pressedFill
-                        !isKey -> Color.Transparent
+                        !isKey -> if (pad.hasActionKeys) pad.fill else Color.Transparent
                         !isEnabled -> pad.fill.copy(alpha = pad.fill.alpha * 0.4f)
                         else -> pad.fill
                     }
@@ -1049,3 +1089,8 @@ object PinBouncerColors {
                 LocalAndroidColorScheme.current.surfaceEffect0
             }
 }
+
+/** From this length on One UI has its key to confirm in full color. */
+private const val ONE_UI_MIN_PIN_LENGTH = 4
+private const val FAINT_KEY_ALPHA = .4f
+private val ActionLabelSize = 20.dp

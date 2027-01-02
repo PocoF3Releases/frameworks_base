@@ -5,6 +5,7 @@
 
 package com.android.systemui.bouncer.ui.composable
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
@@ -57,6 +58,10 @@ internal class BouncerLook(
         val fill: Color,
         val pressedFill: Color,
         val rim: Brush? = null,
+        /** How much the digits and letters are above the middle of their key. */
+        val letterRise: Dp = 0.dp,
+        /** Whether the keys to delete and to confirm look like the digits, and are always there. */
+        val hasActionKeys: Boolean = false,
         /** Whether the key to delete is after the zero, and the one to confirm before it. */
         val isDeleteLast: Boolean,
     ) {
@@ -77,7 +82,11 @@ internal class BouncerLook(
     )
 
     /** The button for the emergency call or back to a call. */
-    class Action(val text: TextStyle, val fill: Color)
+    class Action(
+        val text: TextStyle,
+        val fill: Color,
+        val padding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+    )
 
     class Pattern(val size: Dp, val dotSize: Dp, val dotColor: Color, val line: Dp)
 
@@ -121,7 +130,7 @@ private fun colorOsBouncer(font: FontFamily?) =
                 digitSize = 30.dp,
                 digitColor = Color.White,
                 digitFont = font,
-                digitWeight = FontWeight.Normal,
+                digitWeight = FontWeight.Medium,
                 letterSize = 0.dp,
                 letterColor = Color.Transparent,
                 fill = white(.2f),
@@ -162,22 +171,26 @@ private fun colorOsBouncer(font: FontFamily?) =
 
 private fun oneUiBouncer(regular: FontFamily?, semiBold: FontFamily?): BouncerLook {
     val color = Color(0xFFFAFAFA)
+    // One UI takes color out of the blur under its keys, and makes the light parts darker.
+    val oneUiKey = Color(0x78717171)
     return BouncerLook(
         style = SystemStyle.ONE_UI,
         dim = .3f,
         pad =
             BouncerLook.Pad(
-                keySize = 60.dp,
-                columnGap = 28.dp,
-                rowGap = 14.dp,
+                keySize = 64.dp,
+                columnGap = 30.7.dp,
+                rowGap = 16.5.dp,
                 digitSize = 26.dp,
                 digitColor = color,
                 digitFont = regular,
                 digitWeight = FontWeight.Normal,
                 letterSize = 9.dp,
                 letterColor = color,
-                fill = white(.2f),
+                fill = oneUiKey,
                 pressedFill = white(.4f),
+                letterRise = 1.5.dp,
+                hasActionKeys = true,
                 isDeleteLast = false,
             ),
         dots =
@@ -188,10 +201,10 @@ private fun oneUiBouncer(regular: FontFamily?, semiBold: FontFamily?): BouncerLo
                 // One UI does not tell how long the PIN is, but it can be seen here.
                 emptyColor = color.copy(alpha = .25f),
                 emptyLine = 0.dp,
-                height = 44.dp,
+                height = 34.dp,
             ),
         message = TextStyle(color = color, fontSize = 18.sp, fontFamily = regular),
-        subMessage = TextStyle(color = color, fontSize = 14.sp, fontFamily = regular),
+        subMessage = TextStyle(color = color, fontSize = 13.sp, fontFamily = regular),
         action =
             BouncerLook.Action(
                 TextStyle(
@@ -200,7 +213,8 @@ private fun oneUiBouncer(regular: FontFamily?, semiBold: FontFamily?): BouncerLo
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = semiBold,
                 ),
-                fill = Color.Transparent,
+                fill = oneUiKey,
+                padding = PaddingValues(horizontal = 20.dp, vertical = 9.dp),
             ),
         pattern = BouncerLook.Pattern(255.dp, dotSize = 11.5.dp, color, line = 4.25.dp),
         field =

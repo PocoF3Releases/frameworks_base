@@ -227,10 +227,10 @@ private fun ContentScope.ColorOsPage(page: BouncerPage) {
 @Composable
 private fun ContentScope.OneUiPage(page: BouncerPage) {
     with(page) {
-        val belowMessage = if (method == Method.PIN) 14.dp else 16.dp
+        val belowMessage = if (method == Method.PIN) 0.dp else 16.dp
         val dots = if (method == Method.PIN) look.dots.height else 0.dp
-        val belowDots = if (method == Method.PIN) 10.dp else 0.dp
-        // The text has 6 dp of its button above and below it.
+        val belowDots = if (method == Method.PIN) 15.dp else 0.dp
+        // The pill has 6 dp of its button above and below it.
         val belowInput =
             when (method) {
                 Method.PIN -> 26.dp
@@ -254,7 +254,7 @@ private fun ContentScope.OneUiPage(page: BouncerPage) {
                 Spacer(Modifier.size(LockSize))
             } else {
                 Icon(
-                    painterResource(R.drawable.ic_lock_locked),
+                    painterResource(R.drawable.ic_lock_keyhole),
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(LockSize),
