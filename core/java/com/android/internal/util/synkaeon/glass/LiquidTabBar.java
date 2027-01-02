@@ -93,6 +93,8 @@ final class LiquidTabBar implements ViewTreeObserver.OnPreDrawListener,
     private final java.util.ArrayList<View> mBackdrops = new java.util.ArrayList<>();
     private final java.util.HashMap<View, Drawable> mStripped = new java.util.HashMap<>();
 
+    private final ViewTreeObserver mObserver;
+
     LiquidTabBar(ViewGroup bar, NormalListener listener) {
         mBar = bar;
         mListener = listener;
@@ -115,7 +117,8 @@ final class LiquidTabBar implements ViewTreeObserver.OnPreDrawListener,
         bar.setElevation(0f);
         bar.setOutlineProvider(null);
         bar.addOnLayoutChangeListener(this);
-        bar.getViewTreeObserver().addOnPreDrawListener(this);
+        mObserver = bar.getViewTreeObserver();
+        mObserver.addOnPreDrawListener(this);
         restyleMaterialItems();
         relayout();
     }
@@ -129,7 +132,9 @@ final class LiquidTabBar implements ViewTreeObserver.OnPreDrawListener,
         mBar.setTranslationX(0f);
         mBar.setForeground(mOriginalForeground);
         mBar.removeOnLayoutChangeListener(this);
-        mBar.getViewTreeObserver().removeOnPreDrawListener(this);
+        // A detached view has another observer than the window it listened to
+        (mObserver.isAlive() ? mObserver : mBar.getViewTreeObserver())
+                .removeOnPreDrawListener(this);
         LiquidGlass.removeFrom(mBar);
         restoreColors();
         restoreBackdrops();

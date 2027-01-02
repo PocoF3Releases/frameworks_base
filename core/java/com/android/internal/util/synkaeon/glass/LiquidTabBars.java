@@ -54,7 +54,10 @@ public final class LiquidTabBars {
     private int mComposeMisses;
     private final WeakHashMap<View, Boolean> mPadded = new WeakHashMap<>();
     private long mLastScan;
+    private static final int MAX_POLLS = 5;
+    private int mPolls;
     private boolean mScanPending;
+    private View mRoot;
 
     private LiquidTabBars(Context context, boolean floatOverContent) {
         mFloat = floatOverContent;
@@ -84,6 +87,12 @@ public final class LiquidTabBars {
     }
 
     public void onLayout(View root) {
+        mRoot = root;
+        mPolls = 0;
+        scan(root);
+    }
+
+    private void scan(View root) {
         boolean attached = false;
         for (int i = mBars.size() - 1; i >= 0; i--) {
             LiquidTabBar bar = mBars.get(i);
@@ -114,7 +123,7 @@ public final class LiquidTabBars {
                 mScanPending = true;
                 root.postDelayed(() -> {
                     mScanPending = false;
-                    if (root.isAttachedToWindow()) onLayout(root);
+                    if (root.isAttachedToWindow()) scan(root);
                 }, wait);
             }
             return;
@@ -126,7 +135,7 @@ public final class LiquidTabBars {
                 findCompose((ViewGroup) root, root.getHeight());
                 if (mComposeBar != null) {
                     mComposeBar.setPoll(() -> {
-                        if (root.isAttachedToWindow()) onLayout(root);
+                        if (root.isAttachedToWindow()) scan(root);
                     });
                 }
                 if (mComposeBar == null) {
@@ -136,11 +145,15 @@ public final class LiquidTabBars {
                     mComposeMisses = 0;
                 }
             }
-            if (mComposeBar == null && !mScanPending) {
+            // A window without a tab bar is looked at a few more times, then after its next layout
+            // or touch
+            if (mComposeBar == null && !mScanPending && mPolls < MAX_POLLS
+                    && root.getWindowVisibility() == View.VISIBLE) {
+                mPolls++;
                 mScanPending = true;
                 root.postDelayed(() -> {
                     mScanPending = false;
-                    if (root.isAttachedToWindow()) onLayout(root);
+                    if (root.isAttachedToWindow()) scan(root);
                 }, Math.max(mNextComposeScan - now, SCAN_INTERVAL_MS));
             }
             return;
@@ -157,7 +170,23 @@ public final class LiquidTabBars {
         if (mFloater != null) mFloater.setNormal(normal);
     }
 
+    /** Compose changes screens without a layout of the window, mostly after a touch. */
+    private void lookAgain() {
+        mPolls = 0;
+        if (mRoot == null || mScanPending || mComposeBar != null || !mBars.isEmpty()) return;
+        mScanPending = true;
+        mNextComposeScan = 0;
+        mComposeMisses = 0;
+        mRoot.postDelayed(() -> {
+            mScanPending = false;
+            if (mRoot.isAttachedToWindow()) scan(mRoot);
+        }, SCAN_INTERVAL_MS);
+    }
+
     public boolean onTouch(MotionEvent ev) {
+        final int action = ev.getActionMasked();
+        // A back gesture takes the touch away from the app
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) lookAgain();
         if (mComposeBar != null && mComposeBar.onTouch(ev)) return true;
         for (int i = 0; i < mBars.size(); i++) {
             LiquidTabBar bar = mBars.get(i);
