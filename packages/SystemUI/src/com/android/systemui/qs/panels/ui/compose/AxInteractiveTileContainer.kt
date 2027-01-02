@@ -118,10 +118,14 @@ internal fun AxInteractiveTileContainer(
 @Composable
 private fun BoxScope.RemoveBadge(contentDescription: String?, onClick: () -> Unit) {
     val touchSize = LocalMinimumInteractiveComponentSize.current
+    val mark = ModularQsColors.palette.removeMark
+    // A mark with a color of its own is a little larger and further out.
+    val badgeSize = if (mark != null) EditMarkSize else RemoveBadgeSize
+    val offset = if (mark != null) touchSize / 2 - EditMarkInset else RemoveBadgeSize / 2
     Box(
         modifier =
             Modifier.align(Alignment.TopEnd)
-                .offset(x = RemoveBadgeSize / 2, y = -RemoveBadgeSize / 2)
+                .offset(x = offset, y = -offset)
                 .size(touchSize)
                 .zIndex(2f)
                 .clickable(
@@ -135,15 +139,15 @@ private fun BoxScope.RemoveBadge(contentDescription: String?, onClick: () -> Uni
     ) {
         Box(
             modifier =
-                Modifier.size(RemoveBadgeSize)
-                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                Modifier.size(badgeSize)
+                    .background(mark?.active ?: MaterialTheme.colorScheme.primary, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Default.Remove,
                 contentDescription = null,
                 modifier = Modifier.size(RemoveBadgeIconSize),
-                tint = MaterialTheme.colorScheme.onPrimary,
+                tint = mark?.content ?: MaterialTheme.colorScheme.onPrimary,
             )
         }
     }
@@ -177,6 +181,9 @@ private fun BoxScope.ResizeHandle(
     )
 }
 
+/** The marks of the editor with a color of their own, and how far their middle is from the edge. */
+internal val EditMarkSize = 26.dp
+internal val EditMarkInset = 9.dp
 private val RemoveBadgeSize = 24.dp
 private val RemoveBadgeIconSize = 16.dp
 

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -69,6 +71,10 @@ import com.android.systemui.qs.panels.shared.model.AxQsControl
 import com.android.systemui.qs.panels.shared.model.AxQsSpan
 import com.android.systemui.qs.panels.shared.model.AxQsVerticalSliderStyle
 import com.android.systemui.qs.panels.ui.compose.AxLargeTileContent
+import com.android.systemui.qs.panels.ui.compose.AxTileGridLabelText
+import com.android.systemui.qs.panels.ui.compose.EditMarkInset
+import com.android.systemui.qs.panels.ui.compose.EditMarkSize
+import com.android.systemui.qs.panels.ui.compose.HyperOsEditTitle
 import com.android.systemui.qs.panels.ui.compose.LocalModularQsLook
 import com.android.systemui.common.ui.compose.PagerDots
 import com.android.systemui.qs.panels.ui.compose.AxTileDefaults
@@ -76,10 +82,14 @@ import com.android.systemui.qs.panels.ui.compose.AxTileColorsDefaults
 import com.android.systemui.qs.panels.ui.compose.LocalTileScale
 import com.android.systemui.qs.panels.ui.compose.ModularQsColors
 import com.android.systemui.qs.panels.ui.compose.ModularTileIcon
+import com.android.systemui.qs.panels.ui.compose.actionLabel
 import com.android.systemui.qs.panels.ui.compose.axQsControlShape
 import com.android.systemui.qs.panels.ui.compose.axQsGridCellWidth
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.TileColors
+import com.android.systemui.qs.panels.ui.compose.inQsCell
+import com.android.systemui.qs.panels.ui.compose.litTileColors
+import com.android.systemui.qs.panels.ui.compose.localTileLabelHeight
 import com.android.systemui.qs.panels.ui.compose.modularSurface
 import com.android.systemui.qs.panels.ui.compose.tileIconSize
 import com.android.systemui.qs.panels.ui.compose.useAxQsCircleCells
@@ -128,6 +138,8 @@ internal fun AxAvailableControls(
     canAdd: (AxAddItem) -> Boolean,
     onAdd: (AxAddItem) -> Unit,
     settings: @Composable (() -> Unit)? = null,
+    showTiles: Boolean = true,
+    buttons: List<AxQsControl> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     val controls: List<AxAddItem> =
@@ -155,6 +167,7 @@ internal fun AxAvailableControls(
                 AxQsControl.DEVICES to stringResource(R.string.modular_qs_devices),
                 AxQsControl.TILES to stringResource(R.string.modular_qs_tiles),
             )
+            .plus(buttons.map { it to stringResource(checkNotNull(it.actionLabel)) })
             .map { (control, label) -> AxAddItem.Control(control, label, control.id in currentIds) }
     val tiles: List<AxAddItem> = allTiles.map { AxAddItem.Tile(it, it.tileSpec.spec in currentIds) }
     val tileGroups = remember(tiles) { groupAndSort(tiles).entries.toList() }
@@ -177,6 +190,7 @@ internal fun AxAvailableControls(
                 onAdd = onAdd,
             )
         }
+        if (!showTiles) return@PreferenceGroup
         tileGroups.forEach { (category, items) ->
             item {
                 AxAvailableItemGroup(
@@ -191,6 +205,70 @@ internal fun AxAvailableControls(
                     canAdd = canAdd,
                     onAdd = onAdd,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * The tiles that can be added, with a title over those of the system and one over those of the apps.
+ *
+ * @param buttons the controls that open something, which are among the tiles
+ */
+@Composable
+internal fun HyperOsAvailableTiles(
+    allTiles: List<EditTileViewModel>,
+    buttons: List<AxQsControl>,
+    currentIds: Set<String>,
+    columns: Int,
+    spacing: Dp,
+    controlPreview: @Composable (AxQsControl, AxQsSpan, AxQsVerticalSliderStyle) -> Unit,
+    canAdd: (AxAddItem) -> Boolean,
+    onAdd: (AxAddItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tiles =
+        allTiles
+            .filter { it.tileSpec.spec !in currentIds }
+            .map { AxAddItem.Tile(it, isAdded = false) }
+    val sorted = remember(tiles) { groupAndSort(tiles).values.flatten() }
+    val (appTiles, systemTiles) = sorted.partition { it.viewModel.appName != null }
+    val buttonItems =
+        buttons
+            .filter { it.id !in currentIds }
+            .map { AxAddItem.Control(it, stringResource(checkNotNull(it.actionLabel)), false) }
+    val parts: List<Pair<Int, List<AxAddItem>>> =
+        listOf(
+                R.string.hyperos_qs_system_tiles to buttonItems + systemTiles,
+                R.string.hyperos_qs_app_tiles to appTiles,
+            )
+            .filter { (_, items) -> items.isNotEmpty() }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(AvailableTilesGap)) {
+        parts.forEach { (title, items) ->
+            HyperOsEditTitle(stringResource(title))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val cellWidth = axQsGridCellWidth(maxWidth, columns, spacing)
+                Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+                    items.chunked(columns).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                            row.forEach { item ->
+                                key(item.id) {
+                                    AxAddItemCell(
+                                        item = item,
+                                        span = AxQsSpan.TileDefault,
+                                        rowHeight = cellWidth,
+                                        verticalSliderStyle = { AxQsVerticalSliderStyle.FLAT },
+                                        onVerticalSliderStyleChanged = { _, _ -> },
+                                        controlPreview = controlPreview,
+                                        canAdd = canAdd(item),
+                                        onAdd = onAdd,
+                                        modifier = Modifier.width(cellWidth),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -403,15 +481,20 @@ private fun VerticalSliderStylePager(
 
 @Composable
 private fun BoxScope.AxAddItemBadge(modifier: Modifier = Modifier) {
+    val mark = ModularQsColors.palette.addMark
+    val outside = if (mark != null) EditMarkSize / 2 - EditMarkInset else 0.dp
     Box(
         modifier =
-            modifier.size(24.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
+            modifier
+                .offset(x = outside, y = -outside)
+                .size(if (mark != null) EditMarkSize else 24.dp)
+                .background(mark?.active ?: MaterialTheme.colorScheme.primary, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = Icons.Default.Add,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimary,
+            tint = mark?.content ?: MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(16.dp),
         )
     }
@@ -460,10 +543,14 @@ private fun AxAddItemCell(
                 axQsControlShape(item.control, span, sliderStyle)
         }
     val previewAlpha = if (item.isAdded || !canAdd) .38f else 1f
+    // As in the panel: as large in its cell, with the name right below it.
+    val isLikeTile =
+        LocalModularQsLook.current.tilesFirstInEditor && span == AxQsSpan.TileDefault
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement =
-            Arrangement.spacedBy(CommonTileDefaults.StartPadding, Alignment.Top),
+            if (isLikeTile) Arrangement.Top
+            else Arrangement.spacedBy(CommonTileDefaults.StartPadding, Alignment.Top),
         modifier =
             modifier
                 .graphicsLayer { alpha = previewAlpha }
@@ -492,7 +579,8 @@ private fun AxAddItemCell(
                 )
             }
         } else {
-            Box(modifier = Modifier.fillMaxWidth().height(previewHeight)) {
+            val inCell = if (isLikeTile) Modifier.inQsCell(span) else Modifier
+            Box(modifier = Modifier.fillMaxWidth().height(previewHeight).then(inCell)) {
                 Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
                     GlassFade({ previewAlpha }) {
                         when (item) {
@@ -523,17 +611,25 @@ private fun AxAddItemCell(
                 AxAddItemBadge(Modifier.align(Alignment.TopEnd))
             }
         }
-        Text(
-            text = item.label,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (isLikeTile) {
+            Box(Modifier.fillMaxWidth().height(LocalModularQsLook.current.localTileLabelHeight())) {
+                AxTileGridLabelText(item.label)
+            }
+        } else {
+            Text(
+                text = item.label,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
+
+private val AvailableTilesGap = 16.dp
 
 private fun AxAddItem.pickerSpan(columns: Int): AxQsSpan {
     return when (this) {
@@ -578,7 +674,9 @@ fun AxQsEditTile(
     span: AxQsSpan,
     modifier: Modifier = Modifier,
 ) {
-    val colors = AxTileColorsDefaults.inactiveTileColors()
+    val colors =
+        ModularQsColors.palette.litTileText?.let { litTileColors(STATE_INACTIVE, it) }
+            ?: AxTileColorsDefaults.inactiveTileColors()
     val shape =
         if (span.rows > 1) LocalModularQsLook.current.cardShape
         else LocalModularQsLook.current.pillShape

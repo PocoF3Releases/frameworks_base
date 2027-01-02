@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -94,10 +95,15 @@ import com.android.systemui.qs.panels.shared.model.AxQsLayout
 import com.android.systemui.qs.panels.shared.model.AxQsSpan
 import com.android.systemui.qs.panels.shared.model.AxQsVerticalSliderStyle
 import com.android.systemui.qs.panels.shared.model.ModularQsConfig
+import com.android.systemui.qs.panels.shared.model.ModularQsStyle
 import com.android.systemui.qs.panels.ui.compose.AxInteractiveTileContainer
 import com.android.systemui.qs.panels.ui.compose.AxQsGridPanes
 import com.android.systemui.qs.panels.ui.compose.AxQsPaneCells
 import com.android.systemui.qs.panels.ui.compose.AxTileGridLabelText
+import com.android.systemui.qs.panels.ui.compose.HyperOsEditActions
+import com.android.systemui.qs.panels.ui.compose.HyperOsEditHeader
+import com.android.systemui.qs.panels.ui.compose.HyperOsEditTitle
+import com.android.systemui.qs.panels.ui.compose.HyperOsLabelSwitch
 import com.android.systemui.qs.panels.ui.compose.LocalModularQsLook
 import com.android.systemui.qs.panels.ui.compose.AxQsGrid
 import com.android.systemui.qs.panels.ui.compose.AxTileDefaults
@@ -112,6 +118,7 @@ import com.android.systemui.qs.panels.ui.compose.PanelCornerMargin
 import com.android.systemui.qs.panels.ui.compose.QsEdgeToolbarRow
 import com.android.systemui.qs.panels.ui.compose.QsPaneSpacing
 import com.android.systemui.qs.panels.ui.compose.QsSideToolbarSpace
+import com.android.systemui.qs.panels.ui.compose.actionLabel
 import com.android.systemui.qs.panels.ui.compose.axQsControlShape
 import com.android.systemui.qs.panels.ui.compose.axQsGridCellWidth
 import com.android.systemui.qs.panels.ui.compose.axQsGridRowCount
@@ -122,6 +129,7 @@ import com.android.systemui.qs.panels.ui.compose.axQsPageCells
 import com.android.systemui.qs.panels.ui.compose.axQsPaneCells
 import com.android.systemui.qs.panels.ui.compose.axQsWideCells
 import com.android.systemui.qs.panels.ui.compose.axQsResizeHandle
+import com.android.systemui.qs.panels.ui.compose.axQsSidePadding
 import com.android.systemui.qs.panels.ui.compose.axQsSliderTrackHeight
 import com.android.systemui.qs.panels.ui.compose.canFitAxQsGridItems
 import com.android.systemui.qs.panels.ui.compose.fitAxQsGridItems
@@ -139,6 +147,7 @@ import com.android.systemui.qs.panels.ui.media.nonQsGridMediaHeight
 import com.android.systemui.qs.panels.ui.viewmodel.AxQsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.EditTileViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.res.R
@@ -166,6 +175,7 @@ fun AxQsEditUi(
         @Composable (AxQsControl, AxQsSpan, Int, AxQsVerticalSliderStyle) -> Unit,
     animateItemBounds: Boolean,
     isMediaIdle: () -> Boolean = { false },
+    toolbarViewModel: ToolbarViewModel,
     modifier: Modifier = Modifier,
 ) {
     val allTiles by editModeViewModel.tiles.collectAsStateWithLifecycle(initialValue = null)
@@ -227,6 +237,7 @@ fun AxQsEditUi(
                 onLeave = editModeViewModel::stopEditing,
                 onDone = saveAndStop,
                 onReset = onReset,
+                toolbarViewModel = toolbarViewModel,
                 modifier = modifier,
             )
         }
@@ -280,6 +291,7 @@ private fun AxEditableGrid(
     onLeave: () -> Unit,
     onDone: () -> Unit,
     onReset: () -> Unit,
+    toolbarViewModel: ToolbarViewModel,
     modifier: Modifier = Modifier,
 ) {
     var viewportBounds by remember { mutableStateOf(Rect.Zero) }
@@ -289,6 +301,7 @@ private fun AxEditableGrid(
             .draftTiles(allTiles.filter(EditTileViewModel::isCurrent).map { it.tileSpec.spec })
             .mapNotNull { tilesBySpec[it] }
     val landscape = isLandscapeQsPanel()
+    val tilesFirst = LocalModularQsLook.current.tilesFirstInEditor && !landscape
     val controlGridLayout = AxQsGridLayout.from(layout, AxQsGridSection.CONTROLS)
     val tileGridLayout = AxQsGridLayout.from(layout, AxQsGridSection.TILES)
     val config = axQsViewModel.editConfig
@@ -441,6 +454,8 @@ private fun AxEditableGrid(
             hapticFeedback = hapticFeedback,
             deselect = deselect,
             panes = panes,
+            // The panes have them where the panel does.
+            hasLabels = tilesFirst && section == AxQsGridSection.TILES,
         )
     }
     val addGridItem: (AxAddItem) -> AxQsGridItem<AxEditGridValue>? = { addItem ->
@@ -466,7 +481,19 @@ private fun AxEditableGrid(
     val halfWidth = LocalQsEditHalfWidth.current
     // The editor has both halves even if the panel has only one of them.
     val viewport = if (halfWidth != null) LocalQsViewport.current else LocalQsPanes.current
-    val available: @Composable () -> Unit = {
+    val onAddItem: (AxAddItem) -> Unit = onAdd@{ addItem ->
+        val item = addGridItem(addItem) ?: return@onAdd
+        selectedId = null
+        if (addItem is AxAddItem.Tile) {
+            axQsViewModel.addDraftTile(addItem.viewModel.tileSpec)
+        }
+        listState.add(item)
+        if (item.section == AxQsGridSection.CONTROLS) {
+            saveSpan(addItem.id, item.span)
+        }
+        saveOrders()
+    }
+    val available: @Composable (Boolean) -> Unit = { showTiles ->
         AxAvailableControls(
             allTiles = allTiles,
             currentIds = listState.items.mapTo(mutableSetOf()) { it.id },
@@ -480,23 +507,16 @@ private fun AxEditableGrid(
                 controlPreview(control, span, pickerControlColumns, style)
             },
             canAdd = canAddItem,
-            onAdd = { addItem ->
-                val item = addGridItem(addItem) ?: return@AxAvailableControls
-                selectedId = null
-                if (addItem is AxAddItem.Tile) {
-                    axQsViewModel.addDraftTile(addItem.viewModel.tileSpec)
-                }
-                listState.add(item)
-                if (item.section == AxQsGridSection.CONTROLS) {
-                    saveSpan(addItem.id, item.span)
-                }
-                saveOrders()
-            },
+            onAdd = onAddItem,
+            showTiles = showTiles,
+            buttons = if (showTiles) axQsViewModel.style.buttons() else emptyList(),
             settings = {
                 AxQsGridSettingsInline(
                     controlLayout = controlGridLayout,
                     tileLayout = tileGridLayout,
                     viewModel = axQsViewModel,
+                    // The switch for them is above the tiles then.
+                    hasLabelSwitch = showTiles,
                 )
             },
         )
@@ -584,7 +604,39 @@ private fun AxEditableGrid(
                             section = gridSection,
                         )
                         AxEditHint()
-                        available()
+                        available(true)
+                    }
+                }
+            }
+        tilesFirst ->
+            BoxWithConstraints(modifier.fillMaxSize()) {
+                val side = Modifier.padding(horizontal = axQsSidePadding(inset = 0.dp))
+                Column(Modifier.fillMaxSize()) {
+                    // Outside of the scrolling part, so that the button to save is always there.
+                    HyperOsEditHeader(onDone, side)
+                    Column(
+                        modifier = Modifier.weight(1f).then(scroll).then(side),
+                        verticalArrangement = Arrangement.spacedBy(EditPartGap),
+                    ) {
+                        HyperOsLabelSwitch(showTileLabels, axQsViewModel::setTileLabels)
+                        gridSection(AxQsGridSection.TILES, null)
+                        HyperOsAvailableTiles(
+                            allTiles = allTiles,
+                            buttons = axQsViewModel.style.buttons(),
+                            currentIds = listState.items.mapTo(mutableSetOf()) { it.id },
+                            columns = tileColumns,
+                            spacing = spacing,
+                            controlPreview = { control, span, style ->
+                                controlPreview(control, span, tileColumns, style)
+                            },
+                            canAdd = canAddItem,
+                            onAdd = onAddItem,
+                        )
+                        HyperOsEditTitle(stringResource(R.string.controls_favorite_default_title))
+                        gridSection(AxQsGridSection.CONTROLS, null)
+                        available(false)
+                        HyperOsEditActions(onReset, toolbarViewModel)
+                        Spacer(Modifier.navigationBarsPadding().height(16.dp))
                     }
                 }
             }
@@ -624,7 +676,7 @@ private fun AxEditableGrid(
                         controlSection()
                         tileSection()
                     }
-                    available()
+                    available(true)
                     Spacer(Modifier.height(16.dp))
                 }
             }
@@ -1069,18 +1121,26 @@ private fun AxEditableGridSection(
     hapticFeedback: HapticFeedback,
     deselect: Modifier,
     panes: AxQsEditPanes? = null,
+    hasLabels: Boolean = false,
 ) {
+    val look = LocalModularQsLook.current
     val items = listState.items.filter { it.section == section }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // In panes it is the panel itself, without a frame that would move it.
-        val isFramed = section == AxQsGridSection.CONTROLS && panes == null
+        val isFramed =
+            section == AxQsGridSection.CONTROLS && panes == null && !look.tilesFirstInEditor
         val gridPadding = if (isFramed) EditGridPadding else 0.dp
         val availableWidth =
             panes?.grid?.width ?: (maxWidth - gridPadding * 2).coerceAtLeast(0.dp)
         val cellWidth = axQsGridCellWidth(availableWidth, columns, spacing)
-        val measuredRowHeight = panes?.rowHeight ?: rowHeight
+        val labelHeight =
+            panes?.labelHeight ?: if (hasLabels) look.localTileLabelHeight() else 0.dp
+        val measuredRowHeight =
+            panes?.rowHeight
+                ?: if (hasLabels) cellWidth / look.cellAspect + labelHeight else rowHeight
         val circleCells =
             panes == null &&
+                !hasLabels &&
                 useAxQsCircleCells(
                     gridWidth = availableWidth,
                     tileColumns = columns,
@@ -1138,7 +1198,8 @@ private fun AxEditableGridSection(
                 columns = columns,
                 rowHeight = measuredRowHeight,
                 spacing = spacing,
-                rowSpacing = panes?.rowSpacing ?: spacing,
+                rowSpacing =
+                    panes?.rowSpacing ?: if (hasLabels) look.tileRowGap(spacing, true) else spacing,
                 maxRows = maxRows,
                 minimumRows = visibleRows,
                 squareCells = circleCells,
@@ -1321,15 +1382,20 @@ private fun AxEditableGridSection(
                     stringResource(R.string.accessibility_qs_edit_toggle_tile_size_action)
 
                 val currentSelectedId by rememberUpdatedState(selectedId)
-                val labelHeight = panes?.labelHeight ?: 0.dp
-                if (labelHeight > 0.dp && value is AxEditGridValue.Tile) {
+                val label =
+                    when (value) {
+                        is AxEditGridValue.Tile -> value.viewModel.label.text
+                        is AxEditGridValue.Control ->
+                            value.control.actionLabel?.let { stringResource(it) }
+                    }
+                if (labelHeight > 0.dp && label != null) {
                     Box(
                         Modifier.fillMaxSize()
                             .wrapContentHeight(Alignment.Bottom)
                             .height(labelHeight),
                         contentAlignment = Alignment.Center,
                     ) {
-                        AxTileGridLabelText(value.viewModel.label.text)
+                        AxTileGridLabelText(label)
                     }
                 }
                 Box(
@@ -1465,6 +1531,7 @@ private fun AxQsGridSettingsInline(
     controlLayout: AxQsGridLayout,
     tileLayout: AxQsGridLayout,
     viewModel: AxQsViewModel,
+    hasLabelSwitch: Boolean,
 ) {
     val colorScheme =
         MaterialTheme.colorScheme.copy(
@@ -1474,12 +1541,14 @@ private fun AxQsGridSettingsInline(
         )
     MaterialTheme(colorScheme = colorScheme) {
         PreferenceGroup {
-            item {
-                SwitchPreference(
-                    title = stringResource(R.string.modular_qs_show_tile_labels),
-                    checked = viewModel.showTileLabels(viewModel.editConfig),
-                    onCheckedChange = { viewModel.setTileLabels(it) },
-                )
+            if (hasLabelSwitch) {
+                item {
+                    SwitchPreference(
+                        title = stringResource(R.string.modular_qs_show_tile_labels),
+                        checked = viewModel.showTileLabels(viewModel.editConfig),
+                        onCheckedChange = { viewModel.setTileLabels(it) },
+                    )
+                }
             }
             item { GridColumnSliderInline(layout = controlLayout, viewModel = viewModel) }
             item { GridColumnSliderInline(layout = tileLayout, viewModel = viewModel) }
@@ -1650,6 +1719,11 @@ private fun buildEditItems(
     return fittedControls + tileItems
 }
 
+/** The controls that open something and are among the tiles by default. */
+private fun ModularQsStyle.buttons(): List<AxQsControl> =
+    AxQsControl.entries.filter { it.id in tileControls }
+
+private val EditPartGap = 24.dp
 private val SliderSelectionGap = 4.dp
 private val EditGridCornerRadius = 28.dp
 private val EditGridPadding = 10.dp

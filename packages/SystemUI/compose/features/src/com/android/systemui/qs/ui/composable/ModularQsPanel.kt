@@ -373,6 +373,7 @@ fun ModularQsEdit(
             isMediaIdle = {
                 !panel.axMediaViewModel.hasVisibleSessions(AxMediaSurface.CONTROL)
             },
+            toolbarViewModel = panel.toolbarViewModel,
             modifier = panelModifier,
         )
     }
