@@ -351,7 +351,7 @@ public class ImageWallpaper extends WallpaperService {
                         }
 
                         int effectType = SystemProperties.getInt("persist.sys.wallpaper.effect_type", 0);
-                        int effectTarget = SystemProperties.getInt("persist.sys.wallpaper.effect_target", 0);
+                        int effectTarget = SystemProperties.getInt("persist.sys.wallpaper.effect_target", 1);
                     
                         if (effectType != 0 && shouldApplyEffect(effectTarget, isLockScreen)) {
                             switch (effectType) {
@@ -439,7 +439,7 @@ public class ImageWallpaper extends WallpaperService {
                 SystemProperties.getInt("persist.sys.wallpaper.blur_enabled", 0),
                 SystemProperties.getInt("persist.sys.wallpaper.blur_type", 0),
                 SystemProperties.getInt("persist.sys.wallpaper.effect_type", 0),
-                SystemProperties.getInt("persist.sys.wallpaper.effect_target", 0),
+                SystemProperties.getInt("persist.sys.wallpaper.effect_target", 1),
                 SystemProperties.getInt("persist.sys.wallpaper.dim_enabled", 0),
                 SystemProperties.getInt("persist.sys.wallpaper.dim_level", 10),
                 SystemProperties.getInt("persist.sys.wallpaper.vignette_intensity", 50),
