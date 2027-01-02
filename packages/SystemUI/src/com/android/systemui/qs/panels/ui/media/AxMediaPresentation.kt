@@ -18,6 +18,7 @@ package com.android.systemui.qs.panels.ui.media
 
 import android.R as AndroidR
 import android.text.format.DateUtils
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -194,6 +195,8 @@ internal fun MediaOutputChip(
     showIcon: Boolean = true,
     plain: Boolean = false,
     plainIconSize: Dp = 24.dp,
+    /** The icon while there is no session, null for a phone. */
+    @DrawableRes idleIcon: Int? = null,
     modifier: Modifier = Modifier,
 ) {
     val outputDescription =
@@ -257,7 +260,7 @@ internal fun MediaOutputChip(
                 )
             } else {
                 MaterialIcon(
-                    painter = painterResource(R.drawable.ic_phone_expressive),
+                    painter = painterResource(idleIcon ?: R.drawable.ic_phone_expressive),
                     contentDescription = null,
                     tint = contentColor,
                     modifier = Modifier.size(iconSize),

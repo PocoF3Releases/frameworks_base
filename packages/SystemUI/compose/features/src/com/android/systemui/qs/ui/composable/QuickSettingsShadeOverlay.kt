@@ -626,6 +626,20 @@ private fun ContentScope.QuickSettingsContainer(
                             )
                         }
                     } else if (modularPanel != null) {
+                        // A system style has its first row at its own place.
+                        val verticalPadding = QuickSettingsShade.Dimensions.VerticalPadding
+                        val frame = modularPanel.frame.takeIf { isPhoneInPortrait() }
+                        val topPadding =
+                            if (frame != null) {
+                                val statusBar =
+                                    with(LocalDensity.current) {
+                                        containerViewModel.shadeHeaderViewModel.statusBarHeightPx
+                                            .toDp()
+                                    }
+                                frame.panelTop(statusBar.value).dp
+                            } else {
+                                verticalPadding
+                            }
                         ModularQsGrid(
                             panel = modularPanel,
                             containerViewModel = containerViewModel,
@@ -634,15 +648,15 @@ private fun ContentScope.QuickSettingsContainer(
                                 ShadeFrameStatusRow(
                                     frame = ShadeFrame.COLOR_OS,
                                     viewModel = containerViewModel.shadeHeaderViewModel,
+                                    // A bit further from the buttons than the cards are from it.
+                                    modifier = Modifier.padding(top = 4.dp),
                                 )
                             },
                             modifier =
                                 Modifier.inItsHalf()
-                                    .qsViewport(
-                                        padding = QuickSettingsShade.Dimensions.VerticalPadding * 2
-                                    )
+                                    .qsViewport(padding = topPadding + verticalPadding)
                                     .verticalScroll(rememberScrollState())
-                                    .padding(vertical = QuickSettingsShade.Dimensions.VerticalPadding)
+                                    .padding(top = topPadding, bottom = verticalPadding)
                                     .navigationBarsPadding()
                                     .sysuiResTag("quick_settings_panel"),
                         )

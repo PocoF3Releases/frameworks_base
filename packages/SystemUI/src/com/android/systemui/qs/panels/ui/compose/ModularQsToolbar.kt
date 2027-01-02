@@ -29,6 +29,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
@@ -83,6 +84,17 @@ private val CompactHeaderButtonWidth = 36.dp
 private val HeaderButtonHeight = 44.dp
 private val HeaderGridGap = 12.dp
 
+// One UI, in the row of the time
+private val ClockIconSize = 19.dp
+private val ClockGridGap = 9.dp
+private val ClockInset = 10.dp
+private val ClockEndInset = 7.dp
+
+// ColorOS
+private val RoundIconSize = 26.dp
+private val RoundEditIconSize = 22.dp
+private val RoundInset = 5.dp
+
 private val HeaderElement = ElementKey("ModularQs-header")
 
 /**
@@ -131,22 +143,39 @@ private fun ModularQsToolbar(
         } else {
             actionButtonSize(isRound)
         }
-    val iconSize = if (isHeader) buttonSize.width / 2 else ActionIconSize
+    val isClock = look == ModularQsToolbarLook.CLOCK
+    val iconSize =
+        when {
+            isClock && compact -> ClockIconSize
+            isHeader -> buttonSize.width / 2
+            isRound -> RoundIconSize
+            else -> ActionIconSize
+        }
     // The grid adds its own spacing under the row.
     val gridGap =
         if (isHeader) {
-            (HeaderGridGap - AxTileDefaults.TileSpacing * LocalTileScale.current)
+            val gap = if (isClock) ClockGridGap else HeaderGridGap
+            (gap - AxTileDefaults.TileSpacing * LocalTileScale.current)
                 .coerceAtLeast(0.dp)
         } else {
             0.dp
         }
     Row(
-        Modifier.fillMaxWidth().padding(bottom = gridGap),
+        // The round buttons and the time are a bit further in than the cards below.
+        Modifier.fillMaxWidth()
+            .padding(
+                start = if (isRound) RoundInset else if (isClock) ClockInset else 0.dp,
+                end = if (isRound) RoundInset else if (isClock) ClockEndInset else 0.dp,
+                bottom = gridGap,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when (look) {
             ModularQsToolbarLook.OUTLINED_EDIT -> onEdit?.let { OutlinedEditButton(it) }
-            ModularQsToolbarLook.ROUND -> onEdit?.let { EditAction(it, isRound = true) }
+            ModularQsToolbarLook.ROUND ->
+                onEdit?.let {
+                    EditAction(it, isRound = true, iconSize = RoundEditIconSize, isFilled = true)
+                }
             ModularQsToolbarLook.TITLE ->
                 Text(
                     text = stringResource(R.string.harmony_control_centre),
@@ -183,7 +212,7 @@ private fun ModularQsToolbar(
             Spacer(Modifier.weight(1f))
         }
         // The icons line up with the edge of the grid, not their touch targets.
-        val edge = if (isRound) 0.dp else (buttonSize.width - iconSize) / 2
+        val edge = if (isRound || isClock) 0.dp else (buttonSize.width - iconSize) / 2
         val gap =
             when {
                 isRound -> 10.dp
@@ -194,7 +223,15 @@ private fun ModularQsToolbar(
             if (look == ModularQsToolbarLook.END || isHeader) {
                 onEdit?.let {
                     if (othersShown) {
-                        EditAction(it, isRound = false, fade, buttonSize, iconSize)
+                        EditAction(
+                            it,
+                            isRound = false,
+                            fade,
+                            buttonSize,
+                            // The pencil fills less of its box than the others here.
+                            if (isClock) iconSize + 4.dp else iconSize,
+                            isFilled = isClock,
+                        )
                     } else {
                         Spacer(Modifier.size(buttonSize))
                     }
@@ -250,7 +287,7 @@ private fun ModularQsToolbar(
             } else {
                 if (isRound) {
                     viewModel.userSwitcherViewModel?.let {
-                        ToolbarAction(it, isRound, "multi_user_switch")
+                        ToolbarAction(it, isRound, "multi_user_switch", iconSize = iconSize)
                     }
                 }
                 settings()
@@ -361,9 +398,9 @@ private fun OutlinedEditButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun EditIcon(size: Dp) {
+private fun EditIcon(size: Dp, isFilled: Boolean = false) {
     Icon(
-        imageVector = Icons.Outlined.Edit,
+        imageVector = if (isFilled) Icons.Filled.Edit else Icons.Outlined.Edit,
         contentDescription = stringResource(R.string.accessibility_quick_settings_edit),
         tint = ModularQsColors.onPanel(),
         modifier = Modifier.size(size),
@@ -383,10 +420,11 @@ private fun EditAction(
     modifier: Modifier = Modifier,
     size: DpSize = actionButtonSize(isRound),
     iconSize: Dp = ActionIconSize,
+    isFilled: Boolean = false,
 ) {
     ActionButton({ onClick() }, null, isRound, "qs_edit_mode_button", size, modifier) {
         // The pencil fills more of its box than the other icons.
-        EditIcon(iconSize - 2.dp)
+        EditIcon(iconSize - 2.dp, isFilled)
     }
 }
 

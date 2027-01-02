@@ -588,8 +588,12 @@ private fun ContentScope.QuickSettingsContent(
                         }
                     }
                     if (!hasOwnHeader) {
-                        // The buttons of ColorOS begin right below the status bar.
-                        Spacer(Modifier.height(if (hasStatusBelowButtons) 4.dp else 16.dp))
+                        // A system style has its first row at its own place.
+                        val isAtItsPlace = panelHasClock || hasStatusBelowButtons
+                        val frame = modularPanel?.frame.takeIf { isAtItsPlace }
+                        val statusBar =
+                            with(LocalDensity.current) { headerViewModel.statusBarHeightPx.toDp() }
+                        Spacer(Modifier.height(frame?.panelTop(statusBar.value)?.dp ?: 16.dp))
                     }
                     if (modularPanel != null) {
                         ModularQsGrid(
@@ -601,6 +605,8 @@ private fun ContentScope.QuickSettingsContent(
                                     frame = ShadeFrame.COLOR_OS,
                                     viewModel = headerViewModel,
                                     isDualShade = false,
+                                    // A bit further from the buttons than the cards are from it.
+                                    modifier = Modifier.padding(top = 4.dp),
                                 )
                             },
                         )

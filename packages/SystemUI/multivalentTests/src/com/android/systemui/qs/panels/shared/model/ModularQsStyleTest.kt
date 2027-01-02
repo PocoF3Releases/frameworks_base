@@ -42,6 +42,16 @@ class ModularQsStyleTest : SysuiTestCase() {
     }
 
     @Test
+    fun colorOs_hasTheSoundModesBesideTheMobileData() {
+        val controls = ModularQsStyle.COLOR_OS.controls
+        val sound = controls.indexOf(AxQsControl.RINGER.id)
+        assertThat(controls[sound + 1]).isEqualTo("cell")
+        // The devices take its place without that tile.
+        assertThat(ModularQsStyle.COLOR_OS.standIns)
+            .containsEntry(AxQsControl.DEVICES.id, "cell")
+    }
+
+    @Test
     fun wideTilesOfOneUi_fillTheirRows() {
         val style = ModularQsStyle.ONE_UI
         val wide = listOf("cast", "dnd", QUICK_SHARE_TILE_SPEC, "controls")

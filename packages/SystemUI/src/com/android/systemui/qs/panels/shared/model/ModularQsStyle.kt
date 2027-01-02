@@ -22,7 +22,6 @@ package com.android.systemui.qs.panels.shared.model
  * @property standIns the tiles that are a default control only on a device without another one,
  *   with the tile that they stand in for
  * @property tileOrder the first tiles by default, of those that are there
- * @property mediaStays whether a media card as wide as the panel keeps its rows while nothing plays
  * @property editedTileLabels whether a layout that was changed has names under its tiles where it
  *   does not say so, as layouts did not before the default of the style changed
  */
@@ -40,7 +39,6 @@ enum class ModularQsStyle(
     val standIns: Map<String, String> = emptyMap(),
     val editedTileLabels: Boolean = showTileLabels,
     val tileOrder: List<String> = emptyList(),
-    val mediaStays: Boolean = false,
 ) {
     NOTHING_OS(
         settingValue = 3,
@@ -88,8 +86,9 @@ enum class ModularQsStyle(
                 AxQsControl.MEDIA.id,
                 AxQsControl.BRIGHTNESS.id,
                 AxQsControl.VOLUME.id,
-                AxQsControl.DEVICES.id,
                 AxQsControl.RINGER.id,
+                "cell",
+                AxQsControl.DEVICES.id,
             ),
         compactControls =
             listOf("wifi", "internet", "bt", "flashlight", "rotation", "dnd", "airplane"),
@@ -98,6 +97,7 @@ enum class ModularQsStyle(
                 "wifi" to AxQsSpan(2, 1),
                 "internet" to AxQsSpan(2, 1),
                 "bt" to AxQsSpan(2, 1),
+                "cell" to AxQsSpan(2, 1),
                 AxQsControl.RINGER.id to AxQsSpan(2, 1),
             ),
         sliderStyle = AxQsVerticalSliderStyle.FLAT,
@@ -105,12 +105,15 @@ enum class ModularQsStyle(
         tileRows = 3,
         // The buttons above the panel are only those for the editor, the users and the settings.
         tileControls = listOf(AxQsControl.POWER.id),
+        // Without a mobile data tile beside the sound modes the devices are there.
+        standIns = mapOf(AxQsControl.DEVICES.id to "cell"),
         tileOrder =
             listOf(
-                "cell",
                 "flashlight",
                 "location",
                 "airplane",
+                "controls",
+                "wallet",
                 "rotation",
                 "dnd",
                 QUICK_SHARE_TILE_SPEC,
@@ -210,8 +213,7 @@ enum class ModularQsStyle(
         showTileLabels = false,
         collapsedPanel = true,
         tileOrder =
-            listOf("rotation", "airplane", "flashlight", "nfc", "cell", "hotspot", "battery"),
-        mediaStays = true,
+            listOf("rotation", "airplane", "flashlight", "cell", "hotspot", "battery", "location"),
         standIns = mapOf(AxQsControl.DEVICES.id to QUICK_SHARE_TILE_SPEC),
     ),
     HYPER_OS(

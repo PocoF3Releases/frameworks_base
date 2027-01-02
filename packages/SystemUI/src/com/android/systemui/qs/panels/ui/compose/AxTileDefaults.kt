@@ -121,6 +121,10 @@ object AxTileDefaults {
     }
 }
 
+/** Where the icon of a tile of [ModularQsLook.plainIconTiles] is, and the room that it has. */
+private val PlainIconStart = 13.dp
+private val PlainIconRoom = 38.dp
+
 /** The scale of what is in a wide tile of one row, which keeps its place in a lower tile. */
 @Composable
 @ReadOnlyComposable
@@ -163,18 +167,29 @@ fun AxLargeTileContent(
         val isDualTarget = toggleClick != null
         BoxWithConstraints(modifier, Alignment.CenterStart, propagateMinConstraints = true) {
             val pillScale = pillContentScale(maxHeight)
+            val look = LocalModularQsLook.current
+            // Without a circle the icon and the text are closer to the edge.
+            val isPlain = spec != null && spec in look.plainIconTiles
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
                     Modifier.padding(
-                        start = AxTileDefaults.PillStartPadding * pillScale,
+                        start =
+                            if (isPlain) PlainIconStart * pillScale
+                            else AxTileDefaults.PillStartPadding * pillScale,
                         end = AxTileDefaults.LargeTileEndPadding * scale,
                     ),
             ) {
                 Box(
                     modifier =
-                        Modifier.size(AxTileDefaults.PillIconContainerSize * pillScale)
-                            .background(chipColor, CircleShape)
+                        Modifier.size(
+                                if (isPlain) PlainIconRoom * pillScale
+                                else AxTileDefaults.PillIconContainerSize * pillScale
+                            )
+                            .background(
+                                if (isPlain) Color.Transparent else chipColor,
+                                CircleShape,
+                            )
                             .thenIf(isDualTarget) {
                                 Modifier.borderOnFocus(color = focusBorderColor, CircleShape.topEnd)
                                     .clip(CircleShape)
@@ -191,8 +206,8 @@ fun AxLargeTileContent(
                         spec = spec,
                         active = isIconActive,
                         iconProvider = iconProvider,
-                        color = colors.icon,
-                        size = { LocalModularQsLook.current.pillIcon * pillScale },
+                        color = if (isPlain) colors.label else colors.icon,
+                        size = { look.pillIcon * pillScale },
                     )
                 }
 
@@ -217,7 +232,10 @@ fun AxLargeTileContent(
                         Text(
                             text = secondaryLabel,
                             style = MaterialTheme.typography.bodySmall,
-                            color = colors.secondaryLabel,
+                            color =
+                                colors.secondaryLabel.copy(
+                                    alpha = colors.secondaryLabel.alpha * look.secondLineAlpha
+                                ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

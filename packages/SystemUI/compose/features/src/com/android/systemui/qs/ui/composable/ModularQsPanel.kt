@@ -380,8 +380,7 @@ fun ModularQsEdit(
             },
             animateItemBounds = true,
             isMediaIdle = {
-                !panel.axQsViewModel.style.mediaStays &&
-                    !panel.axMediaViewModel.hasVisibleSessions(AxMediaSurface.CONTROL)
+                !panel.axMediaViewModel.hasVisibleSessions(AxMediaSurface.CONTROL)
             },
             toolbarViewModel = panel.toolbarViewModel,
             modifier = panelModifier,

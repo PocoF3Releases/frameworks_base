@@ -25,6 +25,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +43,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -60,7 +65,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -479,7 +486,8 @@ private fun OneRowMediaContent(
     maxActions: Int,
     hasMultipleSessions: Boolean = false,
 ) {
-    val hasOutputButton = LocalModularQsLook.current.mediaOutputButton
+    val look = LocalModularQsLook.current
+    val hasOutputButton = look.mediaOutputButton
     val title =
         session?.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.qs_media_tile_idle)
     val subtitle = session?.subtitle.orEmpty()
@@ -496,7 +504,9 @@ private fun OneRowMediaContent(
             }
         val actionLimit = if (maxWidth < 132.dp) 1 else maxActions
         val useRowLayout = maxWidth >= 200.dp || maxHeight < 56.dp
-        if (session == null && hasOutputButton && maxWidth >= 200.dp) {
+        if (session == null && look.mediaPlaysLast && maxWidth >= 200.dp) {
+            PlayLastRow(viewModel, colors, interactive)
+        } else if (session == null && hasOutputButton && maxWidth >= 200.dp) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxSize().padding(horizontal = OutputCardPadding),
@@ -586,6 +596,58 @@ private fun OneRowMediaContent(
                 }
             }
         }
+    }
+}
+
+/**
+ * What One UI has in the low card while nothing plays: a tap plays the last song again. Without an
+ * app that can do that it only says that nothing plays.
+ */
+@Composable
+private fun PlayLastRow(
+    viewModel: AxMediaViewModel,
+    colors: AxMediaColors,
+    interactive: Boolean,
+) {
+    val resume = viewModel.resumeAction
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier.fillMaxSize()
+                .clickable(enabled = interactive && resume != null, role = Role.Button) {
+                    resume?.let(viewModel::runAction)
+                }
+                .padding(start = 18.dp, end = 8.dp),
+    ) {
+        Icon(
+            imageVector =
+                if (resume != null) Icons.Rounded.PlayArrow else Icons.Rounded.MusicNote,
+            contentDescription = null,
+            tint = colors.foreground,
+            modifier = Modifier.size(24.dp),
+        )
+        Text(
+            text =
+                stringResource(
+                    if (resume != null) R.string.qs_media_play_last else R.string.qs_media_tile_idle
+                ),
+            color = colors.foreground,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = 5.dp, end = 8.dp),
+        )
+        MediaOutputChip(
+            session = null,
+            viewModel = viewModel,
+            colors = colors,
+            interactive = interactive,
+            showLabel = false,
+            compact = false,
+            plain = true,
+            plainIconSize = 23.dp,
+            idleIcon = R.drawable.ic_oneui_media_output,
+        )
     }
 }
 
@@ -785,9 +847,7 @@ private fun ExpandedMediaContent(
 
             Spacer(Modifier.height(if (isLow) gap else 8.dp))
 
-            // The card with an output button has nothing to seek in while nothing plays.
-            val showProgress = session != null || !hasOutputButton
-            if (showProgress) Column(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 MediaSeekBar(
                     session = session,
                     viewModel = viewModel,
@@ -818,7 +878,7 @@ private fun ExpandedMediaContent(
 
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 // Beside the buttons.
-                if (isLow && showProgress) {
+                if (isLow) {
                     MediaTimestamps(session = session, viewModel = viewModel, colors = colors)
                 }
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

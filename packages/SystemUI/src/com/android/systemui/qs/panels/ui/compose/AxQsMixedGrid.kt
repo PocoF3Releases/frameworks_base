@@ -278,7 +278,7 @@ internal fun ContentScope.AxQsMixedGrid(
     val foldable =
         controlItems.any {
             it.id == AxQsControl.MEDIA.id && it.span.columns >= controlColumns && it.span.rows > 1
-        } && !axQsViewModel.style.mediaStays
+        }
     val foldedIds = if (foldable && mediaIdle) setOf(AxQsControl.MEDIA.id) else emptySet()
     // The area moves what is below it with the finger, without an animation.
     val animateItemBounds = foldable && !tileArea.isRevealing

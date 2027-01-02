@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.layout
@@ -47,6 +48,7 @@ import com.android.systemui.qs.panels.shared.model.AxQsControl
 import com.android.systemui.qs.panels.shared.model.AxQsSpan
 import com.android.systemui.qs.panels.shared.model.ModularQsStyle
 import com.android.systemui.qs.panels.shared.model.NothingQsPalette
+import com.android.systemui.qs.panels.shared.model.QUICK_SHARE_TILE_SPEC
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.TileColors
 import com.android.systemui.qs.shared.style.ColorOsPanelGlass
 import com.android.systemui.qs.shared.style.colorOsGlassOn
@@ -195,6 +197,8 @@ data class ModularQsLook(
     val cardTileColumns: Int = 4,
     /** The room between two rows of those circles. */
     val cardTileGap: Dp = 12.dp,
+    /** The room at the sides of that card. */
+    val cardTileSide: Dp = 8.dp,
     /** The icons of the sliders and how they follow the level. */
     val sliderIcons: ModularSliderIcons = ModularSliderIcons.STANDARD,
     /** Whether tiles and sliders press, stretch and light up under the finger as on ColorOS. */
@@ -240,6 +244,15 @@ data class ModularQsLook(
     val networkAsTitle: Boolean = false,
     /** Whether the card of the devices has their icons at its end where it is long enough. */
     val deviceIconsAtEnd: Boolean = false,
+    /** How much of its color the second line of a wide tile has. */
+    val secondLineAlpha: Float = 1f,
+    /** The wide tiles that only open something and have no circle behind their icon. */
+    val plainIconTiles: Set<String> = emptySet(),
+    /**
+     * Whether the low media card offers the last song while nothing plays, with an icon for the
+     * output and not its words.
+     */
+    val mediaPlaysLast: Boolean = false,
     /** Whether the editor has the tiles first, with their names, and the cards after them. */
     val tilesFirstInEditor: Boolean = false,
 ) {
@@ -262,9 +275,10 @@ private val NothingLook =
         toolbar = ModularQsToolbarLook.OUTLINED_EDIT,
     )
 
+// Measured on a Find X10 Pro Max, whose 363dp are 420 here.
 private val ColorOsLook =
     ModularQsLook(
-        spacing = 16.dp,
+        spacing = 17.dp,
         sidePaddingFraction = 0.10f,
         cardCorner = 32.dp,
         pillIconContainer = 48.dp,
@@ -272,9 +286,11 @@ private val ColorOsLook =
         cardIconContainer = 48.dp,
         tileIconFraction = 0.45f,
         pillStartPadding = 11.dp,
-        pillLabelSpacing = 7.dp,
-        tileLabelStyle = TextStyle(fontSize = 12.sp, lineHeight = 14.sp),
-        labelRowGap = 0.dp,
+        pillLabelSpacing = 8.dp,
+        tileLabelStyle = TextStyle(fontSize = 11.sp, lineHeight = 13.sp),
+        tileLabelHeight = 30.dp,
+        labelRowGap = 3.dp,
+        secondLineAlpha = .6f,
         ringerIcons = true,
         toolbar = ModularQsToolbarLook.ROUND,
         sliderIcons = ModularSliderIcons.COLOROS,
@@ -327,28 +343,33 @@ private val HarmonyLook =
         cardTileColumns = 5,
     )
 
+// Measured on a Galaxy Z Flip8 and an S26 Ultra, 360 and 384dp wide. What is as large in dp on both
+// keeps that size here, and the rows and columns fill the width.
 private val OneUiLook =
     ModularQsLook(
-        spacing = 8.dp,
-        sidePaddingFraction = 0.039f,
+        spacing = 10.7.dp,
+        sidePaddingFraction = 0.0433f,
         // Half the height of a row, as the card of tiles has the corners of the other tiles.
-        cardCorner = 34.dp,
-        // A row is 68dp high where the screen is 393dp wide.
-        cellAspect = 1.25f,
-        pillIconContainer = 47.dp,
-        pillIcon = 28.dp,
-        cardIconContainer = 47.dp,
+        cardCorner = 37.dp,
+        cellAspect = 1.104f,
+        pillIconContainer = 49.dp,
+        pillIcon = 30.dp,
+        cardIconContainer = 49.dp,
         tileIconFraction = 0.5f,
-        singleCellFraction = 0.876f,
+        singleCellFraction = 0.88f,
         roundSingleCells = true,
-        sliderHeightFraction = 56f / 68f,
-        cardTileSize = 44.dp,
-        cardTileIconFraction = 0.6f,
-        cardTileGap = 22.dp,
-        pillStartPadding = 14.dp,
-        pillLabelSpacing = 6.dp,
-        buttonIcon = 36.dp,
-        darkModeIcon = 35.dp,
+        sliderHeightFraction = 0.88f,
+        cardTileSize = 46.dp,
+        cardTileIconFraction = 0.62f,
+        cardTileGap = 19.dp,
+        cardTileSide = 14.5.dp,
+        pillStartPadding = 15.dp,
+        pillLabelSpacing = 7.dp,
+        buttonIcon = 28.5.dp,
+        darkModeIcon = 31.5.dp,
+        secondLineAlpha = .7f,
+        plainIconTiles = setOf("controls", QUICK_SHARE_TILE_SPEC),
+        mediaPlaysLast = true,
         volumeIconFraction = 0.45f,
         sliderIcons = ModularSliderIcons.ONE_UI,
         tileIcons = ModularTileIcons.ONE_UI,
@@ -571,8 +592,11 @@ fun ModularQsTheme(
     val cosFont = rememberCosFont().takeIf { style == ModularQsStyle.COLOR_OS }
     val systemTypography = MaterialTheme.typography
     val typography =
-        remember(systemTypography, cosFont) {
-            cosFont?.let { systemTypography.inFamily(it) } ?: systemTypography
+        remember(systemTypography, cosFont, style) {
+            (cosFont?.let { systemTypography.inFamily(it) } ?: systemTypography).let {
+                if (style != ModularQsStyle.COLOR_OS) it
+                else it.copy(bodySmall = it.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp))
+            }
         }
     MaterialTheme(
         typography =
@@ -641,7 +665,7 @@ private fun colorOsPalette(colorfulTiles: Boolean): ModularQsPalette {
     val content =
         if (dark) Color.White.copy(alpha = .9f) else MaterialTheme.colorScheme.onSurface
     val chip = if (dark) Color.White.copy(alpha = .2f) else Color.Black.copy(alpha = .075f)
-    val surface = Color.White.copy(alpha = if (dark) .14f else .55f)
+    val surface = Color.White.copy(alpha = if (dark) .16f else .55f)
     fun accent(color: Color) =
         if (whiteCircles) ModularQsAccent(ColorOsActive, color)
         else ModularQsAccent(color, Color.White)
@@ -704,9 +728,14 @@ private fun colorOsPalette(colorfulTiles: Boolean): ModularQsPalette {
 @Composable
 private fun oneUiPalette(): ModularQsPalette {
     val dark = isDarkPanel()
-    // The cards are the same in both themes, as they lie on a dark backdrop, but not the circles.
+    // The cards are dark in both themes, a bit less in the light one, and so are their circles.
     val isNight = rememberSystemDarkTheme() && dark
-    val surface = if (dark) OneUiCard else LocalAndroidColorScheme.current.surfaceEffect1
+    val surface =
+        when {
+            isNight -> OneUiCardDark
+            dark -> OneUiCard
+            else -> LocalAndroidColorScheme.current.surfaceEffect1
+        }
     val content = if (dark) Color.White else MaterialTheme.colorScheme.onSurface
     val chip = (if (isNight) Color.White else Color.Black).copy(alpha = .25f)
     val active = if (isNight) OneUiActiveDark else OneUiActive
@@ -722,13 +751,14 @@ private fun oneUiPalette(): ModularQsPalette {
         // The colors of a tile that is on, faded out.
         unavailableChip = active.copy(alpha = .4f),
         unavailableIcon = OneUiInk.copy(alpha = OneUiInk.alpha * .5f),
-        sliderTrack = surface,
-        sliderFill = if (dark) OneUiSliderFillDark else Color.White,
-        sliderFillStartAlpha = .5f,
+        // Lighter than what is behind it, unlike the cards, so its icon is dark at any level.
+        sliderTrack = if (dark) OneUiSliderTrack else surface,
+        sliderFill = if (isNight) OneUiSliderFillDark else OneUiActive,
+        sliderFillStartAlpha = .7f,
         sliderIconOnFill = OneUiSliderIcon.copy(alpha = .85f),
-        // White would not stand out from the light track.
-        sliderIconOnTrack = if (dark) Color.White else content,
+        sliderIconOnTrack = if (dark) OneUiSliderIcon.copy(alpha = .85f) else content,
         glass = true,
+        rim = SolidColor(OneUiRim).takeIf { dark },
     )
 }
 
@@ -819,12 +849,15 @@ private fun harmonyPalette(): ModularQsPalette {
     )
 }
 
-private val OneUiCard = Color(0x3D000000)
+private val OneUiCard = Color(0x1A000000)
+private val OneUiCardDark = Color(0x2E000000)
+private val OneUiRim = Color(0x0DFFFFFF)
+private val OneUiSliderTrack = Color(0x47FFFFFF)
 private val OneUiActive = Color(0xFFFCFCFF)
 private val OneUiActiveDark = Color(0xFFD5D5D5)
 private val OneUiInk = Color(0xD9252528)
 private val HarmonyBlue = Color(0xFF0A59F7)
-private val OneUiSliderFillDark = Color(0xFFE5E5E5)
+private val OneUiSliderFillDark = Color(0xFFD5D5D9)
 private val OneUiSliderIcon = Color(0xFF252525)
 private val ColorOsBlue = Color(0xFF0066FF)
 private val ColorOsAmber = Color(0xFFF2A900)
@@ -838,15 +871,15 @@ private val ColorOsRingBlue = Color(0xFF1A7CFF)
 private val ColorOsInk = Color(0xFF333333)
 private val ColorOsActive = Color(0xCCFFFFFF)
 
-// Lit from the top left and the bottom right, with the sides fading out in between.
-private val ColorOsRimDark = colorOsRim(.3f, .04f)
-private val ColorOsRimLight = colorOsRim(.8f, .2f)
+// Lit from above and, a little less, from below, with next to nothing at the sides.
+private val ColorOsRimDark = colorOsRim(.5f, .05f, .38f)
+private val ColorOsRimLight = colorOsRim(.8f, .2f, .8f)
 
-private fun colorOsRim(lit: Float, side: Float): Brush =
-    Brush.linearGradient(
-        0f to Color.White.copy(alpha = lit),
+private fun colorOsRim(top: Float, side: Float, bottom: Float): Brush =
+    Brush.verticalGradient(
+        0f to Color.White.copy(alpha = top),
         .5f to Color.White.copy(alpha = side),
-        1f to Color.White.copy(alpha = lit),
+        1f to Color.White.copy(alpha = bottom),
     )
 
 @Composable
