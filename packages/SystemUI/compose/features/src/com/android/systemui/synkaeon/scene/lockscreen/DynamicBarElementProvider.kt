@@ -66,11 +66,15 @@ class DynamicBarAnchors @Inject constructor() {
     /** The top of the icons or the number of the notifications, 0 while there are none. */
     private var notificationSummaryTop by mutableFloatStateOf(0f)
 
+    /** The top of what the user added to the always-on display, 0 while there is nothing. */
+    private var aodInfoTop by mutableFloatStateOf(0f)
+
     /** What the chip has to stay above, if it cannot be between the shortcuts. */
     val chipBottom: Float
         get() =
-            if (notificationSummaryTop > 0f) minOf(lockIconTop, notificationSummaryTop)
-            else lockIconTop
+            listOf(notificationSummaryTop, aodInfoTop)
+                .filter { it > 0f }
+                .fold(lockIconTop) { top, other -> minOf(top, other) }
 
     private var clockBottom by mutableFloatStateOf(0f)
     private var dateBottom by mutableFloatStateOf(0f)
@@ -86,6 +90,8 @@ class DynamicBarAnchors @Inject constructor() {
             SynkaeonLockscreenKeys.ClockStyle -> customClockBottom = rect.bottom
             SynkaeonLockscreenKeys.NotificationSummary ->
                 notificationSummaryTop = if (rect.bottom > rect.top) rect.top else 0f
+            SynkaeonLockscreenKeys.AodInfo ->
+                aodInfoTop = if (rect.bottom > rect.top) rect.top else 0f
             else -> {}
         }
     }

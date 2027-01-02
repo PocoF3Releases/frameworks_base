@@ -74,6 +74,9 @@ object SynkaeonLockscreenKeys {
     /** The icons or the number that stand for the notifications, above the shortcuts. */
     val NotificationSummary = ElementKey("SynkaeonNotificationSummary")
 
+    /** What the user added to the always-on display, above [NotificationSummary]. */
+    val AodInfo = ElementKey("SynkaeonAodInfo")
+
     /** Face unlock icon at the top of the lock screen. */
     val FaceUnlockIcon = ElementKey("SynkaeonFaceUnlockIcon")
 }

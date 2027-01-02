@@ -16,6 +16,7 @@
 
 package com.android.systemui.synkaeon.scene
 
+import com.android.systemui.synkaeon.scene.lockscreen.AodInfoElementProvider
 import com.android.systemui.synkaeon.scene.lockscreen.ClockStyleElementProvider
 import com.android.systemui.synkaeon.scene.lockscreen.DynamicBarElementProvider
 import com.android.systemui.synkaeon.scene.lockscreen.FaceUnlockIconElementProvider
@@ -29,6 +30,10 @@ import dagger.multibindings.IntoSet
 /** Binds the Synkaeon lockscreen elements into Google's lockscreen element set. */
 @Module
 interface SynkaeonLockscreenElementsModule {
+    @Binds
+    @IntoSet
+    fun aodInfoElementProvider(impl: AodInfoElementProvider): LockscreenElementProvider
+
     @Binds
     @IntoSet
     fun clockStyleElementProvider(impl: ClockStyleElementProvider): LockscreenElementProvider

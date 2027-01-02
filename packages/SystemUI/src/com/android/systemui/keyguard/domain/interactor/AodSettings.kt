@@ -5,10 +5,13 @@
 
 package com.android.systemui.keyguard.domain.interactor
 
+import android.graphics.Color
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.keyguard.shared.model.AodText
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -40,7 +43,32 @@ class AodSettings @Inject constructor(private val repository: SecureSettingsRepo
     val clockScale: Flow<Float> =
         repository.intSetting(CLOCK_SIZE, CLOCK_SIZE_RANGE.last).map(::clockScaleOf)
 
+    /** The text of the user, or null if there is none. */
+    val text: Flow<String?> =
+        repository.stringSetting(TEXT, defaultValue = null).map(AodText::clean)
+
+    /** The first and the last color of [text], which are the same without a gradient. */
+    val textColors: Flow<Pair<Int, Int>> =
+        combine(
+            repository.intSetting(TEXT_COLOR_MODE, AodText.COLOR_WHITE),
+            repository.intSetting(TEXT_COLOR, AodText.DEFAULT_COLOR),
+            repository.intSetting(TEXT_GRADIENT_START, AodText.DEFAULT_START_COLOR),
+            repository.intSetting(TEXT_GRADIENT_END, AodText.DEFAULT_END_COLOR),
+        ) { mode, color, start, end ->
+            when (mode) {
+                AodText.COLOR_OWN -> color to color
+                AodText.COLOR_GRADIENT -> start to end
+                else -> Color.WHITE to Color.WHITE
+            }
+        }
+
     companion object {
+        const val TEXT = "aod_text"
+        const val TEXT_COLOR_MODE = "aod_text_color_mode"
+        const val TEXT_COLOR = "aod_text_color"
+        const val TEXT_GRADIENT_START = "aod_text_gradient_start"
+        const val TEXT_GRADIENT_END = "aod_text_gradient_end"
+
         /** In percent. Larger would light up more, and could cover what is next to the clock. */
         const val CLOCK_SIZE = "aod_clock_size"
         private val CLOCK_SIZE_RANGE = 50..100
