@@ -21,6 +21,7 @@ import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -68,6 +69,7 @@ class StyledVolumePanelLook(private val style: VolumePanelStyle) : VolumePanelLo
     private val oneUiTitle = MutableStateFlow<String?>(null)
 
     private var cosPanel: CosVolumePanel? = null
+    private var areCaptionsOn = false
 
     override val fillsScreen: Boolean = isCos
 
@@ -112,22 +114,29 @@ class StyledVolumePanelLook(private val style: VolumePanelStyle) : VolumePanelLo
             null
         }
 
-    override val hasCaptionsOffFill: Boolean = isCos
-
     override fun bindCaptionsButton(button: ImageView) {
+        if (isCos) {
+            // The panel draws it, as it has a blur behind it.
+            button.background = null
+            return
+        }
         button.setBackgroundResource(
             when (style) {
                 VolumePanelStyle.ONE_UI -> R.drawable.volume_panel_oneui_captions_background
                 VolumePanelStyle.MYUI -> R.drawable.volume_panel_myui_captions_background
-                VolumePanelStyle.COLOR_OS -> R.drawable.volume_panel_cos_captions_background
                 else -> R.drawable.volume_panel_expandable_captions_background
             }
         )
     }
 
+    override fun onCaptionsChanged(isEnabled: Boolean) {
+        areCaptionsOn = isEnabled
+        cosPanel?.onCaptionsChanged(isEnabled)
+    }
+
     override fun captionsIconColor(isEnabled: Boolean): Int =
         when {
-            style == VolumePanelStyle.ONE_UI -> R.color.volume_panel_oneui_icon
+            style == VolumePanelStyle.ONE_UI -> R.color.volume_panel_oneui_header_icon
             isMyUi -> R.color.volume_panel_myui_icon
             isEnabled -> R.color.volume_panel_expandable_icon_on_active
             else -> R.color.volume_panel_expandable_icon_on_inactive
@@ -184,6 +193,38 @@ class StyledVolumePanelLook(private val style: VolumePanelStyle) : VolumePanelLo
                     )
             }
         }
+    }
+
+    /** The bar of One UI stays where it is when the card comes out around it. */
+    override fun placeWindow(window: Window, isExpanded: Boolean, isLeft: Boolean): Boolean {
+        if (style != VolumePanelStyle.ONE_UI) return false
+        val resources = window.context.resources
+        val barHeight = resources.getDimensionPixelSize(R.dimen.volume_panel_oneui_slider_height)
+        val frameHeight =
+            resources.getDimensionPixelSize(R.dimen.volume_panel_oneui_slider_container_height)
+        val header =
+            if (isExpanded) {
+                resources.getDimensionPixelSize(R.dimen.volume_panel_oneui_header_height)
+            } else {
+                0
+            }
+        window.placePanel(
+            isLeft,
+            edge =
+                if (isExpanded) {
+                    resources.getDimensionPixelSize(R.dimen.volume_panel_oneui_card_edge)
+                } else {
+                    0
+                },
+            top =
+                if (resources.isPhoneUpright) {
+                    val barTop = oneUiBarTop(window.screenHeight, barHeight)
+                    barTop - (frameHeight - barHeight) / 2 - header
+                } else {
+                    null
+                },
+        )
+        return true
     }
 
     override fun applyInsets(insets: Insets): Boolean {
@@ -300,6 +341,7 @@ class StyledVolumePanelLook(private val style: VolumePanelStyle) : VolumePanelLo
         val panel = CosVolumePanel(view as ConstraintLayout, host, button)
         cosPanel = panel
         with(panel) { bind() }
+        panel.onCaptionsChanged(areCaptionsOn)
     }
 
     private fun CoroutineScope.bindExpandButton(view: View, host: VolumePanelLook.PanelHost) {
@@ -344,13 +386,12 @@ class StyledVolumePanelLook(private val style: VolumePanelStyle) : VolumePanelLo
                     view.applyOneUiChrome(isExpanded)
                     collapsedButton?.visibility = if (isExpanded) View.GONE else View.VISIBLE
                 }
-                button.setImageResource(
-                    when {
-                        style == VolumePanelStyle.ONE_UI -> R.drawable.ic_expand_less_rounded
-                        isExpanded -> R.drawable.ic_chevron_right
-                        else -> R.drawable.ic_chevron_left
-                    }
-                )
+                // In One UI the title is the button, without an icon.
+                if (style != VolumePanelStyle.ONE_UI) {
+                    button.setImageResource(
+                        if (isExpanded) R.drawable.ic_chevron_right else R.drawable.ic_chevron_left
+                    )
+                }
                 button.contentDescription =
                     view.context.getString(
                         if (isExpanded) {

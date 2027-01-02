@@ -11,14 +11,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.media.AudioManager
 import android.provider.Settings
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
@@ -88,21 +86,19 @@ class HyperOsVolumePanelLook : VolumePanelLook {
 
     override fun placeWindow(window: Window, isExpanded: Boolean, isLeft: Boolean): Boolean {
         val resources = window.context.resources
-        window.setGravity(
-            (if (isLeft) Gravity.LEFT else Gravity.RIGHT) or Gravity.CENTER_VERTICAL
+        window.placePanel(
+            isLeft,
+            edge = 0,
+            top =
+                if (resources.isPhoneUpright) {
+                    resources.getDimensionPixelSize(
+                        if (isExpanded) R.dimen.volume_panel_hyperos_top_expanded
+                        else R.dimen.volume_panel_hyperos_top
+                    ) - resources.getDimensionPixelSize(R.dimen.volume_panel_hyperos_pull_room)
+                } else {
+                    null
+                },
         )
-        val isPortrait =
-            resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
-        window.attributes =
-            window.attributes.apply {
-                y =
-                    if (isPortrait) {
-                        val rise = if (isExpanded) RISE_EXPANDED else RISE
-                        -(resources.displayMetrics.heightPixels * rise).toInt()
-                    } else {
-                        0
-                    }
-            }
         return true
     }
 
@@ -349,21 +345,24 @@ class HyperOsVolumePanelLook : VolumePanelLook {
         private val blur: BackgroundBlurDrawable? =
             if (showBlur) view.viewRootImpl?.createBackgroundBlurDrawable() else null
         private val fill = GradientDrawable()
+        private val rim = GlassRimDrawable(RIM_DP * view.resources.displayMetrics.density)
 
         init {
             blur?.setBlurRadius(0)
             setRadius(view.px(radius).toFloat())
-            view.background = if (blur != null) LayerDrawable(arrayOf<Drawable>(blur, fill)) else fill
+            view.background = LayerDrawable(listOfNotNull<Drawable>(blur, fill, rim).toTypedArray())
         }
 
         fun setRadius(radius: Float) {
             blur?.setCornerRadius(radius)
             fill.cornerRadius = radius
+            rim.cornerRadius = radius
         }
 
-        /** The grey of the panel, which the wallpaper shines through where it is blurred. */
+        /** The glass of the panel, which the wallpaper shines through where it is blurred. */
         fun showBackground(isBlurred: Boolean) {
             val hasBlur = isBlurred && blur != null
+            rim.alpha = if (hasBlur) 255 else 0
             blur?.setBlurRadius(
                 if (hasBlur) view.px(R.dimen.volume_dialog_background_surface_blur_radius) else 0
             )
@@ -377,6 +376,7 @@ class HyperOsVolumePanelLook : VolumePanelLook {
 
         fun show(color: Int) {
             blur?.setBlurRadius(0)
+            rim.alpha = 0
             fill.setColor(color)
         }
 
@@ -390,10 +390,7 @@ class HyperOsVolumePanelLook : VolumePanelLook {
         const val USUAL_COLUMNS = 3
         const val HIDDEN_SCALE = .8f
         const val GROW_MS = 300L
-
-        /** How far the panel is above the middle of the screen, as a part of its height. */
-        const val RISE = .136f
-        const val RISE_EXPANDED = .113f
+        const val RIM_DP = 1.5f
     }
 }
 

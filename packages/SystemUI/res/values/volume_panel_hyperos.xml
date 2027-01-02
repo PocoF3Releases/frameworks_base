@@ -22,12 +22,15 @@
     <dimen name="volume_panel_hyperos_edge">18dp</dimen>
     <dimen name="volume_panel_hyperos_edge_expanded">20dp</dimen>
     <!-- Room for a column that is pulled past its end. -->
+    <!-- From the top of the screen to the column and to the card -->
+    <dimen name="volume_panel_hyperos_top">174dp</dimen>
+    <dimen name="volume_panel_hyperos_top_expanded">158dp</dimen>
     <dimen name="volume_panel_hyperos_pull_room">20dp</dimen>
     <dimen name="volume_panel_hyperos_shift">36dp</dimen>
 
     <color name="volume_panel_hyperos_background">#FF6C7074</color>
-    <color name="volume_panel_hyperos_background_blur">#996C7074</color>
-    <color name="volume_panel_hyperos_track">#40E3E3E3</color>
+    <color name="volume_panel_hyperos_background_blur">#806C7074</color>
+    <color name="volume_panel_hyperos_track">#3D000000</color>
     <color name="volume_panel_hyperos_icon">#FFFFFFFF</color>
     <color name="volume_panel_hyperos_accent">#FF3482FF</color>
     <color name="volume_panel_hyperos_silent">#FFFF4F3F</color>

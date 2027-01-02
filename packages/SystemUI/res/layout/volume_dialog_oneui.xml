@@ -42,62 +42,26 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"/>
 
-    <!-- Whole header in one container, so that collapsing the panel hides it in one go. -->
-    <LinearLayout
+    <!-- Whole header in one container, so that collapsing the panel hides it in one go. It follows
+         the language, not the side of the screen that gives the panel its direction. -->
+    <FrameLayout
         android:id="@+id/volume_dialog_oneui_header"
         android:layout_width="0dp"
         android:layout_height="@dimen/volume_panel_oneui_header_height"
         android:layout_marginStart="@dimen/volume_panel_oneui_header_margin"
         android:layout_marginEnd="@dimen/volume_panel_oneui_header_margin"
         android:paddingTop="@dimen/volume_panel_oneui_header_padding_top"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:layoutDirection="locale"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <ImageButton
-            android:id="@+id/volume_dialog_expand"
-            android:layout_width="@dimen/volume_panel_oneui_button_size"
-            android:layout_height="@dimen/volume_panel_oneui_button_size"
-            android:background="@drawable/ripple_drawable_20dp"
-            android:contentDescription="@string/volume_panel_collapse"
-            android:padding="8dp"
-            android:scaleType="centerInside"
-            android:soundEffectsEnabled="false"
-            android:src="@drawable/ic_expand_less_rounded"
-            android:tint="@color/volume_panel_oneui_icon"/>
-
-        <com.android.systemui.volume.CaptionsToggleImageButton
-            android:id="@+id/odi_captions_icon"
-            android:layout_width="@dimen/volume_panel_oneui_button_size"
-            android:layout_height="@dimen/volume_panel_oneui_button_size"
-            android:background="@drawable/volume_panel_oneui_captions_background"
-            android:padding="8dp"
-            android:scaleType="centerInside"
-            android:soundEffectsEnabled="false"
-            android:src="@drawable/ic_volume_odi_captions_disabled"
-            android:tint="@color/volume_panel_oneui_icon"
-            android:visibility="gone"/>
-
-        <ImageButton
-            android:id="@+id/app_volume_icon"
-            android:layout_width="@dimen/volume_panel_oneui_button_size"
-            android:layout_height="@dimen/volume_panel_oneui_button_size"
-            android:background="@drawable/ripple_drawable_20dp"
-            android:contentDescription="@string/app_volume_panel_title"
-            android:padding="8dp"
-            android:scaleType="centerInside"
-            android:soundEffectsEnabled="false"
-            android:src="@drawable/ic_app_volume"
-            android:tint="@color/volume_panel_oneui_icon"
-            android:visibility="gone"/>
-
         <TextView
             android:id="@+id/volume_dialog_oneui_title"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:layout_gravity="center"
+            android:layout_marginHorizontal="@dimen/volume_panel_oneui_title_margin"
             android:gravity="center"
             android:text="@string/volume_panel_oneui_title"
             android:textColor="@color/volume_panel_oneui_title"
@@ -106,17 +70,60 @@
             android:maxLines="2"
             android:ellipsize="end"/>
 
+        <!-- Lies over the title. One UI has no button to collapse the panel, so it shows none. -->
+        <ImageButton
+            android:id="@+id/volume_dialog_expand"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginHorizontal="@dimen/volume_panel_oneui_title_margin"
+            android:background="@drawable/ripple_drawable_20dp"
+            android:contentDescription="@string/volume_panel_collapse"
+            android:soundEffectsEnabled="false"/>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="start|center_vertical"
+            android:orientation="horizontal">
+
+            <com.android.systemui.volume.CaptionsToggleImageButton
+                android:id="@+id/odi_captions_icon"
+                android:layout_width="@dimen/volume_panel_oneui_button_size"
+                android:layout_height="@dimen/volume_panel_oneui_button_size"
+                android:background="@drawable/volume_panel_oneui_captions_background"
+                android:padding="8dp"
+                android:scaleType="centerInside"
+                android:soundEffectsEnabled="false"
+                android:src="@drawable/ic_volume_odi_captions_disabled"
+                android:tint="@color/volume_panel_oneui_header_icon"
+                android:visibility="gone"/>
+
+            <ImageButton
+                android:id="@+id/app_volume_icon"
+                android:layout_width="@dimen/volume_panel_oneui_button_size"
+                android:layout_height="@dimen/volume_panel_oneui_button_size"
+                android:background="@drawable/ripple_drawable_20dp"
+                android:contentDescription="@string/app_volume_panel_title"
+                android:padding="8dp"
+                android:scaleType="centerInside"
+                android:soundEffectsEnabled="false"
+                android:src="@drawable/ic_app_volume"
+                android:tint="@color/volume_panel_oneui_header_icon"
+                android:visibility="gone"/>
+        </LinearLayout>
+
         <ImageButton
             android:id="@+id/volume_dialog_settings"
             android:layout_width="@dimen/volume_panel_oneui_button_size"
             android:layout_height="@dimen/volume_panel_oneui_button_size"
+            android:layout_gravity="end|center_vertical"
             android:background="@drawable/ripple_drawable_20dp"
             android:contentDescription="@string/accessibility_volume_settings"
             android:padding="8dp"
             android:scaleType="centerInside"
             android:soundEffectsEnabled="false"
-            android:tint="@color/volume_panel_oneui_icon"/>
-    </LinearLayout>
+            android:tint="@color/volume_panel_oneui_header_icon"/>
+    </FrameLayout>
 
     <!--
          The pills sit in a packed horizontal chain, so that a collapsed panel centres its single

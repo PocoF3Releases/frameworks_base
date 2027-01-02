@@ -24,6 +24,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.DimenRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
@@ -88,16 +89,26 @@ internal class CosVolumePanel(
     private val buttonRow: LinearLayout =
         view.requireViewById(R.id.volume_dialog_bottom_section_container)
 
+    private val settingsButton: View = view.requireViewById(R.id.volume_dialog_settings)
+    private val captionsButton: View = view.requireViewById(R.id.odi_captions_icon)
+    private val appVolumeButton: View = view.requireViewById(R.id.app_volume_icon)
+
     private val outside = addOutside()
     private val titleIcon = addTitleIcon()
-    private val title = addTitle()
+    private val title = addText(R.string.volume_panel_cos_title, below = titleIcon)
+    private val settingsName =
+        addText(com.android.internal.R.string.global_action_settings, below = buttonRow)
 
-    /** What the expanded panel has on top of the sliders and the button that opens it. */
+    /** What only the expanded panel has, besides its sliders. */
     private val expandedOnly: List<View> =
-        listOf(titleIcon, title, ringer) + buttonRow.children.filter { it !== moreButton }
+        listOf(titleIcon, title, ringer, settingsButton, settingsName)
+
+    /** The pills under the bar, from the top. The expanded panel does not have them. */
+    private val pills: List<View> = listOf(moreButton, appVolumeButton, captionsButton)
 
     private val backdrop = Surface(view)
-    private val moreSurface = Surface(moreButton)
+    private val pillSurfaces = pills.map { Surface(it) }
+    private var areCaptionsOn = false
     private var backdropAnimator: ValueAnimator? = null
     /** How far the backdrop is there for the expanded panel, and how far the panel is shown. */
     private var backdropAmount = 0f
@@ -108,7 +119,6 @@ internal class CosVolumePanel(
             WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
         ) ?: Insets.NONE
     private var isOpen = false
-    private var isClosing = false
     private var areColumnsOpen = false
 
     private val blurSupport: StateFlow<Boolean> =
@@ -129,11 +139,17 @@ internal class CosVolumePanel(
         // Not on the panel itself, which moves and fades.
         (view.parent as? View)?.background = backdrop.drawable
         applyBackdrop()
-        moreButton.background = moreSurface.drawable
+        pills.zip(pillSurfaces) { pill, surface -> pill.background = surface.drawable }
+        buttonRow.removeView(appVolumeButton)
+        buttonRow.addView(appVolumeButton, buttonRow.indexOfChild(moreButton) + 1)
         moreButton.imageTintList = ColorStateList.valueOf(MORE_ICON_COLOR)
         moreButton.setImageResource(R.drawable.ic_volume_panel_cos_more)
-        moreButton.setOnClickListener { if (isOpen) close() else host.toggleExpanded() }
+        moreButton.contentDescription = view.context.getString(R.string.volume_panel_expand)
+        // A touch beside the sliders closes the expanded panel, so it needs no button for that.
+        moreButton.setOnClickListener { if (!isOpen) host.toggleExpanded() }
         host.addTouchableBounds(moreButton, outside)
+        settingsName.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        title.isAccessibilityHeading = true
         expandedOnly.forEach { it.hide() }
         coverOutside(false)
         place()
@@ -143,23 +159,15 @@ internal class CosVolumePanel(
         }
 
         host.isExpanded
-            .onEach { isExpanded ->
-                arrange(isExpanded)
-                moreButton.contentDescription =
-                    view.context.getString(
-                        if (isExpanded) R.string.volume_panel_collapse
-                        else R.string.volume_panel_expand
-                    )
-            }
+            .onEach { isExpanded -> arrange(isExpanded) }
             .launchInTraced("CVP#isExpanded", this)
         launchTraced("CVP#surfaces") {
-            combine(host.isExpanded, blurSupport) { isExpanded, blur -> isExpanded to blur }
-                .collect { (isExpanded, blur) -> applySurfaces(isExpanded, blur) }
+            blurSupport.collect { applySurfaces() }
         }
         bindSlim()
     }
 
-    /** While the bar is slim or held, the button below it goes along with it. */
+    /** While the bar is slim or held, the pills below it go along with it. */
     private fun CoroutineScope.bindSlim() {
         val density = resources.displayMetrics.density
         val slimShift = px(R.dimen.volume_panel_cos_slider_width) * (1f - SLIM_WIDTH) * 0.5f
@@ -167,21 +175,32 @@ internal class CosVolumePanel(
         val heldDrop = px(R.dimen.volume_panel_cos_slider_height) * (COS_VOLUME_HELD_SCALE - 1f)
         combine(CosVolumeSlim.slim, CosVolumeSlim.held) { slim, held -> slim to held }
             .onEach { (slim, held) ->
+                if (isOpen) return@onEach
                 val scale = if (slim) 0f else if (held) COS_VOLUME_HELD_SCALE else 1f
                 val outward = if (isOnLeft) -1f else 1f
-                moreButton
-                    .animate()
-                    .scaleX(scale)
-                    .scaleY(scale)
-                    .translationX(
-                        if (slim) slimShift * outward else if (held) -heldShift * outward else 0f
-                    )
-                    .translationY(if (held && !slim) heldDrop else 0f)
-                    .setStartDelay(0)
-                    .setDuration(if (slim) 450 else 600)
-                    .setInterpolator(Interpolators.EMPHASIZED_DECELERATE)
+                for (pill in pills) {
+                    pill
+                        .animate()
+                        .scaleX(scale)
+                        .scaleY(scale)
+                        .translationX(
+                            if (slim) slimShift * outward
+                            else if (held) -heldShift * outward
+                            else 0f
+                        )
+                        .translationY(if (held && !slim) heldDrop else 0f)
+                        .setStartDelay(0)
+                        .setDuration(if (slim) 450 else 600)
+                        .setInterpolator(Interpolators.EMPHASIZED_DECELERATE)
+                }
             }
             .launchInTraced("CVP#slim", this)
+    }
+
+    /** The pill of the captions is filled while they are on. */
+    fun onCaptionsChanged(isOn: Boolean) {
+        areCaptionsOn = isOn
+        applySurfaces()
     }
 
     fun applyInsets(insets: Insets) {
@@ -221,12 +240,12 @@ internal class CosVolumePanel(
     private fun arrange(isExpanded: Boolean) {
         if (isOpen == isExpanded) return
         isOpen = isExpanded
-        isClosing = false
         areColumnsOpen = false
         areNamesShown.value = false
         coverOutside(isExpanded)
         place()
         if (isExpanded) {
+            pills.forEach { it.hide() }
             expandedOnly.forEach { it.appear() }
             fadeBackdrop(1f, BACKDROP_SHOW_MS)
             // It stays where it is until the other sliders are there.
@@ -237,8 +256,8 @@ internal class CosVolumePanel(
             main.animate().cancel()
             main.translationX = 0f
             main.translationY = 0f
+            pills.forEach { it.appear() }
         }
-        moreButton.appear()
     }
 
     /** Puts the parts of the panel where they are in the bar or in the expanded panel. */
@@ -287,6 +306,7 @@ internal class CosVolumePanel(
             column.updateLayoutParams<ViewGroup.LayoutParams> { width = columnWidth() }
         }
         titleIcon.visibility = if (isLandscape) View.GONE else View.VISIBLE
+        settingsName.visibility = if (isLandscape) View.GONE else View.VISIBLE
         titleIcon.updateLayoutParams<ConstraintLayout.LayoutParams> {
             verticalBias = if (isLandscape) TITLE_BIAS_LANDSCAPE else TITLE_BIAS
         }
@@ -297,7 +317,7 @@ internal class CosVolumePanel(
     }
 
     private fun placeButtons(buttonSize: Int) {
-        buttonRow.orientation = if (isOpen) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        buttonRow.orientation = LinearLayout.VERTICAL
         buttonRow.updateLayoutParams<ConstraintLayout.LayoutParams> {
             val side = if (isOpen) PARENT_ID else R.id.volume_dialog_background
             startToStart = side
@@ -309,23 +329,20 @@ internal class CosVolumePanel(
             bottomMargin = if (isOpen && isLandscape) insets.bottom else 0
             verticalBias = if (isLandscape) 1f else BUTTONS_BIAS
         }
-        for (button in buttonRow.children) {
-            button.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                val size = if (isOpen) buttonSize else px(R.dimen.volume_dialog_button_size)
-                width = size
-                height = size
-                marginStart =
-                    if (isOpen && button !== moreButton) px(R.dimen.volume_panel_cos_button_gap)
-                    else 0
+        settingsButton.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            width = if (isOpen) buttonSize else 0
+            height = width
+        }
+        for (pill in pills) {
+            pill.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                width = if (isOpen) 0 else px(R.dimen.volume_panel_cos_slider_width)
+                height = if (isOpen) 0 else px(R.dimen.volume_panel_cos_more_height)
+                topMargin =
+                    if (isOpen || pill === moreButton) 0
+                    else px(R.dimen.volume_panel_cos_more_margin)
             }
         }
-        if (!isOpen) {
-            moreButton.updateLayoutParams<ViewGroup.LayoutParams> {
-                width = px(R.dimen.volume_panel_cos_slider_width)
-                height = px(R.dimen.volume_panel_cos_more_height)
-            }
-        }
-        moreSurface.setRadius(moreButton.layoutParams.height / 2f)
+        pillSurfaces.forEach { it.setRadius(px(R.dimen.volume_panel_cos_more_height) / 2f) }
     }
 
     private fun screenWidth(): Int =
@@ -364,39 +381,6 @@ internal class CosVolumePanel(
                 .setDuration((COLUMN_MS - index * COLUMN_STEP_MS).coerceAtLeast(COLUMN_MIN_MS))
                 .setInterpolator(Interpolators.EMPHASIZED_DECELERATE)
         }
-    }
-
-    /** The other sliders go back into the bar, and only then the panel has its small size. */
-    private fun close() {
-        // A second tap while it is on the way.
-        if (isClosing) return
-        isClosing = true
-        areNamesShown.value = false
-        fadeBackdrop(0f, CLOSE_MS / 2)
-        for (column in floating.children + main) {
-            column
-                .animate()
-                .alpha(if (column === main) 1f else 0f)
-                .translationX(column.wayToBarX())
-                .translationY(column.wayToBarY())
-                .setStartDelay(0)
-                .setDuration(CLOSE_MS)
-                .setInterpolator(Interpolators.EMPHASIZED)
-        }
-        for (part in expandedOnly + moreButton) {
-            part
-                .animate()
-                .alpha(0f)
-                .scaleX(HIDDEN_SCALE)
-                .scaleY(HIDDEN_SCALE)
-                .setStartDelay(0)
-                .setDuration(CHROME_HIDE_MS)
-                .setInterpolator(Interpolators.EMPHASIZED_ACCELERATE)
-        }
-        view.postDelayed(
-            { if (view.isAttachedToWindow && isOpen && isClosing) host.toggleExpanded() },
-            CLOSE_MS,
-        )
     }
 
     private fun View.moveToBar() {
@@ -448,20 +432,25 @@ internal class CosVolumePanel(
         isEnabled = false
     }
 
-    private fun applySurfaces(isExpanded: Boolean, blur: Boolean) {
+    private fun applySurfaces() {
+        val blur = blurSupport.value
         backdrop.show(
             if (blur) R.color.volume_panel_cos_backdrop_blur
             else R.color.volume_panel_cos_backdrop_fallback,
             if (blur) px(R.dimen.volume_panel_cos_backdrop_blur_radius) else 0,
         )
-        moreSurface.show(
-            when {
-                isExpanded -> R.color.volume_panel_cos_track_expanded
-                blur -> R.color.volume_panel_cos_track_blur
-                else -> R.color.volume_panel_cos_track_fallback
-            },
-            if (blur && !isExpanded) px(R.dimen.volume_panel_cos_slider_blur_radius) else 0,
-        )
+        val blurRadius = if (blur) px(R.dimen.volume_panel_cos_slider_blur_radius) else 0
+        pills.zip(pillSurfaces) { pill, surface ->
+            if (pill === captionsButton && areCaptionsOn) {
+                surface.show(R.color.volume_panel_cos_fill_fallback, 0)
+            } else {
+                surface.show(
+                    if (blur) R.color.volume_panel_cos_track_blur
+                    else R.color.volume_panel_cos_track_fallback,
+                    blurRadius,
+                )
+            }
+        }
     }
 
     private fun fadeBackdrop(amount: Float, duration: Long) {
@@ -519,16 +508,16 @@ internal class CosVolumePanel(
             )
         }
 
-    private fun addTitle(): TextView =
+    private fun addText(@StringRes text: Int, below: View): TextView =
         TextView(view.context).also {
-            it.setText(R.string.volume_panel_oneui_title)
+            it.id = View.generateViewId()
+            it.setText(text)
             it.setTextColor(Color.WHITE)
             it.setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SIZE_SP)
             it.typeface = CosFont.typeface(view.context, 400)
             it.maxLines = 1
             it.ellipsize = TextUtils.TruncateAt.END
             it.gravity = Gravity.CENTER
-            it.isAccessibilityHeading = true
             view.addView(
                 it,
                 ConstraintLayout.LayoutParams(
@@ -538,7 +527,7 @@ internal class CosVolumePanel(
                     .apply {
                         startToStart = PARENT_ID
                         endToEnd = PARENT_ID
-                        topToBottom = titleIcon.id
+                        topToBottom = below.id
                         topMargin = px(R.dimen.volume_panel_cos_title_margin)
                     },
             )
@@ -636,8 +625,6 @@ internal class CosVolumePanel(
         const val COLUMN_STEP_MS = 100L
         const val COLUMN_MIN_MS = 300L
         const val COLUMN_DELAY_MS = 33L
-        const val CLOSE_MS = 600L
-        const val CHROME_HIDE_MS = 200L
         const val NAME_MS = 200
     }
 }

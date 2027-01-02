@@ -24,6 +24,10 @@
     <dimen name="volume_panel_oneui_header_height">46dp</dimen>
     <dimen name="volume_panel_oneui_header_margin">10dp</dimen>
     <dimen name="volume_panel_oneui_header_padding_top">8dp</dimen>
+    <!-- From the edge of the header to its title, for two buttons -->
+    <dimen name="volume_panel_oneui_title_margin">78dp</dimen>
+    <!-- From the side of the screen to the card -->
+    <dimen name="volume_panel_oneui_card_edge">28dp</dimen>
     <dimen name="volume_panel_oneui_button_size">38dp</dimen>
     <dimen name="volume_panel_oneui_more_height">38dp</dimen>
     <!-- The width of the card with up to four pills in it. -->

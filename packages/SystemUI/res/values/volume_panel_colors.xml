@@ -35,6 +35,7 @@
     <color name="volume_panel_oneui_track_active_blur">#E6FFFFFF</color>
     <color name="volume_panel_oneui_track_outline">#1A000000</color>
     <color name="volume_panel_oneui_icon">#FF252525</color>
+    <color name="volume_panel_oneui_header_icon">#D9252525</color>
     <color name="volume_panel_oneui_title">#FF010102</color>
     <color name="volume_panel_oneui_button_selected">#33000000</color>
     <!-- ColorOS volume panel style, light theme; values-night has the dark one. -->

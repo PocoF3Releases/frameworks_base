@@ -9,6 +9,8 @@
     <string name="volume_panel_collapse">Show only the current volume slider</string>
     <!-- Header of the One UI volume panel style -->
     <string name="volume_panel_oneui_title">Volume</string>
+    <!-- Title of the opened volume panel in the ColorOS style, over the sliders of all sounds -->
+    <string name="volume_panel_cos_title">System volume</string>
     <!-- MyUI volume panel style -->
     <string name="volume_panel_myui_title">Sound &amp; vibration</string>
     <string name="volume_panel_myui_done">Done</string>

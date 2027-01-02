@@ -5,6 +5,5 @@
 -->
 <resources>
     <color name="volume_panel_hyperos_background">#FF343333</color>
-    <color name="volume_panel_hyperos_background_blur">#99343333</color>
-    <color name="volume_panel_hyperos_track">#1FFFFFFF</color>
+    <color name="volume_panel_hyperos_background_blur">#80343333</color>
 </resources>
