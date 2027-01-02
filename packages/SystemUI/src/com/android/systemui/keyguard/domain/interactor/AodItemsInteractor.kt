@@ -27,6 +27,9 @@ constructor(
     /** The date and the weather next to the clock of Google, and the weather of ours. */
     val isDateHidden: StateFlow<Boolean> = hiddenUnless(settings.isDateShown)
 
+    /** The cards of At a Glance, which only Google's clock has. */
+    val areCardsHidden: StateFlow<Boolean> = hiddenUnless(settings.areCardsShown)
+
     private fun hiddenUnless(isShown: Flow<Boolean>): StateFlow<Boolean> =
         combine(keyguardInteractor.isDozing, isShown) { isDozing, isShown ->
                 isDozing && !isShown

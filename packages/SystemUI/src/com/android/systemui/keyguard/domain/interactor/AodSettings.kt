@@ -29,7 +29,12 @@ class AodSettings @Inject constructor(private val repository: SecureSettingsRepo
     /** Whether the date and the weather are there. */
     val isDateShown: Flow<Boolean> = repository.boolSetting(SHOW_DATE, defaultValue = true)
 
+    /** Whether the cards of At a Glance are there, such as events and the music. */
+    val areCardsShown: Flow<Boolean> = repository.boolSetting(SHOW_CARDS, defaultValue = true)
+
     companion object {
+        const val SHOW_CARDS = "aod_show_cards"
+
         /** ClockStyle reads it too, for the date of our clocks. */
         const val SHOW_DATE = "aod_show_date"
 

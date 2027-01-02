@@ -251,8 +251,10 @@ constructor(
             val isDozing by keyguardSmartspaceViewModel.isDozing.collectAsStateWithLifecycle()
             val hasMediaTarget = smartspaceController.mediaTarget != null && isDozing
 
+            val isHidden by aodItemsInteractor.areCardsHidden.collectAsStateWithLifecycle()
+
             AnimatedVisibility(
-                visible = hasTargets || hasMediaTarget,
+                visible = (hasTargets || hasMediaTarget) && !isHidden,
                 enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
                 exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
             ) {

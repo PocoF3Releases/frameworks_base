@@ -33,6 +33,18 @@ class AodItemsInteractorTest : SysuiTestCase() {
             setDozing(true)
 
             assertThat(underTest.isDateHidden.value).isFalse()
+            assertThat(underTest.areCardsHidden.value).isFalse()
+        }
+
+    @Test
+    fun cards_areOnlyHiddenWhileDozing() =
+        kosmos.runTest {
+            put(AodSettings.SHOW_CARDS, 0)
+            assertThat(underTest.areCardsHidden.value).isFalse()
+
+            setDozing(true)
+            assertThat(underTest.areCardsHidden.value).isTrue()
+            assertThat(underTest.isDateHidden.value).isFalse()
         }
 
     @Test
