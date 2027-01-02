@@ -36,6 +36,7 @@ import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.TransitionAnimator
 import com.android.systemui.bluetooth.qsdialog.AudioSharingInteractor
 import com.android.systemui.bluetooth.qsdialog.BluetoothAutoOnInteractor
+import com.android.systemui.bluetooth.qsdialog.BluetoothDetailsActions
 import com.android.systemui.bluetooth.qsdialog.BluetoothDetailsContentManager
 import com.android.systemui.bluetooth.qsdialog.BluetoothDetailsContentManager.Companion.CONTENT_HEIGHT_PREF_KEY
 import com.android.systemui.bluetooth.qsdialog.BluetoothDeviceMetadataInteractor
@@ -133,6 +134,7 @@ constructor(
                     context = view.context,
                     detailsUIState = detailsUIState,
                     dialog = null,
+                    actions = contentManager,
                 )
             }
     }
@@ -183,7 +185,7 @@ constructor(
                         coroutineScope = this,
                         detailsUIState = detailsUIState,
                     )
-                    updateDetailsUIState(dialog.context, detailsUIState, dialog)
+                    updateDetailsUIState(dialog.context, detailsUIState, dialog, contentManager)
                 }
             }
     }
@@ -199,7 +201,17 @@ constructor(
         }
     }
 
-    private fun createInitialDetailsUIState(): DetailsUIState =
+    /**
+     * Keeps [detailsUIState] up to date for a [dialog] that draws it itself, and does what comes
+     * from [actions], until it is cancelled.
+     */
+    suspend fun updateDetails(
+        dialog: SystemUIDialog,
+        detailsUIState: DetailsUIState,
+        actions: BluetoothDetailsActions,
+    ) = updateDetailsUIState(dialog.context, detailsUIState, dialog, actions)
+
+    fun createInitialDetailsUIState(): DetailsUIState =
         DetailsUIState(
             deviceItem = MutableStateFlow(null),
             shouldAnimateProgressBar = MutableStateFlow(null),
@@ -212,6 +224,7 @@ constructor(
         context: Context,
         detailsUIState: DetailsUIState,
         dialog: SystemUIDialog?,
+        actions: BluetoothDetailsActions,
     ) {
         coroutineScope {
             var updateDeviceItemJob: Job?
@@ -318,7 +331,7 @@ constructor(
 
             // bluetoothStateToggle is emitted when user toggles the bluetooth state switch,
             // send the new value to the bluetoothStateInteractor and animate the progress bar.
-            contentManager.bluetoothStateToggle
+            actions.bluetoothStateToggle
                 .filterNotNull()
                 .onEach {
                     detailsUIState.shouldAnimateProgressBar.value = true
@@ -327,7 +340,7 @@ constructor(
                 .launchIn(this)
 
             // deviceItemClick is emitted when user clicked on a device item.
-            contentManager.deviceItemClick
+            actions.deviceItemClick
                 .filterNotNull()
                 .onEach {
                     when (it.target) {
@@ -341,7 +354,7 @@ constructor(
 
                         DeviceItemClick.Target.ACTION_ICON -> {
                             deviceItemActionInteractor.onActionIconClick(it.deviceItem) { intent ->
-                                contentManager.startSettingsActivity(intent, it.clickedView)
+                                actions.startSettingsActivity(intent, it.clickedView)
                             }
                         }
                     }
@@ -349,7 +362,7 @@ constructor(
                 .launchIn(this)
 
             // contentHeight is emitted when the dialog is dismissed.
-            contentManager.contentHeight
+            actions.contentHeight
                 .filterNotNull()
                 .onEach {
                     withContext(backgroundDispatcher) {
@@ -374,7 +387,7 @@ constructor(
 
                 // bluetoothAutoOnToggle is emitted when user toggles the bluetooth auto on
                 // switch, send the new value to the bluetoothAutoOnInteractor.
-                contentManager.bluetoothAutoOnToggle
+                actions.bluetoothAutoOnToggle
                     .filterNotNull()
                     .onEach { bluetoothAutoOnInteractor.setEnabled(it) }
                     .launchIn(this)

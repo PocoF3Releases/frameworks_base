@@ -218,6 +218,7 @@ public class InternetDetailsContentController implements AccessPointController.A
     private LocationController mLocationController;
     private DialogTransitionAnimator mDialogTransitionAnimator;
     private boolean mHasWifiEntries;
+    private volatile boolean mReportsAllWifiEntries;
     private WifiStateWorker mWifiStateWorker;
     private volatile boolean mHasActiveSubIdOnDds;
     private volatile boolean mIsMobileDataEnabled = false;
@@ -491,6 +492,11 @@ public class InternetDetailsContentController implements AccessPointController.A
         mWorkerHandler.post(() -> {
             telephonyManager.registerTelephonyCallback(mExecutor, telephonyCallback);
         });
+    }
+
+    /** Reports all networks in range and not only the first ones, for a list that scrolls. */
+    void setReportsAllWifiEntries(boolean reportsAll) {
+        mReportsAllWifiEntries = reportsAll;
     }
 
     boolean isAirplaneModeEnabled() {
@@ -1507,7 +1513,8 @@ public class InternetDetailsContentController implements AccessPointController.A
         final boolean hasMoreWifiEntries = (accessPointsSize > MAX_WIFI_ENTRY_COUNT);
         if (accessPointsSize > 0) {
             wifiEntries = new ArrayList<>();
-            final int count = QsWifiConfig.isEnabled() ? accessPointsSize
+            final int count = QsWifiConfig.isEnabled() || mReportsAllWifiEntries
+                    ? accessPointsSize
                     : hasMoreWifiEntries ? MAX_WIFI_ENTRY_COUNT : accessPointsSize;
             mConnectedWifiInternetMonitor.unregisterCallback();
             for (int i = 0; i < count; i++) {

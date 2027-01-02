@@ -64,6 +64,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.produce
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -80,6 +81,16 @@ data class DeviceItemClick(val deviceItem: DeviceItem, val clickedView: View, va
     }
 }
 
+/** What the user does in the Bluetooth details, whatever shows them. */
+interface BluetoothDetailsActions {
+    val bluetoothStateToggle: Flow<Boolean?>
+    val bluetoothAutoOnToggle: Flow<Boolean?>
+    val deviceItemClick: Flow<DeviceItemClick?>
+    val contentHeight: Flow<Int?>
+
+    fun startSettingsActivity(intent: Intent, view: View)
+}
+
 /** View content manager for showing active, connected and saved bluetooth devices. */
 class BluetoothDetailsContentManager
 @AssistedInject
@@ -94,30 +105,30 @@ constructor(
     private val logger: BluetoothTileDialogLogger,
     private val dialogTransitionAnimator: DialogTransitionAnimator,
     private val activityStarter: ActivityStarter,
-) : BluetoothTileDialogCallback {
+) : BluetoothTileDialogCallback, BluetoothDetailsActions {
 
     private val mutableBluetoothStateToggle: MutableStateFlow<Boolean?> = MutableStateFlow(null)
     @DeprecatedSysuiVisibleForTesting
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
-    val bluetoothStateToggle
+    override val bluetoothStateToggle
         get() = mutableBluetoothStateToggle.asStateFlow()
 
     private val mutableBluetoothAutoOnToggle: MutableStateFlow<Boolean?> = MutableStateFlow(null)
     @DeprecatedSysuiVisibleForTesting
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
-    val bluetoothAutoOnToggle
+    override val bluetoothAutoOnToggle
         get() = mutableBluetoothAutoOnToggle.asStateFlow()
 
     private val mutableDeviceItemClick: MutableStateFlow<DeviceItemClick?> = MutableStateFlow(null)
     @DeprecatedSysuiVisibleForTesting
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
-    val deviceItemClick
+    override val deviceItemClick
         get() = mutableDeviceItemClick.asStateFlow()
 
     private val mutableContentHeight: MutableStateFlow<Int?> = MutableStateFlow(null)
     @DeprecatedSysuiVisibleForTesting
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
-    val contentHeight
+    override val contentHeight
         get() = mutableContentHeight.asStateFlow()
 
     private val deviceItemAdapter: Adapter = Adapter()
@@ -458,7 +469,7 @@ constructor(
         }
     }
 
-    fun startSettingsActivity(intent: Intent, view: View) {
+    override fun startSettingsActivity(intent: Intent, view: View) {
         if (coroutineScope.isActive) {
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             val controller = dialogTransitionAnimator.createActivityTransitionController(view)
@@ -793,7 +804,7 @@ constructor(
     }
 
     internal companion object {
-        private const val EXTRA_SHOW_FRAGMENT_ARGUMENTS = ":settings:show_fragment_args"
+        const val EXTRA_SHOW_FRAGMENT_ARGUMENTS = ":settings:show_fragment_args"
         const val CONTENT_HEIGHT_PREF_KEY = Prefs.Key.BLUETOOTH_TILE_DIALOG_CONTENT_HEIGHT
         const val MIN_HEIGHT_CHANGE_INTERVAL_MS = 800L
         const val ACTION_BLUETOOTH_DEVICE_DETAILS =
