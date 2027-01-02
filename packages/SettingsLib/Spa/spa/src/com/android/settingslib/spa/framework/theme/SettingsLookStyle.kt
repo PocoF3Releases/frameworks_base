@@ -136,6 +136,8 @@ class SettingsLookDialogStyle private constructor(context: Context) {
     val buttonShape =
         RoundedCornerShape(dimension(context, LookR.attr.settingsLookDialogButtonCorner))
     val buttonSpacing = dimension(context, LookR.attr.settingsLookDialogButtonSpacing)
+    val maxButtonsInRow =
+        resolve(context, LookR.attr.settingsLookDialogButtonsInRow)?.data ?: Int.MAX_VALUE
     val isCentered = isTrue(context, LookR.attr.settingsLookDialogCentered)
 
     /** Large screens have their dialogs in the middle in every look. */

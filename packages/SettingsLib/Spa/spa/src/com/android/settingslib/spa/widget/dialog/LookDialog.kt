@@ -6,13 +6,19 @@
 package com.android.settingslib.spa.widget.dialog
 
 import android.view.Gravity
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -29,7 +35,7 @@ private val MaxWidth = 400.dp
 
 /** The shape of a dialog in the look that the user chose, or [stock] without one. */
 @Composable
-internal fun lookDialogShape(stock: Shape): Shape = LocalSettingsLookDialogs.current?.shape ?: stock
+fun lookDialogShape(stock: Shape): Shape = LocalSettingsLookDialogs.current?.shape ?: stock
 
 /** The width of a dialog that has the style on a screen of the width [screen]. */
 internal fun SettingsLookDialogStyle.widthOn(screen: Dp): Dp =
@@ -37,7 +43,7 @@ internal fun SettingsLookDialogStyle.widthOn(screen: Dp): Dp =
 
 /** Moves the dialog that this is called in to the bottom, in a look that has them there. */
 @Composable
-internal fun PlaceLookDialog() {
+fun PlaceLookDialog() {
     val look = LocalSettingsLookDialogs.current?.takeIf { it.isAtBottom } ?: return
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
     val margin = with(LocalDensity.current) { look.margin.roundToPx() }
@@ -47,10 +53,7 @@ internal fun PlaceLookDialog() {
     }
 }
 
-/**
- * The buttons of a dialog in the style [look]. They are as wide as each other, and the one that
- * confirms is above the other if the text of one does not fit.
- */
+/** The buttons of a dialog in the style [look], see [LookDialogButtonBar]. */
 @Composable
 internal fun LookDialogButtons(
     look: SettingsLookDialogStyle,
@@ -58,38 +61,73 @@ internal fun LookDialogButtons(
     dismissButton: AlertDialogButton?,
     onClick: (AlertDialogButton) -> Unit,
 ) {
-    val modifier = Modifier.heightIn(min = ButtonMinHeight)
-    Layout(
-        content = {
-            dismissButton?.let {
-                FilledTonalButton({ onClick(it) }, modifier, it.enabled, look.buttonShape) {
-                    Text(it.text, fontSize = look.buttonSize)
-                }
-            }
-            confirmButton?.let {
-                Button({ onClick(it) }, modifier, it.enabled, look.buttonShape) {
-                    Text(it.text, fontSize = look.buttonSize)
-                }
+    LookDialogButtonBar(look) {
+        dismissButton?.let {
+            LookDialogButton(look, { onClick(it) }, enabled = it.enabled, isMain = false) {
+                Text(it.text)
             }
         }
-    ) { measurables, constraints ->
+        confirmButton?.let {
+            LookDialogButton(look, { onClick(it) }, enabled = it.enabled) { Text(it.text) }
+        }
+    }
+}
+
+/** A button of a dialog in the style [look]. The main one has the color [mainColor]. */
+@Composable
+fun LookDialogButton(
+    look: SettingsLookDialogStyle,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isMain: Boolean = true,
+    mainColor: Color = MaterialTheme.colorScheme.primary,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = ButtonMinHeight),
+        enabled = enabled,
+        shape = look.buttonShape,
+        colors =
+            if (isMain) {
+                ButtonDefaults.buttonColors(
+                    containerColor = mainColor,
+                    contentColor = contentColorFor(mainColor),
+                )
+            } else {
+                ButtonDefaults.filledTonalButtonColors()
+            },
+    ) {
+        ProvideTextStyle(LocalTextStyle.current.copy(fontSize = look.buttonSize)) { content() }
+    }
+}
+
+/**
+ * Puts the buttons in [buttons] next to each other, all with the same width. If the text of one does
+ * not fit, they are stacked with the last one, which confirms, at the top.
+ */
+@Composable
+fun LookDialogButtonBar(look: SettingsLookDialogStyle, buttons: @Composable () -> Unit) {
+    Layout(buttons) { measurables, constraints ->
         if (measurables.isEmpty()) return@Layout layout(0, 0) {}
         val spacing = look.buttonSpacing.roundToPx()
         val share =
             (constraints.maxWidth - spacing * (measurables.size - 1)) / measurables.size
         val isStacked =
             measurables.size > 1 &&
-                measurables.any { it.maxIntrinsicWidth(Constraints.Infinity) > share }
+                (measurables.size > look.maxButtonsInRow ||
+                    measurables.any { it.maxIntrinsicWidth(Constraints.Infinity) > share })
         val width = if (isStacked) constraints.maxWidth else share
-        val buttons =
+        val placeables =
             measurables.map { it.measure(Constraints(minWidth = width, maxWidth = width)) }
         val height =
-            if (isStacked) buttons.sumOf { it.height } + spacing * (buttons.size - 1)
-            else buttons.maxOf { it.height }
+            if (isStacked) placeables.sumOf { it.height } + spacing * (placeables.size - 1)
+            else placeables.maxOf { it.height }
         layout(constraints.maxWidth, height) {
             var x = 0
             var y = 0
-            for (button in if (isStacked) buttons.asReversed() else buttons) {
+            for (button in if (isStacked) placeables.asReversed() else placeables) {
                 button.placeRelative(x, y)
                 if (isStacked) y += button.height + spacing else x += width + spacing
             }
