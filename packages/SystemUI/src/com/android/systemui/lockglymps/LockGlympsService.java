@@ -23,6 +23,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.database.ContentObserver;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.Environment;
@@ -67,6 +68,15 @@ public class LockGlympsService extends Service {
     private static final int TARGET_LOCK_SCREEN = 0;
     private static final int TARGET_HOME_SCREEN = 1;
     private static final int TARGET_BOTH = 2;
+
+    private static final int CHANGE_ON_TIMER = 2;
+    private static final long MIN_TIMER_INTERVAL = 60_000L;
+
+    private static final String[] SETTINGS = {
+            LOCK_GLYMPS_ENABLED, LOCK_GLYMPS_SOURCE, LOCK_GLYMPS_WIFI_ONLY,
+            LOCK_GLYMPS_CACHE_SIZE, LOCK_GLYMPS_CUSTOM_URLS, LOCK_GLYMPS_CHANGE_ON,
+            LOCK_GLYMPS_TIMER_INTERVAL, LOCK_GLYMPS_WALLPAPER_TARGET,
+    };
     
     private WallpaperManager mWallpaperManager;
     private ExecutorService mExecutor;
@@ -77,14 +87,18 @@ public class LockGlympsService extends Service {
     private PowerManager.WakeLock mWakeLock;
     private Runnable mTimerRunnable;
     
-    private boolean mEnabled = false;
-    private int mWallpaperSource = 0;
-    private boolean mWifiOnly = true;
-    private int mCacheSize = 5;
+    // Written on the main thread, read by the executor too
+    private volatile boolean mEnabled = false;
+    private volatile int mWallpaperSource = 0;
+    private volatile boolean mWifiOnly = true;
+    private volatile int mCacheSize = 5;
     private int mChangeOn = 1;
     private long mTimerInterval = 1800000; // 30 minutes default
-    private int mWallpaperTarget = TARGET_LOCK_SCREEN;
-    private List<String> mCustomUrls = new ArrayList<>();
+    private volatile int mWallpaperTarget = TARGET_LOCK_SCREEN;
+    private volatile List<String> mCustomUrls = new ArrayList<>();
+    private volatile boolean mDestroyed = false;
+
+    private ContentObserver mSettingsObserver;
     
     private int mCurrentIndex = 0;
     private Runnable mPendingWallpaperChange = null;
@@ -108,6 +122,20 @@ public class LockGlympsService extends Service {
             mWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, TAG + ":WallpaperChange");
         }
         
+        // The settings app starts this before it has stored the switch, so follow the settings
+        // instead of trusting what the intents find.
+        mSettingsObserver = new ContentObserver(mHandler) {
+            @Override
+            public void onChange(boolean selfChange) {
+                refreshSettings();
+                if (!mEnabled) stopSelf();
+            }
+        };
+        for (String key : SETTINGS) {
+            getContentResolver().registerContentObserver(
+                    Settings.System.getUriFor(key), false, mSettingsObserver);
+        }
+
         loadSettings();
         registerScreenReceiver();
         
@@ -150,28 +178,7 @@ public class LockGlympsService extends Service {
         if (intent != null) {
             String action = intent.getAction();
             if ("REFRESH_SETTINGS".equals(action)) {
-                int oldChangeOn = mChangeOn;
-                loadSettings();
-                
-                if (oldChangeOn != mChangeOn) {
-                    registerScreenReceiver();
-                    
-                    if (oldChangeOn == 2 && mChangeOn != 2) {
-                        stopTimer();
-                    }
-                    else if (oldChangeOn != 2 && mChangeOn == 2) {
-                        startTimer();
-                    }
-                }
-                
-                if (mChangeOn == 2) {
-                    stopTimer();
-                    startTimer();
-                }
-                
-                if (mEnabled) {
-                    mExecutor.execute(this::preFetchWallpapers);
-                }
+                refreshSettings();
             } else if ("CLEAR_CACHE".equals(action)) {
                 mExecutor.execute(this::clearCache);
             } else if ("APPLY_NOW".equals(action)) {
@@ -186,9 +193,39 @@ public class LockGlympsService extends Service {
         return START_STICKY;
     }
     
+    private void refreshSettings() {
+        if (mDestroyed) return;
+        final int oldChangeOn = mChangeOn;
+        final long oldInterval = mTimerInterval;
+        final int oldSource = mWallpaperSource;
+        final List<String> oldUrls = mCustomUrls;
+        loadSettings();
+
+        if (oldChangeOn != mChangeOn) {
+            registerScreenReceiver();
+        }
+
+        if (!mEnabled || mChangeOn != CHANGE_ON_TIMER) {
+            stopTimer();
+        } else if (mTimerRunnable == null || oldInterval != mTimerInterval) {
+            startTimer();
+        }
+
+        // What was downloaded from the old source would still be shown first
+        if (oldSource != mWallpaperSource
+                || (mWallpaperSource == 1 && !oldUrls.equals(mCustomUrls))) {
+            mExecutor.execute(this::clearCache);
+        }
+        if (mEnabled) {
+            mExecutor.execute(this::preFetchWallpapers);
+        }
+    }
+
     @Override
     public void onDestroy() {
         super.onDestroy();
+        mDestroyed = true;
+        getContentResolver().unregisterContentObserver(mSettingsObserver);
         stopTimer();
         
         if (mScreenReceiver != null) {
@@ -216,13 +253,7 @@ public class LockGlympsService extends Service {
             }
             mWakeLock = null;
         }
-        
-        mWallpaperManager = null;
-        mHandler = null;
-        mCacheDir = null;
-        mRandom = null;
-        mCustomUrls.clear();
-        mCustomUrls = null;
+        // The executor can still be in a download, so the rest stays for it
     }
     
     @Override
@@ -238,19 +269,21 @@ public class LockGlympsService extends Service {
             mCacheSize = Settings.System.getInt(getContentResolver(), LOCK_GLYMPS_CACHE_SIZE, 5);
             mChangeOn = Settings.System.getInt(getContentResolver(), LOCK_GLYMPS_CHANGE_ON, 1);
             mTimerInterval = Settings.System.getLong(getContentResolver(), LOCK_GLYMPS_TIMER_INTERVAL, 1800000L);
+            mTimerInterval = Math.max(mTimerInterval, MIN_TIMER_INTERVAL);
             mWallpaperTarget = Settings.System.getInt(getContentResolver(), LOCK_GLYMPS_WALLPAPER_TARGET, TARGET_LOCK_SCREEN);
             
             String urls = Settings.System.getString(getContentResolver(), LOCK_GLYMPS_CUSTOM_URLS);
-            mCustomUrls.clear();
+            List<String> customUrls = new ArrayList<>();
             if (urls != null && !urls.isEmpty()) {
                 String[] urlArray = urls.split(",");
                 for (String url : urlArray) {
                     String trimmed = url.trim();
                     if (!trimmed.isEmpty()) {
-                        mCustomUrls.add(trimmed);
+                        customUrls.add(trimmed);
                     }
                 }
             }
+            mCustomUrls = customUrls;
             
             String targetStr = mWallpaperTarget == TARGET_LOCK_SCREEN ? "lock screen" : 
                               mWallpaperTarget == TARGET_HOME_SCREEN ? "home screen" : "both";
@@ -321,25 +354,23 @@ public class LockGlympsService extends Service {
         
         Log.d(TAG, "Current cache: " + currentCacheCount + ", Target: " + mCacheSize);
         
-        while (currentCacheCount < mCacheSize) {
+        while (mEnabled && !mDestroyed && currentCacheCount < Math.min(mCacheSize, MAX_CACHE_SIZE)) {
             Bitmap wallpaper = downloadWallpaper();
-            if (wallpaper != null) {
-                File cacheFile = new File(mCacheDir, "wallpaper_" + System.currentTimeMillis() + ".png");
-                if (saveBitmapToFile(wallpaper, cacheFile)) {
-                    currentCacheCount++;
-                    Log.d(TAG, "Cached wallpaper: " + cacheFile.getName());
-                }
-                wallpaper.recycle();
-            } else {
-                break;
-            }
+            if (wallpaper == null) break;
+            File cacheFile = new File(mCacheDir, "wallpaper_" + System.currentTimeMillis() + ".png");
+            boolean saved = !mDestroyed && saveBitmapToFile(wallpaper, cacheFile);
+            wallpaper.recycle();
+            // Would download for ever if nothing can be stored
+            if (!saved) break;
+            currentCacheCount++;
+            Log.d(TAG, "Cached wallpaper: " + cacheFile.getName());
         }
         
         cleanOldCache();
     }
     
     private Bitmap downloadWallpaper() {
-        String url = getWallpaperUrl();
+        String url = mDestroyed ? null : getWallpaperUrl();
         if (url == null) {
             Log.w(TAG, "No URL available");
             return null;
@@ -393,11 +424,12 @@ public class LockGlympsService extends Service {
                 return "https://picsum.photos/1080/1920";
                 
             case 1:
-                if (mCustomUrls.isEmpty()) {
+                final List<String> customUrls = mCustomUrls;
+                if (customUrls.isEmpty()) {
                     Log.w(TAG, "Custom URLs list is empty");
                     return null;
                 }
-                return mCustomUrls.get(mRandom.nextInt(mCustomUrls.size()));
+                return customUrls.get(mRandom.nextInt(customUrls.size()));
                 
             case 2:
                 return null;
@@ -591,14 +623,15 @@ public class LockGlympsService extends Service {
         if (mCacheDir == null) return;
         
         File[] cachedFiles = mCacheDir.listFiles();
-        if (cachedFiles == null || cachedFiles.length <= MAX_CACHE_SIZE) {
+        int limit = Math.max(1, Math.min(mCacheSize, MAX_CACHE_SIZE));
+        if (cachedFiles == null || cachedFiles.length <= limit) {
             return;
         }
         
         java.util.Arrays.sort(cachedFiles, (f1, f2) -> 
             Long.compare(f1.lastModified(), f2.lastModified()));
         
-        int toDelete = cachedFiles.length - MAX_CACHE_SIZE;
+        int toDelete = cachedFiles.length - limit;
         for (int i = 0; i < toDelete; i++) {
             if (cachedFiles[i].delete()) {
                 Log.d(TAG, "Deleted old cache: " + cachedFiles[i].getName());
