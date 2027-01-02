@@ -22,6 +22,7 @@ import com.android.systemui.keyguard.ui.viewmodel.aodBurnInViewModel
 import com.android.systemui.keyguard.ui.viewmodel.keyguardClockViewModelWithImpl
 import com.android.systemui.keyguard.ui.viewmodel.lockscreenRootViewModelFactory
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.synkaeon.scene.lockscreen.DynamicBarAnchors
 
 val Kosmos.lockscreenRootElementProvider by
     Kosmos.Fixture {
@@ -30,5 +31,6 @@ val Kosmos.lockscreenRootElementProvider by
             viewModelFactory = lockscreenRootViewModelFactory,
             aodBurnInViewModel = aodBurnInViewModel,
             keyguardClockViewModel = keyguardClockViewModelWithImpl,
+            dynamicBarAnchors = DynamicBarAnchors(),
         )
     }
