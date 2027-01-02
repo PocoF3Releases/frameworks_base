@@ -43,7 +43,9 @@ object SettingsLookRows {
     ): Int {
         if (SettingsLook.of(context) == SettingsLook.STOCK) return stock
         val hasIcon =
-            preference != null && (preference.icon != null || preference.isIconSpaceReserved)
+            preference != null &&
+                preference !is TitleAtStartMixin &&
+                (preference.icon != null || preference.isIconSpaceReserved)
         return when (stock) {
             R.drawable.settingslib_round_background -> R.drawable.settingslib_look_background
             R.drawable.settingslib_round_background_top ->

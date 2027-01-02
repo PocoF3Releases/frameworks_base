@@ -3,7 +3,7 @@
      SPDX-FileCopyrightText: Synkaeon
      SPDX-License-Identifier: Apache-2.0
 -->
-<!-- The round end of the filled part, with the knob on it. -->
+<!-- As settingslib_look_slider_thumb. A knob that is wider than the track covers its end. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:width="?attr/settingsLookSliderHeight"
@@ -18,7 +18,15 @@
         android:height="?attr/settingsLookSliderThumb"
         android:gravity="center">
         <shape android:shape="oval">
-            <solid android:color="?attr/settingsLookCardColor" />
+            <solid android:color="?attr/settingsLookTrackColor" />
+        </shape>
+    </item>
+    <item
+        android:width="?attr/settingsLookSliderThumb"
+        android:height="?attr/settingsLookSliderThumb"
+        android:gravity="center">
+        <shape android:shape="oval">
+            <solid android:color="@color/settingslib_look_slider_knob_disabled" />
         </shape>
     </item>
 </layer-list>

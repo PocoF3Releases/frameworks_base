@@ -7,6 +7,9 @@ package com.android.settingslib.widget
 
 import android.content.Context
 import android.graphics.Color
+import android.view.ViewGroup
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import com.android.settingslib.look.R as LookR
 import com.android.settingslib.look.SettingsLook
 import com.android.settingslib.widget.theme.R
@@ -44,5 +47,24 @@ object SettingsLookSlider {
             context.getDrawable(
                 if (slider.isEnabled) R.drawable.settingslib_look_slider_thumb
                 else R.drawable.settingslib_look_slider_thumb_disabled)!!)
+    }
+
+    /**
+     * Lets the track of [slider] start and end where the texts of its row do, and not after the
+     * empty space at its sides. To be called after its neighbors were shown or hidden, as a button
+     * beside it needs that space for touches.
+     */
+    @JvmStatic
+    fun alignWithText(slider: Slider, context: Context) {
+        if (SettingsLook.of(context) == SettingsLook.STOCK) return
+        val line = slider.parent as? ViewGroup ?: return
+        val space = (slider.trackSidePadding - slider.trackHeight / 2).coerceAtLeast(0)
+        val place = line.indexOfChild(slider)
+        val hasBefore = (0 until place).any { line.getChildAt(it).isVisible }
+        val hasAfter = (place + 1 until line.childCount).any { line.getChildAt(it).isVisible }
+        slider.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            marginStart = if (hasBefore) 0 else -space
+            marginEnd = if (hasAfter) 0 else -space
+        }
     }
 }

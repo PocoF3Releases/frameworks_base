@@ -434,6 +434,10 @@ public class SliderPreference extends Preference {
 
         ImageView iconEndView = (ImageView) holder.findViewById(R.id.icon_end);
         updateIconEndIfNeeded(iconEndView);
+
+        if (SettingsThemeHelper.isExpressiveTheme(getContext())) {
+            SettingsLookSlider.alignWithText(mSlider, getContext());
+        }
     }
 
     /**
