@@ -344,4 +344,32 @@ class SettingsLookTest {
             ThemeR.drawable.settingslib_round_background_bottom_highlighted,
         )
     }
+
+    private fun withLook(look: Int) =
+        ContextThemeWrapper(stock, ThemeR.style.Theme_SettingsBase_Expressive).apply {
+            theme.applyStyle(ThemeR.style.ThemeOverlay_SettingsLook_Widgets, true)
+            theme.applyStyle(look, true)
+        }
+
+    @Test
+    fun onlyHyperOs_startsAllPagesWithTheLargeTitle() {
+        val colorOs = withLook(R.style.ThemeOverlay_SettingsLook_ColorOs)
+
+        assertThat(SettingsLook.has(hyperOs, R.attr.settingsLookHeaderOnAllPages)).isTrue()
+        assertThat(SettingsLook.has(oneUi, R.attr.settingsLookHeaderOnAllPages)).isFalse()
+        assertThat(SettingsLook.has(colorOs, R.attr.settingsLookHeaderOnAllPages)).isFalse()
+    }
+
+    @Test
+    fun theSearchField_hasItsPlaceInEachLook() {
+        val colorOs = withLook(R.style.ThemeOverlay_SettingsLook_ColorOs)
+        val placeOf = { context: ContextThemeWrapper ->
+            SettingsLook.numberOf(context, R.attr.settingsLookSearchPlace, -1f).toInt()
+        }
+
+        assertThat(placeOf(stock)).isEqualTo(-1)
+        assertThat(placeOf(hyperOs)).isEqualTo(0)
+        assertThat(placeOf(colorOs)).isEqualTo(1)
+        assertThat(placeOf(oneUi)).isEqualTo(2)
+    }
 }

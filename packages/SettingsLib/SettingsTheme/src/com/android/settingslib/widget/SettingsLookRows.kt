@@ -111,6 +111,7 @@ object SettingsLookRows {
             it.setPaddingRelative(
                 it.paddingStart, it.paddingTop, it.paddingEnd + space, it.paddingBottom)
         }
+        SettingsLookParts.applyTo(row)
         SettingsLookFont.applyTo(row)
     }
 

@@ -6,4 +6,6 @@
 <resources>
     <!-- The background of a row in a look of SettingsLook -->
     <item type="id" name="settingslib_look_background" />
+    <!-- What lets a page fade out below its bar -->
+    <item name="settingslib_look_fade" type="id" />
 </resources>

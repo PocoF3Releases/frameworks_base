@@ -18,9 +18,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toolbar
 import androidx.annotation.AttrRes
+import androidx.annotation.ColorInt
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.graphics.ColorUtils
 import com.android.settingslib.look.R as LookR
 import com.android.settingslib.look.SettingsLook
 import com.android.settingslib.look.SettingsLookFont
+import com.android.settingslib.widget.theme.R as ThemeR
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.CollapsingToolbarLayout
 
@@ -34,7 +38,9 @@ object SettingsLookToolbar {
     private const val SCRIM_PART = 0.8f
     private const val BACK_SIZE_DP = 48
     private const val CIRCLE_SIZE_DP = 40
-    private const val SHADOW_ALPHA = 0x14
+    private const val SHADOW_ALPHA = 0x3C
+    private const val FADE_DP = 16
+    private const val FADE_ALPHA = 0xC0
 
     /**
      * Applies the look to [collapsing] in [appBar]. A page that is too low for a large title keeps
@@ -66,7 +72,46 @@ object SettingsLookToolbar {
                 (isFirstPage ||
                     SettingsLook.has(context, LookR.attr.settingsLookHeaderOnAllPages))
         appBar?.setExpanded(startsLarge, false /* animate */)
+        if (appBar != null && !isFirstPage) addFadeBelow(appBar)
     }
+
+    /**
+     * Lets the content fade out below [appBar] where the look has that, and returns the view for
+     * it. It is a still picture that lies on the page, in the color of the page.
+     */
+    @JvmStatic
+    fun addFadeBelow(appBar: AppBarLayout): View? {
+        val context = appBar.context
+        if (SettingsLook.of(context) != SettingsLook.HYPER_OS) return null
+        val page = appBar.parent as? CoordinatorLayout ?: return null
+        val fade = View(context)
+        fade.id = ThemeR.id.settingslib_look_fade
+        fade.background =
+            fadeOf(
+                SettingsLook.colorOf(
+                    context, LookR.attr.settingsLookPageColor, Color.TRANSPARENT),
+                isUpward = false,
+            )
+        val height = (FADE_DP * context.resources.displayMetrics.density).toInt()
+        val params = CoordinatorLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height)
+        params.anchorId = appBar.id
+        params.anchorGravity = Gravity.BOTTOM
+        params.gravity = Gravity.BOTTOM
+        page.addView(fade, params)
+        return fade
+    }
+
+    /** From [color] to nothing, downward or [isUpward]. */
+    fun fadeOf(@ColorInt color: Int, isUpward: Boolean): Drawable =
+        GradientDrawable(
+            if (isUpward) GradientDrawable.Orientation.BOTTOM_TOP
+            else GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                color,
+                ColorUtils.setAlphaComponent(color, FADE_ALPHA),
+                ColorUtils.setAlphaComponent(color, 0),
+            ),
+        )
 
     @SuppressLint("RestrictedApi")
     private fun applyTexts(collapsing: CollapsingToolbarLayout) {
@@ -113,9 +158,13 @@ object SettingsLookToolbar {
                     .coerceAtLeast(0)
         }
         // The button of the arrow is only made when the page gets its action bar.
+        var adapted: View? = null
         toolbar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             val back = findBack(toolbar)
-            if (back != null) toolbar.post { adaptBack(back) }
+            if (back != null && back !== adapted) {
+                adapted = back
+                toolbar.post { adaptBack(back) }
+            }
             if (isCentered) keepCentered(toolbar, back)
         }
     }
@@ -129,9 +178,7 @@ object SettingsLookToolbar {
 
     private fun adaptBack(back: View) {
         val context = back.context
-        val size = (BACK_SIZE_DP * context.resources.displayMetrics.density).toInt()
-        if (back.minimumWidth == size) return
-        back.minimumWidth = size
+        back.minimumWidth = (BACK_SIZE_DP * context.resources.displayMetrics.density).toInt()
         if (SettingsLook.has(context, LookR.attr.settingsLookBackOnCircle)) {
             back.background = circleFor(context)
         }
@@ -147,7 +194,7 @@ object SettingsLookToolbar {
                 shape = GradientDrawable.OVAL
                 gradientType = GradientDrawable.RADIAL_GRADIENT
                 gradientRadius = whole / 2f
-                colors = intArrayOf(Color.argb(SHADOW_ALPHA * 3, 0, 0, 0), Color.TRANSPARENT)
+                colors = intArrayOf(Color.argb(SHADOW_ALPHA, 0, 0, 0), Color.TRANSPARENT)
             }
         val card =
             GradientDrawable().apply {
@@ -164,7 +211,7 @@ object SettingsLookToolbar {
             }
         val touch =
             context.getColorStateList(
-                com.android.settingslib.widget.theme.R.color.settingslib_preference_ripple_color)
+                ThemeR.color.settingslib_preference_ripple_color)
         return RippleDrawable(touch, layers, null).apply { radius = circle / 2 }
     }
 

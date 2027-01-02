@@ -60,6 +60,8 @@
         <item name="settingsLookSectionPaddingTop">24dp</item>
         <item name="settingsLookSectionPaddingBottom">8dp</item>
         <item name="settingsLookSearchPlace">bar</item>
+        <item name="settingsLookButtonCorner">22dp</item>
+        <item name="settingsLookButtonHeight">44dp</item>
     </style>
 
     <style name="ThemeOverlay.SettingsLook.OneUi" parent="">
@@ -114,6 +116,8 @@
         <item name="settingsLookSectionPaddingTop">16dp</item>
         <item name="settingsLookSectionPaddingBottom">8dp</item>
         <item name="settingsLookSearchPlace">bottom</item>
+        <item name="settingsLookButtonCorner">26dp</item>
+        <item name="settingsLookButtonHeight">52dp</item>
     </style>
 
     <style name="ThemeOverlay.SettingsLook.HyperOs" parent="">
@@ -171,6 +175,8 @@
         <item name="settingsLookSectionPaddingTop">20dp</item>
         <item name="settingsLookSectionPaddingBottom">7dp</item>
         <item name="settingsLookSearchPlace">page</item>
+        <item name="settingsLookButtonCorner">16dp</item>
+        <item name="settingsLookButtonHeight">50dp</item>
     </style>
 
     <!-- The dialogs, which can have another look than the pages. Keep the sizes the same as those of

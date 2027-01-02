@@ -109,6 +109,10 @@
         <enum name="bottom" value="2" />
     </attr>
 
+    <!-- A button on a page, such as those at its end -->
+    <attr name="settingsLookButtonCorner" format="dimension" />
+    <attr name="settingsLookButtonHeight" format="dimension" />
+
     <!-- The main switch of a page that is on, and its text -->
     <attr name="settingsLookMainSwitchOnColor" format="color" />
     <attr name="settingsLookMainSwitchOnTextColor" format="color" />
