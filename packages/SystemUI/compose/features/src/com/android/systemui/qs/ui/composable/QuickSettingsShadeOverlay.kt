@@ -180,6 +180,7 @@ import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrim
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
+import com.android.systemui.style.ShadeFrame
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.AudioStreamSliderViewModel
 import com.android.systemui.volume.panel.component.volume.ui.composable.VolumeSlider
 import com.android.systemui.volume.panel.component.volume.ui.composable.VolumeSliderDimensions
@@ -319,7 +320,7 @@ constructor(
                     onScrimClicked = contentViewModel::onScrimClicked,
                     glassAlpha = { contentAlphaFromBrightnessMirror },
                     fillHeight = modularPanel != null,
-                    isFullScreen = modularPanel?.isFullScreen == true,
+                    frame = ShadeFrame.HYPER_OS.takeIf { modularPanel?.isFullScreen == true },
                     backdrop = {
                         QsHeaderImagePanelLayer(
                             quickSettingsContainerViewModel.shadeHeaderViewModel.qsHeaderImageInteractor
