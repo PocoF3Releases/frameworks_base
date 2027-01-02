@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.util.DisplayMetrics
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.graphics.ColorUtils
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.statusbar.notification.stack.ColorOsPileStyle
 import com.android.systemui.style.NotificationCardStyle.Place
@@ -104,10 +105,24 @@ class NotificationCardStyleTest : SysuiTestCase() {
     }
 
     @Test
-    fun frameOfTheShade_makesTheCardsDark() {
-        for (style in SystemStyle.entries - SystemStyle.STOCK) {
+    fun frameOfTheShade_onlyThatOfColorOsKeepsTheCardsDark() {
+        for (style in SystemStyle.entries) {
             NotificationCardStyle.set(SystemStyle.STOCK, SystemStyle.STOCK, shade = style)
-            assertThat(NotificationCardStyle.isAlwaysDark(mContext)).isTrue()
+            assertThat(NotificationCardStyle.isAlwaysDark(mContext))
+                .isEqualTo(style == SystemStyle.COLOR_OS)
+        }
+    }
+
+    @Test
+    fun lightCards_onTheBackdropOfTheirFrame_keepDarkTextReadable() {
+        for (style in listOf(SystemStyle.ONE_UI, SystemStyle.HYPER_OS)) {
+            NotificationCardStyle.set(style, style, style)
+            val card = NotificationCardStyle.fill(false, Place.SHADE, isNight = false, 0)
+            val backdrop = ShadeFrame.of(style)!!.backdrop(isBlurred = true, isNight = false)
+            // A black app under the backdrop
+            val behind = ColorUtils.compositeColors(backdrop, Color.BLACK)
+            val background = ColorUtils.compositeColors(card, behind)
+            assertThat(ColorUtils.calculateContrast(Color.BLACK, background)).isAtLeast(4.5)
         }
     }
 

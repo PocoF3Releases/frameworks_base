@@ -510,12 +510,15 @@ public class FooterView extends StackScrollerDecorView {
             scHigh = 0;
         }
 
+        // On the backdrop of a frame, which is dark in both themes.
+        final @ColorInt int onFrame = mFrame != null && mFrame.getFrame() != ShadeFrame.COLOR_OS
+                ? Color.WHITE : onSurface;
         mClearAllButton.setBackground(
-                mFrame != null ? mFrame.background(onSurface, mIsOverCards) : clearAllBg);
+                mFrame != null ? mFrame.background(onFrame, mIsOverCards) : clearAllBg);
         mClearAllButton.setTextColor(mFrame != null ? Color.WHITE : onSurface);
 
         mSettingsButton.setBackground(
-                mFrame != null ? mFrame.background(onSurface, mIsOverCards) : settingsBg);
+                mFrame != null ? mFrame.background(onFrame, mIsOverCards) : settingsBg);
         if (mFrame != null) {
             final int padding = mFrame.getHasRoundClear() ? 0 : mFrame.getTextPadding();
             mClearAllButton.setPaddingRelative(padding, 0, padding, 0);
@@ -527,8 +530,8 @@ public class FooterView extends StackScrollerDecorView {
         mHistoryButton.setBackground(historyBg);
         mHistoryButton.setCompoundDrawableTintList(ColorStateList.valueOf(onSurface));
 
-        mSeenNotifsFooterTextView.setTextColor(onSurface);
-        mSeenNotifsFooterTextView.setCompoundDrawableTintList(ColorStateList.valueOf(onSurface));
+        mSeenNotifsFooterTextView.setTextColor(onFrame);
+        mSeenNotifsFooterTextView.setCompoundDrawableTintList(ColorStateList.valueOf(onFrame));
 
         ColorUpdateLogger colorUpdateLogger = ColorUpdateLogger.getInstance();
         if (colorUpdateLogger != null) {

@@ -5830,7 +5830,7 @@ public class NotificationStackScrollLayout
      */
     private void updateDecorViewsOnDarkGlass() {
         if (NotificationGlass.cardContext(mContext) != mContext
-                || NotificationCardStyle.isAlwaysDark(mContext)) {
+                || NotificationCardStyle.getShade() != SystemStyle.STOCK) {
             updateDecorViews();
         }
     }

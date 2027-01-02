@@ -22,6 +22,7 @@ import android.annotation.StringRes;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -114,6 +115,10 @@ public class EmptyShadeView extends StackScrollerDecorView implements Launchable
         final ShadeFrame frame = ShadeFrame.of(NotificationCardStyle.getShade());
         if (mStyledText == null) mStyledText = new ShadeLabelView(mEmptyText);
         mStyledText.update(frame, frame == null ? null : frame.getEmpty());
+        if (frame != null) {
+            mEmptyFooterText.setTextColor(Color.WHITE);
+            mEmptyFooterText.setCompoundDrawableTintList(ColorStateList.valueOf(Color.WHITE));
+        }
     }
 
     /** Set the string for the main text shown by the view. */

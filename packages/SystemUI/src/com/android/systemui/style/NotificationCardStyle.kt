@@ -85,8 +85,12 @@ object NotificationCardStyle {
             dark = longArrayOf(0xF7171717, 0xF7171717, 0xF7171717, 0xFF171717),
         )
 
-    /** A card of HyperOS in the shade, which is see-through glass on the backdrop of its frame. */
+    /**
+     * A card of HyperOS in the shade, which is see-through glass on the backdrop of its frame. In the
+     * light theme it is bright enough for dark text on the darkest backdrop.
+     */
     private const val HYPER_OS_GLASS = 0x1FFFFFFF
+    private const val HYPER_OS_GLASS_LIGHT = 0xB3FFFFFF.toInt()
 
     private const val LIGHT_HEADS_UP_EDGE = 0x14000000
     private const val DARK_HEADS_UP_EDGE = 0x1FFFFFFF
@@ -106,8 +110,8 @@ object NotificationCardStyle {
         private set
 
     /**
-     * The style of what is around the cards in the shade, see [SystemStyles.shade]. Its backdrop is
-     * dark in both themes, so the cards are too, wherever they are: they have one look at a time.
+     * The style of what is around the cards in the shade, see [SystemStyles.shade]. It says
+     * whether the cards are always dark, wherever they are: they have one look at a time.
      */
     @JvmStatic
     @Volatile
@@ -155,7 +159,7 @@ object NotificationCardStyle {
     @JvmStatic
     fun isAlwaysDark(context: Context): Boolean {
         start(context)
-        return shade != SystemStyle.STOCK
+        return ShadeFrame.of(shade)?.hasDarkCards == true
     }
 
     /** Whether a card that rests in the shade is see-through glass with a lit rim. */
@@ -203,7 +207,9 @@ object NotificationCardStyle {
     @ColorInt
     fun fill(isHeadsUp: Boolean, place: Place, isNight: Boolean, @ColorInt default: Int): Int {
         val look = look(if (isHeadsUp) headsUp else cards) ?: return default
-        if (!isHeadsUp && place == Place.SHADE && hasGlassInShade()) return HYPER_OS_GLASS
+        if (!isHeadsUp && place == Place.SHADE && hasGlassInShade()) {
+            return if (isNight) HYPER_OS_GLASS else HYPER_OS_GLASS_LIGHT
+        }
         return (if (isNight) look.dark else look.light)[place.ordinal].toInt()
     }
 
