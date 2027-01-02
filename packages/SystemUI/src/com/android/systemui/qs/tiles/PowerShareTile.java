@@ -102,7 +102,19 @@ public class PowerShareTile extends QSTileImpl<BooleanState>
         mNotification.flags |= Notification.FLAG_NO_CLEAR | Notification.FLAG_ONGOING_EVENT;
         mNotification.visibility = Notification.VISIBILITY_PUBLIC;
 
-        batteryController.addCallback(this);
+    }
+
+    @Override
+    protected void handleInitialize() {
+        super.handleInitialize();
+        // There is none on devices that cannot charge others
+        if (mBatteryController != null) mBatteryController.addCallback(this);
+    }
+
+    @Override
+    protected void handleDestroy() {
+        if (mBatteryController != null) mBatteryController.removeCallback(this);
+        super.handleDestroy();
     }
 
     @Override

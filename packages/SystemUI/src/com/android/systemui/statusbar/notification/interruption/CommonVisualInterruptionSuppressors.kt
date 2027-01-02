@@ -116,11 +116,20 @@ class PeekDisabledSuppressor(
 
 class PeekAxDynamicBarSuppressor(
     private val settings: AxDynamicBarSettings,
-) : VisualInterruptionCondition(
+) : VisualInterruptionFilter(
     types = setOf(PEEK),
     reason = "suppressed by AxDynamicBar"
 ) {
-    override fun shouldSuppress(): Boolean = settings.isNotificationEventsActive()
+    override fun shouldSuppress(entry: NotificationEntry): Boolean {
+        if (!settings.isNotificationEventsActive()) return false
+        // The bar does not show these when their event is off, and nobody must miss a call
+        val disabled = settings.disabledEventTypes.value
+        return when (entry.sbn.notification.category) {
+            Notification.CATEGORY_CALL -> "call" !in disabled
+            CATEGORY_ALARM -> "alarm" !in disabled
+            else -> true
+        }
+    }
 }
 
 class PulseDisabledSuppressor(

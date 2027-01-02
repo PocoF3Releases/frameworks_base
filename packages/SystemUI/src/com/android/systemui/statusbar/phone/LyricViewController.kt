@@ -96,7 +96,10 @@ abstract class LyricViewController(
                 }
             }
         }
+    }
 
+    /** Both keep this object and its view until [destroy]. */
+    fun registerListeners() {
         Dependency.get(DarkIconDispatcher::class.java).addDarkReceiver(this)
         Dependency.get(NotificationListener::class.java).addNotificationHandler(this)
     }
@@ -166,6 +169,8 @@ abstract class LyricViewController(
     override fun onNotificationsInitialized() {}
 
     fun destroy() {
+        Dependency.get(DarkIconDispatcher::class.java).removeDarkReceiver(this)
+        Dependency.get(NotificationListener::class.java).removeNotificationHandler(this)
         if (lyricsCallbackRegistered) {
             lyricsCallbackRegistered = false
             lyricsFetcher.removeCallback(lyricsCallback)

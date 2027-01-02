@@ -2,6 +2,7 @@
 
 package com.android.systemui.axdynamicbar.ui.compose
 
+import androidx.compose.runtime.DisposableEffect
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.chips.ui.model.Chronometer
 import com.android.compose.animation.Expandable
@@ -18,6 +19,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import com.android.systemui.util.ScrimUtils
 import kotlin.math.abs
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -811,9 +813,27 @@ private fun KeyguardBatteryChip(
     }
 }
 
+/** The always-on display must not redraw all the time. */
+@Composable
+private fun rememberDozing(): Boolean {
+    var dozing by remember { mutableStateOf(ScrimUtils.get().isDozing()) }
+    DisposableEffect(Unit) {
+        val listener =
+            object : ScrimUtils.ScrimEventListener {
+                override fun onDozingChanged(newDozing: Boolean) {
+                    dozing = newDozing
+                }
+            }
+        ScrimUtils.get().addListener(listener)
+        dozing = ScrimUtils.get().isDozing()
+        onDispose { ScrimUtils.get().removeListener(listener) }
+    }
+    return dozing
+}
+
 @Composable
 private fun AnimatedChargingBoltIcon(level: Int, color: Color, iconSize: Dp = BatteryIconSize) {
-    if (level == 100) {
+    if (level == 100 || rememberDozing()) {
         ChargingBoltIcon(level, color, iconSize)
         return
     }
@@ -1075,11 +1095,11 @@ private fun actionsFor(event: IslandEvent, context: Context): List<ChipAction> =
             pauseResume?.let { action ->
                 ChipAction(
                     if (event.state == RecordingState.RECORDING) ActionIcon.PAUSE else ActionIcon.PLAY,
-                ) { _, _, ctx -> action.action.actionIntent?.sendWithBal(ctx) }
+                ) { _, _, ctx -> action.action.actionIntent.trySendWithBal(ctx) }
             },
             stop?.let { action ->
                 ChipAction(ActionIcon.STOP) { _, _, ctx ->
-                    action.action.actionIntent?.sendWithBal(ctx)
+                    action.action.actionIntent.trySendWithBal(ctx)
                 }
             },
         )
@@ -1090,7 +1110,7 @@ private fun actionsFor(event: IslandEvent, context: Context): List<ChipAction> =
             toggleAction?.let { action ->
                 ChipAction(
                     if (event.isPaused) ActionIcon.PLAY else ActionIcon.PAUSE,
-                ) { _, _, ctx -> action.action.actionIntent?.sendWithBal(ctx) }
+                ) { _, _, ctx -> action.action.actionIntent.trySendWithBal(ctx) }
             },
         )
     }
@@ -1100,7 +1120,7 @@ private fun actionsFor(event: IslandEvent, context: Context): List<ChipAction> =
             toggleAction?.let { action ->
                 ChipAction(
                     if (event.isRunning) ActionIcon.PAUSE else ActionIcon.PLAY,
-                ) { _, _, ctx -> action.action.actionIntent?.sendWithBal(ctx) }
+                ) { _, _, ctx -> action.action.actionIntent.trySendWithBal(ctx) }
             },
         )
     }

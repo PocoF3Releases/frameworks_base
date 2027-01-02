@@ -142,7 +142,15 @@ constructor(
             )
 
         // Heads-up notifications are put away while the island shows notifications itself.
-        fun updateHeadsUp(suppress: Boolean) {
+        // The lock screen has an island of its own, so the last one to stop puts them back.
+        val headsUpOwner = Any()
+        fun updateHeadsUp(suppressHere: Boolean) {
+            val suppress =
+                synchronized(headsUpOwners) {
+                    if (suppressHere) headsUpOwners.add(headsUpOwner)
+                    else headsUpOwners.remove(headsUpOwner)
+                    headsUpOwners.isNotEmpty()
+                }
             val resolver = context.contentResolver
             val key = Settings.Global.HEADS_UP_NOTIFICATIONS_ENABLED
             val saved = Settings.Global.getString(resolver, SAVED_HEADS_UP)
@@ -447,6 +455,9 @@ constructor(
     }
 
     private companion object {
+        /** The islands that show notifications themselves at the moment. */
+        private val headsUpOwners = HashSet<Any>()
+
         /** The pop-up setting from before the island took over, kept across restarts. */
         const val SAVED_HEADS_UP = "dynamic_island_saved_heads_up"
         const val BLUETOOTH_CHIP_MS = 8_000L

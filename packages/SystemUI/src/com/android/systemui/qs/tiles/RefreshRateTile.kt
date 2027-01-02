@@ -149,9 +149,10 @@ class RefreshRateTile @Inject constructor(
 
     override fun getMetricsCategory(): Int = MetricsEvent.AEONLAB
 
-    override fun destroy() {
+    // On the same thread as handleInitialize(), which may still be waiting when destroy() is called
+    override fun handleDestroy() {
         settingsObserver.unobserve()
-        super.destroy()
+        super.handleDestroy()
     }
 
     private fun updateMode() {

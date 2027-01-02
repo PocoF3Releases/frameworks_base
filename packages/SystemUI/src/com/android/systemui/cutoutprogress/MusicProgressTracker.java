@@ -22,8 +22,8 @@ import android.graphics.drawable.Drawable;
 import android.media.MediaMetadata;
 import android.media.session.PlaybackState;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
-import android.view.Choreographer;
 
 import com.android.systemui.util.MediaSessionManagerHelper;
 
@@ -41,7 +41,7 @@ public final class MusicProgressTracker {
 
     private final MediaSessionManagerHelper mHelper;
     private final Callbacks mCallbacks;
-    private final Choreographer mChoreographer;
+    private final Handler mHandler = new Handler(Looper.getMainLooper());
 
     private boolean mIsPlaying = false;
     private long mPositionAtSync = 0L;
@@ -68,18 +68,23 @@ public final class MusicProgressTracker {
                 }
             };
 
-    private final Choreographer.FrameCallback mFrameCallback = frameTimeNs -> {
-        mFrameScheduled = false;
-        if (mIsPlaying && mDurationMs > 0) {
-            dispatchInterpolatedProgress();
-            scheduleFrame();
+    // The ring moves less than a pixel in this time
+    private static final long PROGRESS_INTERVAL_MS = 500L;
+
+    private final Runnable mFrameCallback = new Runnable() {
+        @Override
+        public void run() {
+            mFrameScheduled = false;
+            if (mIsPlaying && mDurationMs > 0) {
+                dispatchInterpolatedProgress();
+                scheduleFrame();
+            }
         }
     };
 
     public MusicProgressTracker(MediaSessionManagerHelper helper, Callbacks callbacks) {
         mHelper = helper;
         mCallbacks = callbacks;
-        mChoreographer = Choreographer.getInstance();
     }
 
     public void start() {
@@ -160,7 +165,7 @@ public final class MusicProgressTracker {
             PlaybackState ps = mHelper.getMediaControllerPlaybackState();
             if (ps != null && ps.getState() == PlaybackState.STATE_PLAYING) {
                 syncFromPlaybackState(ps);
-                pos = mPositionAtSync;
+                pos = mPositionAtSync + (long) ((nowMs - mElapsedAtSync) * mPlaybackSpeed);
             }
         }
 
@@ -170,12 +175,12 @@ public final class MusicProgressTracker {
     private void scheduleFrame() {
         if (!mFrameScheduled && mIsPlaying && mDurationMs > 0) {
             mFrameScheduled = true;
-            mChoreographer.postFrameCallback(mFrameCallback);
+            mHandler.postDelayed(mFrameCallback, PROGRESS_INTERVAL_MS);
         }
     }
 
     private void stopFrames() {
-        mChoreographer.removeFrameCallback(mFrameCallback);
+        mHandler.removeCallbacks(mFrameCallback);
         mFrameScheduled = false;
     }
 

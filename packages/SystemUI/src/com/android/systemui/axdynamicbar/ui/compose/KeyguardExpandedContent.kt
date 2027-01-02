@@ -871,7 +871,7 @@ private fun KeyguardTimerPanel(event: IslandEvent.Timer, interactor: IslandActio
                         contentColor = colors.onAccent,
                         backgroundColor = colors.accent,
                         modifier = Modifier.weight(1f),
-                        onClick = { toggleAction.action.actionIntent?.sendWithBal(context) },
+                        onClick = { toggleAction.action.actionIntent.trySendWithBal(context) },
                     )
                 }
                 ExpressivePillButton(
@@ -955,7 +955,7 @@ private fun KeyguardStopwatchPanel(event: IslandEvent.Stopwatch, interactor: Isl
                         contentColor = colors.onAccent,
                         backgroundColor = colors.accent,
                         modifier = Modifier.weight(1f),
-                        onClick = { toggleAction.action.actionIntent?.sendWithBal(context) },
+                        onClick = { toggleAction.action.actionIntent.trySendWithBal(context) },
                     )
                 }
                 ExpressivePillButton(
@@ -1057,7 +1057,7 @@ private fun KeyguardAudioRecordingPanel(event: IslandEvent.AudioRecording, inter
                         contentColor = colors.onAccent,
                         backgroundColor = colors.accent,
                         modifier = Modifier.weight(1f),
-                        onClick = { pauseResume.action.actionIntent?.sendWithBal(context) },
+                        onClick = { pauseResume.action.actionIntent.trySendWithBal(context) },
                     )
                 }
                 ExpressivePillButton(
@@ -1068,7 +1068,7 @@ private fun KeyguardAudioRecordingPanel(event: IslandEvent.AudioRecording, inter
                     modifier = Modifier.weight(1f),
                     onClick = {
                         if (stop != null) {
-                            stop.action.actionIntent?.sendWithBal(context)
+                            stop.action.actionIntent.trySendWithBal(context)
                             interactor.collapseIsland()
                         } else {
                             interactor.dismissEvent(event)

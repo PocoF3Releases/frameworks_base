@@ -18,7 +18,10 @@ package com.android.systemui.media;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Notification;
+import android.app.WallpaperColors;
 import android.content.Context;
+import android.content.theming.ThemeStyle;
+import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
@@ -38,6 +41,8 @@ import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.media.controls.domain.pipeline.MediaDataManager;
 import com.android.systemui.media.controls.shared.model.MediaData;
+import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag;
+import com.android.systemui.monet.ColorScheme;
 import com.android.systemui.statusbar.NotificationPresenter;
 import com.android.systemui.statusbar.StatusBarIconView;
 import com.android.systemui.statusbar.dagger.CentralSurfacesModule;
@@ -82,6 +87,7 @@ public class NotificationMediaManager implements Dumpable {
     MediaController mMediaController;
     private String mMediaNotificationKey;
     private MediaMetadata mMediaMetadata;
+    private Bitmap mArtwork;
 
     @VisibleForTesting
     final MediaController.Callback mMediaListener = new MediaController.Callback() {
@@ -336,6 +342,31 @@ public class NotificationMediaManager implements Dumpable {
     private void clearMediaNotification() {
         mMediaNotificationKey = null;
         clearCurrentMediaNotificationSession();
+        updateArtworkColor();
+    }
+
+    /**
+     * Hands the color of the cover to Pulse and the clocks. Only the legacy media player did so,
+     * which the one in Compose replaces.
+     */
+    @WorkerThread
+    private void updateArtworkColor() {
+        if (!MediaControlsInComposeFlag.isEnabled()) return;
+        final MediaMetadata metadata = mMediaMetadata;
+        Bitmap artwork = null;
+        if (metadata != null) {
+            artwork = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+            if (artwork == null) artwork = metadata.getBitmap(MediaMetadata.METADATA_KEY_ART);
+        }
+        if (artwork == mArtwork
+                || (artwork != null && mArtwork != null && artwork.sameAs(mArtwork))) {
+            return;
+        }
+        mArtwork = artwork;
+        if (artwork == null) return;
+        final int color = new ColorScheme(WallpaperColors.fromBitmap(artwork),
+                false /* darkTheme */, ThemeStyle.CONTENT).getAccent1().getS100();
+        mHandler.post(() -> MediaSessionManager.Companion.get().onMediaColorsChanged(color));
     }
 
     private void dispatchUpdateMediaMetaData() {
@@ -345,6 +376,7 @@ public class NotificationMediaManager implements Dumpable {
 
     @WorkerThread
     private void updateMediaMetaData(List<MediaListener> callbacks) {
+        updateArtworkColor();
         @PlaybackState.State int state = getMediaControllerPlaybackState(mMediaController);
         mHandler.post(() -> {
             for (int i = 0; i < callbacks.size(); i++) {

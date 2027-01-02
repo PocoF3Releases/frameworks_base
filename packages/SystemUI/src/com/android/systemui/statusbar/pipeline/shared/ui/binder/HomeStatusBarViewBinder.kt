@@ -154,6 +154,15 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
         lyricView.view.hideInitially()
 
         view.repeatWhenAttached {
+            lyricView.registerListeners()
+            try {
+                awaitCancellation()
+            } finally {
+                lyricView.destroy()
+            }
+        }
+
+        view.repeatWhenAttached {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
                 val lightsOutView: View = view.requireViewById(R.id.notification_lights_out)
                 launch {

@@ -95,15 +95,7 @@ data class AxMediaColors(
 private data class MediaArtworkState(
     val songKey: String,
     val artwork: IconModel?,
-) {
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is MediaArtworkState) return false
-        return songKey == other.songKey
-    }
-
-    override fun hashCode(): Int = songKey.hashCode()
-}
+)
 
 @Composable
 internal fun MediaArtwork(
@@ -114,6 +106,8 @@ internal fun MediaArtwork(
 ) {
     AnimatedContent(
         targetState = MediaArtworkState(songKey = songKey, artwork = artwork),
+        // A cover that arrives after the title replaces the old one without the animation
+        contentKey = { it.songKey },
         transitionSpec = {
             (fadeIn(animationSpec = tween(durationMillis = 400, easing = Easings.EmphasizedDecelerate)) +
                 scaleIn(
@@ -149,7 +143,7 @@ internal fun MediaArtwork(
         when (currentArtwork) {
             null -> Unit
             is IconModel.Loaded -> {
-                val bitmap = remember(targetState.songKey) { currentArtwork.asImageBitmap() }
+                val bitmap = remember(currentArtwork) { currentArtwork.asImageBitmap() }
                 Image(
                     bitmap = bitmap,
                     contentDescription = null,

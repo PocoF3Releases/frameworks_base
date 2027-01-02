@@ -40,6 +40,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.*
 import com.android.systemui.statusbar.policy.bluetooth.data.repository.BluetoothRepository
+import kotlinx.coroutines.launch
 import lineageos.providers.LineageSettings
 
 interface AxionVolumeRepository {
@@ -82,6 +83,8 @@ class AxionVolumeRepositoryImpl @Inject constructor(
 ) : AxionVolumeRepository {
 
     private val handler = Handler(Looper.getMainLooper())
+    // One at a time, so the last volume of a drag wins
+    private val backgroundScope = CoroutineScope(backgroundDispatcher.limitedParallelism(1))
 
     private val controllerState: StateFlow<VolumeDialogController.State?> = callbackFlow<VolumeDialogController.State?> {
         val callback = object : VolumeDialogController.Callbacks {
@@ -347,17 +350,19 @@ class AxionVolumeRepositoryImpl @Inject constructor(
         return streams
     }
 
+    private val lastSentVolumes = mutableMapOf<Int, Int>()
+
     override fun setVolume(streamType: Int, level: Float, flags: Int) {
         val max = getMaxVolume(streamType)
         val min = getMinVolume(streamType)
         val volume = (min + (level * (max - min))).roundToInt().coerceIn(min, max)
         
-        if (streamType >= VolumeDialogControllerImpl.DYNAMIC_STREAM_REMOTE_START_INDEX ||
-            streamType == VolumeDialogControllerImpl.DYNAMIC_STREAM_BROADCAST) {
-            controller.setStreamVolume(streamType, volume, false)
-        } else {
-            audioManager.setStreamVolume(streamType, volume, flags)
-        }
+        // A drag reports each move, most of them within the same step
+        val current = controllerState.value?.states?.get(streamType)
+        if (current?.muted == false && volume == current.level && lastSentVolumes.getOrDefault(streamType, volume) == volume) return
+        lastSentVolumes[streamType] = volume
+        // Calls the audio service on its worker thread
+        controller.setStreamVolume(streamType, volume, false)
     }
 
     override fun setMute(streamType: Int, muted: Boolean) {
@@ -369,7 +374,7 @@ class AxionVolumeRepositoryImpl @Inject constructor(
     }
 
     override fun setAppVolume(packageName: String, volume: Float) {
-        audioManager.setAppVolume(packageName, volume)
+        backgroundScope.launch { audioManager.setAppVolume(packageName, volume) }
     }
 
     override fun setAppMute(packageName: String, muted: Boolean) {

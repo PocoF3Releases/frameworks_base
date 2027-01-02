@@ -16,6 +16,7 @@
 
 package com.android.systemui.screenrecord;
 
+import android.os.RemoteCallbackList;
 import static com.android.systemui.screenrecord.ScreenRecordUxController.EXTRA_STATE;
 import static com.android.systemui.screenrecord.ScreenRecordUxController.INTENT_UPDATE_STATE;
 
@@ -57,7 +58,6 @@ import com.android.systemui.settings.UserContextProvider;
 import com.android.systemui.statusbar.phone.KeyguardDismissUtil;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.concurrent.Executor;
 
 import javax.inject.Inject;
@@ -744,7 +744,9 @@ public class RecordingService extends Service implements ScreenMediaRecorderList
     private class RecordingServiceBinder extends IRemoteRecording.Stub
             implements ScreenRecordUxController.StateChangeCallback {
 
-        private ArrayList<IRecordingCallback> mCallbackList = new ArrayList<>();
+        // Knows the callbacks by their process, and drops them when it dies
+        private final RemoteCallbackList<IRecordingCallback> mCallbackList =
+                new RemoteCallbackList<>();
 
         @Override
         public void startRecording() throws RemoteException {
@@ -771,35 +773,33 @@ public class RecordingService extends Service implements ScreenMediaRecorderList
         }
 
         public void addRecordingCallback(IRecordingCallback callback) throws RemoteException {
-            if (!mCallbackList.contains(callback)) {
-                mCallbackList.add(callback);
-            }
+            if (callback != null) mCallbackList.register(callback);
         }
 
         public void removeRecordingCallback(IRecordingCallback callback) throws RemoteException {
-            mCallbackList.remove(callback);
+            if (callback != null) mCallbackList.unregister(callback);
         }
 
         @Override
         public void onRecordingStart() {
-            for (IRecordingCallback callback : mCallbackList) {
+            mCallbackList.broadcast(callback -> {
                 try {
                     callback.onRecordingStart();
                 } catch (RemoteException e) {
                     // do nothing
                 }
-            }
+            });
         }
 
         @Override
         public void onRecordingEnd() {
-            for (IRecordingCallback callback : mCallbackList) {
+            mCallbackList.broadcast(callback -> {
                 try {
                     callback.onRecordingEnd();
                 } catch (RemoteException e) {
                     // do nothing
                 }
-            }
+            });
         }
     }
 }

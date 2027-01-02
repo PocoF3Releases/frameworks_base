@@ -331,18 +331,14 @@ public class LyricsFetcher {
 
         int playbackState = state.getState();
         boolean isPlaying = playbackState == PlaybackState.STATE_PLAYING;
-        boolean isStoppedOrIdle = playbackState == PlaybackState.STATE_STOPPED
-                || playbackState == PlaybackState.STATE_NONE
-                || playbackState == PlaybackState.STATE_ERROR;
 
         if (!isPlaying) {
             if (mLastActiveIndex != -1) {
                 mLastActiveIndex = -1;
                 for (Callback cb : mCallbacks) cb.onSyncedLineChanged(null, null, null);
             }
-            if (isStoppedOrIdle) {
-                stopPolling();
-            }
+            // The playback callback starts it again
+            stopPolling();
             return;
         }
 

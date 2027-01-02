@@ -54,6 +54,7 @@ class LyricControllerModern(
         if (settingsObserver != null) {
             return
         }
+        registerListeners()
 
         settingsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {

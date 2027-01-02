@@ -132,9 +132,23 @@ class WeatherViewController(
             return
         }
 
+        scope.launch {
+            // Asks the weather provider several times and may have to start it
+            weatherInfo =
+                withContext(Dispatchers.IO) {
+                    try {
+                        OmniJawsClient.get().queryWeather(context)
+                        OmniJawsClient.get().weatherInfo
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+            showWeather()
+        }
+    }
+
+    private fun showWeather() {
         try {
-            OmniJawsClient.get().queryWeather(context)
-            weatherInfo = OmniJawsClient.get().weatherInfo
             weatherInfo?.let { info ->
                 weatherIcon.setImageDrawable(
                     OmniJawsClient.get().getWeatherConditionImage(context,

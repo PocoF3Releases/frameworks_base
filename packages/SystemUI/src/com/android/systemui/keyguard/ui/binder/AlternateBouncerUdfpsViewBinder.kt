@@ -37,11 +37,6 @@ import kotlin.coroutines.EmptyCoroutineContext
 import com.android.systemui.tuner.TunerService
 import com.android.internal.util.synkaeon.Utils
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
 
 object AlternateBouncerUdfpsViewBinder {
@@ -69,22 +64,11 @@ object AlternateBouncerUdfpsViewBinder {
             view.context, "org.synkaeon.udfps.icons"
         )
 
-        val shouldUseCustomUdfpsIcon: StateFlow<Boolean> = callbackFlow {
-            val callback = object : TunerService.Tunable {
-                override fun onTuningChanged(key: String, newValue: String?) {
-                    if (key == UDFPS_ICON) {
-                        trySend(TunerService.parseIntegerSwitch(newValue, false)).isSuccess
-                    }
-                }
-            }
-            Dependency.get(TunerService::class.java).addTunable(callback, UDFPS_ICON)
-
-            awaitClose { Dependency.get(TunerService::class.java).removeTunable(callback) }
-        }.stateIn(
-            scope = applicationScope,
-            started = SharingStarted.Eagerly,
-            initialValue = false
-        )
+        fun shouldUseCustomUdfpsIcon() =
+            TunerService.parseIntegerSwitch(
+                Dependency.get(TunerService::class.java).getValue(UDFPS_ICON),
+                false,
+            )
 
         view.repeatWhenAttached(
             coroutineContext = coroutineContext,
@@ -144,7 +128,7 @@ object AlternateBouncerUdfpsViewBinder {
         ) {
             repeatOnLifecycleIfOnMainThread(Lifecycle.State.STARTED) {
                 launch("$TAG#viewModel.bgColor") {
-                    if (!shouldUseCustomUdfpsIcon.value || !packageInstalled) {
+                    if (!shouldUseCustomUdfpsIcon() || !packageInstalled) {
                         viewModel.bgColor.collect { color ->
                             bgView.imageTintList = ColorStateList.valueOf(color)
                         }
