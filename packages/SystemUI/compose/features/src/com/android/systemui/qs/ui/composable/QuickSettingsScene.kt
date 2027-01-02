@@ -109,6 +109,8 @@ import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.shade.ui.composable.CollapsedShadeHeader
 import com.android.systemui.shade.ui.composable.ExpandedShadeHeader
+import com.android.systemui.shade.ui.composable.HyperOsBackdrop
+import com.android.systemui.shade.ui.composable.HyperOsShadeHeader
 import com.android.systemui.shade.ui.composable.ShadePanelScrim
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
@@ -172,14 +174,19 @@ constructor(
 
         LaunchedEffectWithLifecycle(key1 = Unit) { viewModel.detectShadeModeChanges() }
 
-        ShadeGlass(viewModel.isTransparencyEnabled, alpha = { contentAlpha }) {
+        val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
+        ShadeGlass(
+            viewModel.isTransparencyEnabled,
+            alpha = { contentAlpha },
+            isDark = modularPanel?.isFullScreen == true,
+        ) {
             RemixQsTheme(modularQsPanelFactory.remixQsInteractor) {
                 QuickSettingsScene(
                     notificationStackScrollView = notificationStackScrollView.get(),
                     viewModel = viewModel,
                     headerViewModel = viewModel.qsContainerViewModel.shadeHeaderViewModel,
                     notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
-                    modularPanel = rememberModularQsPanel(modularQsPanelFactory),
+                    modularPanel = modularPanel,
                     modifier =
                         modifier
                             .graphicsLayer { alpha = contentAlpha }
@@ -251,7 +258,11 @@ private fun ContentScope.QuickSettingsScene(
             Box(modifier.fillMaxSize().blur("QS-scene") { animatedBlurRadiusPx }) {
                 // This is the background for the whole scene, as the elements don't necessarily provide
                 // a background that extends to the edges.
-                ShadePanelScrim(viewModel.isTransparencyEnabled)
+                if (modularPanel?.isFullScreen == true) {
+                    HyperOsBackdrop(viewModel.isTransparencyEnabled, withScrim = true)
+                } else {
+                    ShadePanelScrim(viewModel.isTransparencyEnabled)
+                }
                 QsHeaderImageLayer(headerViewModel.qsHeaderImageInteractor)
 
                 val sceneState =
@@ -527,8 +538,18 @@ private fun ContentScope.QuickSettingsContent(
                 ) {
                     // The modular panel under the header can have the time itself.
                     val panelHasClock = modularPanel?.hasClock() == true
+                    val hasOwnHeader = modularPanel?.hasOwnHeader() == true
                     with(LocalWindowSizeClass.current) {
                         when {
+                            hasOwnHeader ->
+                                HyperOsShadeHeader(
+                                    viewModel = headerViewModel,
+                                    statusIconBlocklistInteractor =
+                                        headerViewModel
+                                            .expandedShadeHeaderStatusIconBlocklistInteractor,
+                                    onDateClick = headerViewModel::onDateClicked,
+                                    onBatteryClick = headerViewModel::onBatteryClicked,
+                                )
                             // Its second row is for the time, which the panel then has itself.
                             panelHasClock ||
                                 isWidthAtLeastBreakpoint(
@@ -546,7 +567,7 @@ private fun ContentScope.QuickSettingsContent(
                                 )
                         }
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
+                    if (!hasOwnHeader) Spacer(modifier = Modifier.height(16.dp))
                     if (modularPanel != null) {
                         ModularQsGrid(
                             panel = modularPanel,

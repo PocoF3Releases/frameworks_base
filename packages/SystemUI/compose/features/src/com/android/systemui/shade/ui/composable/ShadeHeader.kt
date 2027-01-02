@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -84,6 +85,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -123,6 +125,8 @@ import com.android.systemui.privacy.AbstractOngoingPrivacyChip
 import com.android.systemui.privacy.OngoingPrivacyChip
 import com.android.systemui.privacy.PrivacyItem
 import com.android.systemui.privacy.ui.view.ComposeOngoingPrivacyChip
+import com.android.systemui.qs.panels.ui.compose.HYPER_OS_SIDE_FRACTION
+import com.android.systemui.qs.panels.ui.compose.hyperOsTypography
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.DualShadeEducationElement
 import com.android.systemui.scene.shared.model.Scenes
@@ -742,6 +746,134 @@ fun QuickSettingsOverlayHeader(viewModel: ShadeHeaderViewModel, modifier: Modifi
             onClick = viewModel::onBatteryClicked,
         )
     }
+}
+
+/**
+ * The header of Quick Settings in the style of HyperOS: the date, the status icons in the same line
+ * and the carriers above those, with free space up to the status bar. It starts at the upper edge of
+ * the screen.
+ *
+ * @param onStatusClick what all the icons do together, null where only the battery does something
+ */
+@Composable
+fun ContentScope.HyperOsShadeHeader(
+    viewModel: ShadeHeaderViewModel,
+    statusIconBlocklistInteractor: SystemStatusIconBlocklistInteractor,
+    onDateClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onStatusClick: (() -> Unit)? = null,
+    onBatteryClick: (() -> Unit)? = null,
+) {
+    val textColor = ShadeHeader.Colors.textColor
+    val systemTypography = MaterialTheme.typography
+    val typography = remember(systemTypography) { hyperOsTypography(systemTypography) }
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val sidePadding = screenWidth * HYPER_OS_SIDE_FRACTION + HyperOsHeaderDimens.Inset
+    val statusBarHeight = with(LocalDensity.current) { viewModel.statusBarHeightPx.toDp() }
+    val carrierHeight = with(LocalDensity.current) { HyperOsHeaderDimens.CarrierHeight.toDp() }
+    Box(
+        modifier
+            .sysuiResTag(ShadeHeader.TestTags.Root)
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = HyperOsHeaderDimens.Height)
+    ) {
+        if (viewModel.isPrivacyChipVisible) {
+            Box(
+                Modifier.fillMaxWidth()
+                    .height(statusBarHeight)
+                    .padding(horizontal = ShadeHeader.Dimensions.MinHorizontalPadding)
+            ) {
+                PrivacyChip(
+                    privacyList = viewModel.privacyItems,
+                    onClick = viewModel::onPrivacyChipClicked,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
+            }
+        }
+        Column(
+            Modifier.align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = sidePadding)
+                .padding(top = statusBarHeight, bottom = HyperOsHeaderDimens.Bottom)
+        ) {
+            // The touch targets of the carriers are higher than their text, and go on under the
+            // date and the icons.
+            Box(Modifier.fillMaxWidth().height(carrierHeight)) {
+                ShadeCarrierGroup(
+                    viewModel = viewModel,
+                    modifier =
+                        Modifier.align(Alignment.CenterEnd)
+                            .wrapContentHeight(unbounded = true)
+                            .element(ShadeHeader.Elements.ShadeCarrierGroup),
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier.padding(top = HyperOsHeaderDimens.RowGap)
+                        .element(ShadeHeader.Elements.ExpandedContent)
+                        .fillMaxWidth(),
+            ) {
+                Text(
+                    text = viewModel.clockViewModel.dateTexts.longerDateText,
+                    color = textColor,
+                    style = typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier =
+                        Modifier.sysuiResTag("expanded_shade_header_day_date")
+                            // Large text leaves room for the icons.
+                            .widthIn(max = screenWidth / 2)
+                            .clickable(
+                                interactionSource = null,
+                                indication = null,
+                                onClick = onDateClick,
+                            ),
+                )
+                Row(
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier =
+                        Modifier.weight(1f)
+                            .padding(start = HyperOsHeaderDimens.Inset)
+                            .thenIf(onStatusClick != null) {
+                                Modifier.clickable(
+                                    interactionSource = null,
+                                    indication = null,
+                                    onClick = onStatusClick!!,
+                                )
+                            },
+                ) {
+                    val paddingEnd = with(LocalDensity.current) { 3.sp.toDp() }
+                    StatusIcons(
+                        viewModel = viewModel,
+                        systemStatusIconBlocklistInteractor = statusIconBlocklistInteractor,
+                        useExpandedFormat = false,
+                        foregroundColor = textColor.toArgb(),
+                        backgroundColor = ShadeHeader.Colors.inverseTextColor.toArgb(),
+                        modifier = Modifier.padding(end = paddingEnd).weight(1f, fill = false),
+                    )
+                    BatteryInfo(
+                        viewModel = viewModel,
+                        showIcon = true,
+                        useExpandedFormat = false,
+                        textColor = textColor,
+                        onClick = onBatteryClick,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private object HyperOsHeaderDimens {
+    /** From the upper edge of the screen to the cards. */
+    val Height = 132.dp
+    val Bottom = 17.dp
+    /** How much further in the texts are than the cards. */
+    val Inset = 5.dp
+    val CarrierHeight = 18.sp
+    val RowGap = 4.dp
 }
 
 @Composable

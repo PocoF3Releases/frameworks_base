@@ -172,6 +172,7 @@ import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.scene.ui.composable.panelWidth
 import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
+import com.android.systemui.shade.ui.composable.HyperOsShadeHeader
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
 import com.android.systemui.shade.ui.composable.QuickSettingsOverlayHeader
 import com.android.systemui.shade.ui.composable.QuickSettingsOverlayPrivacyChip
@@ -318,6 +319,7 @@ constructor(
                     onScrimClicked = contentViewModel::onScrimClicked,
                     glassAlpha = { contentAlphaFromBrightnessMirror },
                     fillHeight = modularPanel != null,
+                    isFullScreen = modularPanel?.isFullScreen == true,
                     backdrop = {
                         QsHeaderImagePanelLayer(
                             quickSettingsContainerViewModel.shadeHeaderViewModel.qsHeaderImageInteractor
@@ -334,12 +336,18 @@ constructor(
                         )
                     },
                     header = {
-                        if (contentViewModel.showHeader) {
+                        // The header of the panel is a part of its content.
+                        if (contentViewModel.showHeader && modularPanel?.hasOwnHeader() != true) {
                             val headerViewModel = quickSettingsContainerViewModel.shadeHeaderViewModel
                             OverlayShadeHeader(
                                 viewModel = headerViewModel,
                                 notificationsHighlight = headerViewModel.inactiveChipHighlight,
-                                quickSettingsHighlight = ChipHighlightModel.Strong,
+                                quickSettingsHighlight =
+                                    if (modularPanel?.isFullScreen == true) {
+                                        ChipHighlightModel.Weak
+                                    } else {
+                                        ChipHighlightModel.Strong
+                                    },
                                 showClock = true,
                                 modifier = Modifier.element(QuickSettingsShade.Elements.StatusBar),
                             )
@@ -511,6 +519,18 @@ private fun ContentScope.QuickSettingsContainer(
             ) {
                 if (it == EnterExitState.Visible) 1f else 0f
             }
+        // Without the header above them, the other contents begin below the status bar themselves.
+        val hasOwnHeader = modularPanel?.hasOwnHeader() == true
+        val statusBarSpace =
+            if (hasOwnHeader) {
+                with(LocalDensity.current) {
+                    Modifier.padding(
+                        top = containerViewModel.shadeHeaderViewModel.statusBarHeightPx.toDp()
+                    )
+                }
+            } else {
+                Modifier
+            }
         GlassFade({ fade }) {
             when (state) {
                 ShadeBodyState.Editing -> {
@@ -524,10 +544,15 @@ private fun ContentScope.QuickSettingsContainer(
                             panel = modularPanel,
                             containerViewModel = containerViewModel,
                             modifier =
-                                (if (areHalves) Modifier.withoutOverdrag() else Modifier)
-                                    .padding(
-                                        vertical = QuickSettingsShade.Dimensions.VerticalPadding
-                                    ),
+                                if (hasOwnHeader) {
+                                    statusBarSpace
+                                } else {
+                                    (if (areHalves) Modifier.withoutOverdrag() else Modifier)
+                                        .padding(
+                                            vertical =
+                                                QuickSettingsShade.Dimensions.VerticalPadding
+                                        )
+                                },
                         )
                     } else {
                         val showScrollbar =
@@ -552,14 +577,36 @@ private fun ContentScope.QuickSettingsContainer(
 
                 ShadeBodyState.TileDetails -> {
                     TileDetails(
-                        modifier = Modifier.portraitWidth(),
+                        modifier = statusBarSpace.then(Modifier.portraitWidth()),
                         containerViewModel.detailsViewModel,
                         initialHeight = { currentHeight },
                     )
                 }
 
                 ShadeBodyState.Default -> {
-                    if (modularPanel != null) {
+                    if (modularPanel != null && hasOwnHeader) {
+                        val headerViewModel = containerViewModel.shadeHeaderViewModel
+                        Column(
+                            Modifier.verticalScroll(rememberScrollState())
+                                .navigationBarsPadding()
+                                .padding(bottom = QuickSettingsShade.Dimensions.VerticalPadding)
+                                .sysuiResTag("quick_settings_panel")
+                        ) {
+                            HyperOsShadeHeader(
+                                viewModel = headerViewModel,
+                                statusIconBlocklistInteractor =
+                                    headerViewModel.emptySystemStatusIconBlocklistInteractor,
+                                // As the chips of the other styles.
+                                onDateClick = headerViewModel::onNotificationsChipClicked,
+                                onStatusClick = headerViewModel::onQuickSettingsChipClicked,
+                                modifier = Modifier.element(QuickSettingsShade.Elements.StatusBar),
+                            )
+                            ModularQsGrid(
+                                panel = modularPanel,
+                                containerViewModel = containerViewModel,
+                            )
+                        }
+                    } else if (modularPanel != null) {
                         ModularQsGrid(
                             panel = modularPanel,
                             containerViewModel = containerViewModel,
