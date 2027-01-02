@@ -1542,6 +1542,9 @@ class ClockStyle @JvmOverloads constructor(
             ClockDef(103, R.layout.keyguard_clock_oneui_stretch, fixedSize = true),
             ClockDef(104, R.layout.keyguard_clock_oneui_typo, fixedSize = true),
             ClockDef(105, R.layout.keyguard_clock_oneui_small, fixedSize = true),
+            ClockDef(106, R.layout.keyguard_clock_hyperos_classic, fixedSize = true),
+            ClockDef(107, R.layout.keyguard_clock_coloros_tall, fixedSize = true),
+            ClockDef(108, R.layout.keyguard_clock_oneui_start, fixedSize = true),
         ).associateBy { it.id }
 
         @JvmField val CLOCK_STYLE_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_STYLE

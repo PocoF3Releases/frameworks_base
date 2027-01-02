@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- The sizes are 1/0.9 of what is to be seen, as the lock screen draws its clocks at 0.9 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="0dp"
+        android:orientation="horizontal">
+
+        <TextClock
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:firstBaselineToTopHeight="25.5dp"
+            android:fontFamily="google-sans-flex"
+            android:format12Hour="d MMM  EEE"
+            android:format24Hour="d MMM  EEE"
+            android:includeFontPadding="false"
+            android:singleLine="true"
+            android:tag="font=opposans;axes='wght' 500, 'wdth' 108;aod='wght' 400, 'wdth' 108"
+            android:textColor="@android:color/white"
+            android:textSize="21dp" />
+
+        <com.android.systemui.weather.WeatherImageView
+            android:id="@+id/weather_image"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="10dp"
+            android:layout_marginTop="5.94dp"
+            android:visibility="gone" />
+
+        <com.android.systemui.weather.WeatherTextView
+            android:id="@+id/weather_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:firstBaselineToTopHeight="25.5dp"
+            android:fontFamily="google-sans-flex"
+            android:includeFontPadding="false"
+            android:layout_marginStart="3dp"
+            android:singleLine="true"
+            android:tag="font=opposans;axes='wght' 500, 'wdth' 108;aod='wght' 400, 'wdth' 108"
+            android:textColor="@android:color/white"
+            android:textSize="21dp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <com.android.systemui.clocks.TallTextClock
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:format12Hour="h:mm"
+        android:format24Hour="HH:mm"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="48dp"
+        android:singleLine="true"
+        android:tag="show=large;aod=outline"
+        android:textColor="@android:color/white"
+        android:textSize="20dp"
+        app:tallDigitGap="14.5dp"
+        app:tallDigitHeight="322dp"
+        app:tallDigitLine="21dp"
+        app:tallDigitWidth="66.5dp" />
+
+    <TextClock
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:firstBaselineToTopHeight="134dp"
+        android:fontFamily="google-sans-flex"
+        android:format12Hour="h:mm"
+        android:format24Hour="HH:mm"
+        android:includeFontPadding="false"
+        android:layout_gravity="center_horizontal"
+        android:singleLine="true"
+        android:tag="font=opposans;axes='wght' 400, 'wdth' 108;aod='wght' 250, 'wdth' 108;show=small"
+        android:textColor="@android:color/white"
+        android:textSize="125dp" />
+
+</FrameLayout>

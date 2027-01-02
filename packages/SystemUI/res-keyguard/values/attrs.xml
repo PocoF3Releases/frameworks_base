@@ -41,4 +41,13 @@
     <attr name="passwordStyle" format="reference" />
 
     <attr name="numPadKeyStyle" format="reference" />
+
+    <!-- A clock that draws its digits itself, see TallTextClock -->
+    <declare-styleable name="TallTextClock">
+        <attr name="tallDigitWidth" format="dimension" />
+        <attr name="tallDigitHeight" format="dimension" />
+        <attr name="tallDigitLine" format="dimension" />
+        <attr name="tallDigitGap" format="dimension" />
+        <attr name="tallDigitRound" format="boolean" />
+    </declare-styleable>
 </resources>
