@@ -26,6 +26,7 @@ import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements
 import com.android.systemui.qs.ui.composable.QuickSettingsScene
 import com.android.systemui.shade.ui.composable.Shade
+import com.android.systemui.shade.ui.composable.ShadeFrameElements
 import com.android.systemui.shade.ui.composable.ShadeHeader
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -51,7 +52,7 @@ fun TransitionBuilder.toQuickSettingsSceneTransition(durationScale: Double = 1.0
 
     fade(Notifications.Elements.HeadsUpPlaceholder)
     fade(Shade.Elements.BackgroundScrim)
-    fade(Shade.Elements.HyperOsBackdrop)
+    fade(ShadeFrameElements.Backdrop)
     fractionRange(end = .5f) { fade(QsHeaderImageElement) }
 
     // Ideally, we would want to have the BrightnessSlider start right off-screen and translate

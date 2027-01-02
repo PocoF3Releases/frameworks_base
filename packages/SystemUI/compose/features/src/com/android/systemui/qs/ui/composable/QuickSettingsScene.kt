@@ -109,12 +109,15 @@ import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.shade.ui.composable.CollapsedShadeHeader
 import com.android.systemui.shade.ui.composable.ExpandedShadeHeader
-import com.android.systemui.shade.ui.composable.HyperOsBackdrop
 import com.android.systemui.shade.ui.composable.HyperOsShadeHeader
+import com.android.systemui.shade.ui.composable.ShadeFrameBackdrop
+import com.android.systemui.shade.ui.composable.ShadeFrameStatusBar
+import com.android.systemui.shade.ui.composable.ShadeFrameStatusRow
 import com.android.systemui.shade.ui.composable.ShadePanelScrim
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
+import com.android.systemui.style.ShadeFrame
 import com.android.systemui.style.rememberShadeFrame
 import dagger.Lazy
 import javax.inject.Inject
@@ -181,7 +184,7 @@ constructor(
             viewModel.isTransparencyEnabled,
             alpha = { contentAlpha },
             // With a frame it is one shade with the notifications, on the same backdrop.
-            isDark = modularPanel?.isFullScreen == true || shadeFrame != null,
+            isDark = modularPanel?.frame != null || shadeFrame != null,
         ) {
             RemixQsTheme(modularQsPanelFactory.remixQsInteractor) {
                 QuickSettingsScene(
@@ -261,8 +264,15 @@ private fun ContentScope.QuickSettingsScene(
             Box(modifier.fillMaxSize().blur("QS-scene") { animatedBlurRadiusPx }) {
                 // This is the background for the whole scene, as the elements don't necessarily provide
                 // a background that extends to the edges.
-                if (modularPanel?.isFullScreen == true) {
-                    HyperOsBackdrop(viewModel.isTransparencyEnabled, withScrim = true)
+                val panelFrame = modularPanel?.frame
+                val shadeFrame = rememberShadeFrame()
+                if (panelFrame != null && panelFrame != shadeFrame) {
+                    // It fades in over that of the notifications.
+                    ShadeFrameBackdrop(
+                        panelFrame,
+                        viewModel.isTransparencyEnabled,
+                        withScrim = true,
+                    )
                 } else {
                     ShadePanelScrim(viewModel.isTransparencyEnabled)
                 }
@@ -542,6 +552,7 @@ private fun ContentScope.QuickSettingsContent(
                     // The modular panel under the header can have the time itself.
                     val panelHasClock = modularPanel?.hasClock() == true
                     val hasOwnHeader = modularPanel?.hasOwnHeader() == true
+                    val hasStatusBelowButtons = modularPanel?.hasStatusBelowButtons() == true
                     with(LocalWindowSizeClass.current) {
                         when {
                             hasOwnHeader ->
@@ -552,6 +563,12 @@ private fun ContentScope.QuickSettingsContent(
                                             .expandedShadeHeaderStatusIconBlocklistInteractor,
                                     onDateClick = headerViewModel::onDateClicked,
                                     onBatteryClick = headerViewModel::onBatteryClicked,
+                                )
+                            hasStatusBelowButtons ->
+                                ShadeFrameStatusBar(
+                                    frame = ShadeFrame.COLOR_OS,
+                                    viewModel = headerViewModel,
+                                    isFullWidth = true,
                                 )
                             // Its second row is for the time, which the panel then has itself.
                             panelHasClock ||
@@ -570,12 +587,22 @@ private fun ContentScope.QuickSettingsContent(
                                 )
                         }
                     }
-                    if (!hasOwnHeader) Spacer(modifier = Modifier.height(16.dp))
+                    if (!hasOwnHeader) {
+                        // The buttons of ColorOS begin right below the status bar.
+                        Spacer(Modifier.height(if (hasStatusBelowButtons) 4.dp else 16.dp))
+                    }
                     if (modularPanel != null) {
                         ModularQsGrid(
                             panel = modularPanel,
                             containerViewModel = viewModel.qsContainerViewModel,
                             showClock = true,
+                            statusRow = {
+                                ShadeFrameStatusRow(
+                                    frame = ShadeFrame.COLOR_OS,
+                                    viewModel = headerViewModel,
+                                    isDualShade = false,
+                                )
+                            },
                         )
                     } else {
                         QuickSettingsContent(

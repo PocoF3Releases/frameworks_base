@@ -785,7 +785,9 @@ private fun ExpandedMediaContent(
 
             Spacer(Modifier.height(if (isLow) gap else 8.dp))
 
-            Column(modifier = Modifier.fillMaxWidth()) {
+            // The card with an output button has nothing to seek in while nothing plays.
+            val showProgress = session != null || !hasOutputButton
+            if (showProgress) Column(modifier = Modifier.fillMaxWidth()) {
                 MediaSeekBar(
                     session = session,
                     viewModel = viewModel,
@@ -816,7 +818,7 @@ private fun ExpandedMediaContent(
 
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 // Beside the buttons.
-                if (isLow) {
+                if (isLow && showProgress) {
                     MediaTimestamps(session = session, viewModel = viewModel, colors = colors)
                 }
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

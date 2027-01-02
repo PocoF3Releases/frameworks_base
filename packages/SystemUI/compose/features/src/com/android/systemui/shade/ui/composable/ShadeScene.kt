@@ -188,8 +188,6 @@ object Shade {
         val ShadeHeader = ElementKey("ShadeHeader")
         val BackgroundScrim =
             ElementKey("ShadeBackgroundScrim", contentPicker = LowestZIndexContentPicker)
-        /** The dark backdrop of Quick Settings in the style of HyperOS. */
-        val HyperOsBackdrop = ElementKey("HyperOsBackdrop")
     }
 }
 

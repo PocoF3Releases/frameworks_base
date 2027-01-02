@@ -75,7 +75,8 @@ private val EditButtonWidth = 62.dp
 private val EditButtonHeight = 34.dp
 private val ActionButtonSize = 48.dp
 internal val ModularQsSideToolbarWidth = ActionButtonSize
-private val RoundButtonSize = 40.dp
+// 34 on the 360 dp wide panel of ColorOS
+private val RoundButtonSize = 37.dp
 private val ActionIconSize = 24.dp
 private val HeaderButtonWidth = 44.dp
 private val CompactHeaderButtonWidth = 36.dp
@@ -90,6 +91,8 @@ private val HeaderElement = ElementKey("ModularQs-header")
  * @param clock the time and date of the look that shows them, null where the panel has none
  * @param others how much of the buttons beside the settings one shows, as only the open panel has
  *   them
+ * @param hasPowerTile whether the power menu is a tile of the panel, which the round buttons leave
+ *   it to
  */
 @Composable
 internal fun ContentScope.ModularQsHeader(
@@ -97,8 +100,9 @@ internal fun ContentScope.ModularQsHeader(
     clock: (@Composable (Modifier) -> Unit)?,
     modifier: Modifier = Modifier,
     others: () -> Float = { 1f },
+    hasPowerTile: Boolean = false,
 ) {
-    Element(HeaderElement, modifier) { ModularQsToolbar(viewModel, clock, others) }
+    Element(HeaderElement, modifier) { ModularQsToolbar(viewModel, clock, others, hasPowerTile) }
 }
 
 /** The row with the editor, the settings and the power menu. */
@@ -107,6 +111,7 @@ private fun ModularQsToolbar(
     viewModel: ToolbarViewModel,
     clock: (@Composable (Modifier) -> Unit)?,
     others: () -> Float,
+    hasPowerTile: Boolean,
 ) {
     val look = LocalModularQsLook.current.toolbar
     val editViewModel =
@@ -243,8 +248,13 @@ private fun ModularQsToolbar(
                         )
                     }
             } else {
+                if (isRound) {
+                    viewModel.userSwitcherViewModel?.let {
+                        ToolbarAction(it, isRound, "multi_user_switch")
+                    }
+                }
                 settings()
-                power()
+                if (!isRound || !hasPowerTile) power()
             }
         }
     }

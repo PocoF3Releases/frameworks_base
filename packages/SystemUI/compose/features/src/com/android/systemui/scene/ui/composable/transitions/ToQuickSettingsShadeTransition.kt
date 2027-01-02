@@ -23,7 +23,7 @@ import com.android.compose.animation.scene.reveal.verticalContainerReveal
 import com.android.mechanics.behavior.VerticalExpandContainerSpec
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.shade.ui.composable.OverlayScrim
-import com.android.systemui.shade.ui.composable.Shade
+import com.android.systemui.shade.ui.composable.ShadeFrameElements
 import kotlin.time.Duration.Companion.milliseconds
 
 fun TransitionBuilder.toQuickSettingsShadeTransition(
@@ -42,7 +42,7 @@ fun TransitionBuilder.toQuickSettingsShadeTransition(
 
     fractionRange(end = .5f) {
         fade(OverlayScrim.Elements.Scrim)
-        fade(Shade.Elements.HyperOsBackdrop)
+        fade(ShadeFrameElements.Backdrop)
     }
     fractionRange(start = .1f, end = 0.2f) { fade(QuickSettingsShade.Elements.StatusBar) }
     fractionRange(start = .15f, end = 0.25f) { fade(QuickSettingsShade.Elements.Header) }
@@ -54,7 +54,7 @@ private val DefaultDuration = 300.milliseconds
 fun TransitionBuilder.toQuickSettingsShadeTransition(durationScale: Double = 1.0) {
     spec = tween(durationMillis = (DefaultFadeDuration * durationScale).inWholeMilliseconds.toInt())
     fade(QuickSettingsShade.Elements.Panel)
-    fade(Shade.Elements.HyperOsBackdrop)
+    fade(ShadeFrameElements.Backdrop)
     fade(QuickSettingsShade.Elements.StatusBar)
     fade(QuickSettingsShade.Elements.Header)
     fade(QuickSettingsShade.Elements.Toolbar)

@@ -7,6 +7,7 @@ package com.android.systemui.shade.ui.composable
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,8 +50,10 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.android.compose.animation.scene.ContentScope
+import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags.groupedPrivacyChip
 import com.android.systemui.res.R
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.style.ShadeFrame
 import com.android.systemui.style.rememberLightFont
@@ -68,6 +71,9 @@ private const val MAX_FONT_SCALE = 1.3f
  * [ShadeFrameHeader]. The privacy chip is always here. A tap on the icons opens Quick Settings.
  *
  * It has to be as wide as the screen.
+ *
+ * @param showTime whether the time and the date are in the place of the carrier, for a panel that
+ *   does not have them. A tap on them opens the notifications.
  */
 @Composable
 fun ContentScope.ShadeFrameStatusBar(
@@ -75,6 +81,7 @@ fun ContentScope.ShadeFrameStatusBar(
     viewModel: ShadeHeaderViewModel,
     isFullWidth: Boolean,
     modifier: Modifier = Modifier,
+    showTime: Boolean = false,
 ) {
     val hasStatus =
         when (frame) {
@@ -92,7 +99,10 @@ fun ContentScope.ShadeFrameStatusBar(
                 modifier =
                     Modifier.padding(start = margin).layoutId(ShadeHeader.LayoutId.StartContent),
             ) {
-                if (hasStatus) CarrierName(frame, viewModel)
+                when {
+                    showTime -> StatusBarTime(frame, viewModel)
+                    hasStatus -> CarrierName(frame, viewModel)
+                }
             }
         },
         endContent = {
@@ -145,6 +155,59 @@ fun ContentScope.ShadeFrameHeader(
     }
 }
 
+/**
+ * The carrier and the status icons in a row of their own, as ColorOS has them below its time or its
+ * buttons.
+ *
+ * @param isDualShade whether a tap on the icons opens or closes Quick Settings. In the single shade
+ *   only the battery does something.
+ */
+@Composable
+fun ContentScope.ShadeFrameStatusRow(
+    frame: ShadeFrame,
+    viewModel: ShadeHeaderViewModel,
+    modifier: Modifier = Modifier,
+    isDualShade: Boolean = true,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        // The icons stay at the end without a carrier too.
+        Box(Modifier.weight(1f)) { CarrierName(frame, viewModel, weight = 600) }
+        PlainStatusIcons(viewModel, Modifier.padding(start = 16.dp), isDualShade)
+    }
+}
+
+/** The time and the date in a status bar. */
+@Composable
+private fun StatusBarTime(frame: ShadeFrame, viewModel: ShadeHeaderViewModel) {
+    Row(
+        Modifier.clickable(
+            interactionSource = null,
+            indication = null,
+            role = Role.Button,
+            onClick = viewModel::onNotificationsChipClicked,
+        )
+    ) {
+        Text(
+            text = viewModel.clockViewModel.clockTexts.clockText,
+            style = headerStyle(frame, 14.dp, weight = 600),
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.alignByBaseline(),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = viewModel.clockViewModel.dateTexts.longerDateText,
+            style = headerStyle(frame, 14.dp, weight = 400),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.alignByBaseline(),
+        )
+    }
+}
+
 /** The date over the time, the buttons beside them, and the status icons below. */
 @Composable
 private fun ContentScope.ColorOsHeader(
@@ -164,16 +227,7 @@ private fun ContentScope.ColorOsHeader(
             // The circles line up with the date and the cards, and not what reacts around them.
             Row(Modifier.offset(x = 7.dp, y = (-7).dp)) { buttons() }
         }
-        if (isFullWidth) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth().height(40.dp),
-            ) {
-                CarrierName(frame, viewModel, Modifier.weight(1f, fill = false))
-                PlainStatusIcons(viewModel, Modifier.fillMaxHeight().padding(start = 16.dp))
-            }
-        }
+        if (isFullWidth) ShadeFrameStatusRow(frame, viewModel, Modifier.height(40.dp))
     }
 }
 
@@ -304,12 +358,13 @@ private fun CarrierName(
     frame: ShadeFrame,
     viewModel: ShadeHeaderViewModel,
     modifier: Modifier = Modifier,
+    weight: Int = 500,
 ) {
     val carrier = viewModel.carrierText
     if (carrier.isNullOrBlank()) return
     Text(
         text = carrier.toString(),
-        style = headerStyle(frame, 12.dp, weight = 500),
+        style = headerStyle(frame, 12.dp, weight),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
@@ -321,16 +376,33 @@ private fun CarrierName(
 private fun ContentScope.PlainStatusIcons(
     viewModel: ShadeHeaderViewModel,
     modifier: Modifier = Modifier,
+    isDualShade: Boolean = true,
 ) {
+    // There is no chip to get back to the notifications with.
+    val isOnQuickSettings = contentKey == Overlays.QuickSettingsShade
+    val notifications = stringResource(R.string.accessibility_desc_notification_shade)
     Box(modifier, contentAlignment = Alignment.CenterEnd) {
         ShadeHighlightChip(
+            isClickable = isDualShade,
             onClick = viewModel::onQuickSettingsChipClicked,
-            clickTargetModifier = Modifier.fillMaxHeight(),
+            clickTargetModifier =
+                Modifier.fillMaxHeight().thenIf(isOnQuickSettings) {
+                    Modifier.semantics {
+                        customActions =
+                            listOf(
+                                CustomAccessibilityAction(notifications) {
+                                    viewModel.onNotificationsChipClicked()
+                                    true
+                                }
+                            )
+                    }
+                },
         ) {
             StatusIcons(
                 viewModel = viewModel,
                 systemStatusIconBlocklistInteractor =
-                    viewModel.emptySystemStatusIconBlocklistInteractor,
+                    if (isDualShade) viewModel.emptySystemStatusIconBlocklistInteractor
+                    else viewModel.expandedShadeHeaderStatusIconBlocklistInteractor,
                 useExpandedFormat = false,
                 foregroundColor = Color.White.toArgb(),
                 backgroundColor = Color.Black.toArgb(),
@@ -341,6 +413,7 @@ private fun ContentScope.PlainStatusIcons(
                 showIcon = true,
                 useExpandedFormat = false,
                 textColor = Color.White,
+                onClick = viewModel::onBatteryClicked.takeUnless { isDualShade },
             )
         }
     }

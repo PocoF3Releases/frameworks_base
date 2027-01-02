@@ -24,6 +24,7 @@ import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.ui.composable.QuickSettingsScene
 import com.android.systemui.shade.ui.composable.Shade
+import com.android.systemui.shade.ui.composable.ShadeFrameElements
 import com.android.systemui.shade.ui.composable.ShadeHeader
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -48,7 +49,7 @@ fun TransitionBuilder.quickSettingsToAlwaysOnDisplayTransition() {
         fade(QuickSettings.Elements.FooterActions)
         fade(Notifications.Elements.HeadsUpPlaceholder)
         fade(Shade.Elements.BackgroundScrim)
-        fade(Shade.Elements.HyperOsBackdrop)
+        fade(ShadeFrameElements.Backdrop)
         fade(QsHeaderImageElement)
     }
 

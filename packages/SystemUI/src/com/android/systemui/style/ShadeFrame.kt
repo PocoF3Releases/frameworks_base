@@ -9,6 +9,9 @@ import android.content.res.Resources
 import androidx.annotation.ColorInt
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import com.android.systemui.qs.panels.shared.model.ModularQsStyle
+import com.android.systemui.shade.ui.ShadeColors
 import kotlin.math.roundToInt
 
 /**
@@ -16,7 +19,8 @@ import kotlin.math.roundToInt
  * place of a panel, the sizes of the header, and a footer that stays at the bottom. All sizes are
  * in dp. The stock shade has no frame, which is null everywhere.
  *
- * The content on it is light in both themes, as the backdrop is dark in both.
+ * What lies right on it is white in both themes, as the backdrop is dark in both. Quick Settings
+ * have a frame too, which comes with the style of their panel.
  */
 enum class ShadeFrame(
     val style: SystemStyle,
@@ -28,6 +32,11 @@ enum class ShadeFrame(
     val cardsTop: Int,
     /** The space between the footer and the lower edge of the screen. */
     val footerBottom: Int,
+    /**
+     * Whether the cards are dark in the light theme too, as the material of ColorOS is. One UI and
+     * HyperOS have light cards then, in the shade, on the lock screen and over an app.
+     */
+    val hasDarkCards: Boolean,
     /** The name of a group of notifications, such as the silent ones. */
     val section: ShadeLabel,
     /** The line that is there without notifications. */
@@ -44,6 +53,7 @@ enum class ShadeFrame(
         headerMargin = 24,
         cardsTop = 9,
         footerBottom = 32,
+        hasDarkCards = true,
         section = ShadeLabel(size = 24f, weight = 600, start = 4),
         empty = ShadeLabel(size = 16f, weight = 500, alpha = .3f),
         lightBackdrop = 0x00000000,
@@ -59,6 +69,7 @@ enum class ShadeFrame(
         // The header has the rest, as its button is larger than it looks.
         cardsTop = 1,
         footerBottom = 6,
+        hasDarkCards = false,
         section = ShadeLabel(size = 13f, weight = 600, height = 40, start = 14),
         empty = ShadeLabel(size = 17f, weight = 400, alpha = .7f),
         lightBackdrop = 0x3CAAAAAA,
@@ -71,6 +82,7 @@ enum class ShadeFrame(
         headerMargin = 28,
         cardsTop = 16,
         footerBottom = 40,
+        hasDarkCards = false,
         section = ShadeLabel(size = 18f, weight = 400, start = 12),
         empty = ShadeLabel(size = 15f, weight = 400, alpha = .4f),
         lightBackdrop = 0xAD262626,
@@ -104,6 +116,10 @@ enum class ShadeFrame(
         /** The frame of [style], null for the stock shade. */
         @JvmStatic
         fun of(style: SystemStyle): ShadeFrame? = entries.firstOrNull { it.style == style }
+
+        /** The frame of a Quick Settings panel, null for one on the panel of the system. */
+        fun of(style: ModularQsStyle?): ShadeFrame? =
+            entries.firstOrNull { it.style.value == style?.settingValue }
     }
 }
 
@@ -121,3 +137,8 @@ class ShadeLabel(
 
 /** The frame that the shade has now, null for the stock one. */
 @Composable fun rememberShadeFrame(): ShadeFrame? = ShadeFrame.of(rememberShadeStyle())
+
+/** The frame that Quick Settings have now, null for a panel of the system. */
+@Composable
+fun rememberQsPanelFrame(): ShadeFrame? =
+    ShadeFrame.of(ShadeColors.qsPanelStyle(LocalContext.current))

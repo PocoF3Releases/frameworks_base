@@ -54,6 +54,7 @@ import com.android.systemui.qs.shared.style.glassBlurRegion
 import com.android.systemui.qs.shared.style.glassRim
 import com.android.systemui.qs.shared.style.isLightGlass
 import com.android.systemui.qs.shared.style.liquidGlassCosStyle
+import com.android.systemui.qs.shared.style.rememberSystemDarkTheme
 import com.android.systemui.qs.shared.style.shadeGlassControl
 import com.android.systemui.qs.shared.style.shadeGlassOn
 import com.android.systemui.qs.shared.style.shadeGlassSurface
@@ -701,11 +702,13 @@ private fun colorOsPalette(colorfulTiles: Boolean): ModularQsPalette {
  */
 @Composable
 private fun oneUiPalette(): ModularQsPalette {
-    val surface = LocalAndroidColorScheme.current.surfaceEffect1
     val dark = isDarkPanel()
-    val content = MaterialTheme.colorScheme.onSurface
-    val chip = (if (dark) Color.White else Color.Black).copy(alpha = .25f)
-    val active = if (dark) OneUiActiveDark else OneUiActive
+    // The cards are the same in both themes, as they lie on a dark backdrop, but not the circles.
+    val isNight = rememberSystemDarkTheme() && dark
+    val surface = if (dark) OneUiCard else LocalAndroidColorScheme.current.surfaceEffect1
+    val content = if (dark) Color.White else MaterialTheme.colorScheme.onSurface
+    val chip = (if (isNight) Color.White else Color.Black).copy(alpha = .25f)
+    val active = if (isNight) OneUiActiveDark else OneUiActive
     return ModularQsPalette(
         surface = surface,
         unavailableSurface = surface.copy(alpha = surface.alpha * .6f),
@@ -815,6 +818,7 @@ private fun harmonyPalette(): ModularQsPalette {
     )
 }
 
+private val OneUiCard = Color(0x3D000000)
 private val OneUiActive = Color(0xFFFCFCFF)
 private val OneUiActiveDark = Color(0xFFD5D5D5)
 private val OneUiInk = Color(0xD9252528)

@@ -138,9 +138,11 @@ constructor(
         val taken =
             if (AxQsControl.CONNECTIVITY.id in controls) controls + CONNECTIVITY_TILE_SPECS
             else controls
-        return (defaultIds + defaultTileIds + style.tileControls).distinct().filter {
-            it in available && it !in taken
-        }
+        return style.inDefaultOrder(
+            (defaultIds + defaultTileIds + style.tileControls).distinct().filter {
+                it in available && it !in taken
+            }
+        )
     }
 
     private fun List<String>.withoutStandIns(ids: Set<String>): List<String> = filterNot {

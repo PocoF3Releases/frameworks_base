@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.graphics.ColorUtils
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.qs.panels.shared.model.ModularQsStyle
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +24,15 @@ class ShadeFrameTest : SysuiTestCase() {
         for (style in SystemStyle.entries - SystemStyle.STOCK) {
             assertThat(ShadeFrame.of(style)?.style).isEqualTo(style)
         }
+    }
+
+    @Test
+    fun of_panelOfQuickSettings_hasTheFrameOfItsSystem() {
+        assertThat(ShadeFrame.of(ModularQsStyle.COLOR_OS)).isEqualTo(ShadeFrame.COLOR_OS)
+        assertThat(ShadeFrame.of(ModularQsStyle.ONE_UI)).isEqualTo(ShadeFrame.ONE_UI)
+        assertThat(ShadeFrame.of(ModularQsStyle.HYPER_OS)).isEqualTo(ShadeFrame.HYPER_OS)
+        assertThat(ShadeFrame.of(ModularQsStyle.NOTHING_OS)).isNull()
+        assertThat(ShadeFrame.of(ModularQsStyle.fromSetting(0))).isNull()
     }
 
     @Test

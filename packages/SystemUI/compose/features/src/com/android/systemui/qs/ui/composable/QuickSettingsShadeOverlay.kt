@@ -151,6 +151,7 @@ import com.android.systemui.qs.panels.ui.compose.remixSliderPlace
 import com.android.systemui.qs.panels.ui.compose.toolbar.SideToolbar
 import com.android.systemui.qs.panels.ui.compose.toolbar.Toolbar
 import com.android.systemui.qs.panels.ui.compose.toolbar.ToolbarTextFeedback
+import com.android.systemui.qs.panels.ui.compose.isPhoneInPortrait
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
 import com.android.systemui.qs.shared.style.GlassFade
@@ -174,6 +175,8 @@ import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.HyperOsShadeHeader
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
+import com.android.systemui.shade.ui.composable.ShadeFrameStatusBar
+import com.android.systemui.shade.ui.composable.ShadeFrameStatusRow
 import com.android.systemui.shade.ui.composable.QuickSettingsOverlayHeader
 import com.android.systemui.shade.ui.composable.QuickSettingsOverlayPrivacyChip
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds
@@ -320,7 +323,7 @@ constructor(
                     onScrimClicked = contentViewModel::onScrimClicked,
                     glassAlpha = { contentAlphaFromBrightnessMirror },
                     fillHeight = modularPanel != null,
-                    frame = ShadeFrame.HYPER_OS.takeIf { modularPanel?.isFullScreen == true },
+                    frame = modularPanel?.frame,
                     backdrop = {
                         QsHeaderImagePanelLayer(
                             quickSettingsContainerViewModel.shadeHeaderViewModel.qsHeaderImageInteractor
@@ -340,18 +343,33 @@ constructor(
                         // The header of the panel is a part of its content.
                         if (contentViewModel.showHeader && modularPanel?.hasOwnHeader() != true) {
                             val headerViewModel = quickSettingsContainerViewModel.shadeHeaderViewModel
-                            OverlayShadeHeader(
-                                viewModel = headerViewModel,
-                                notificationsHighlight = headerViewModel.inactiveChipHighlight,
-                                quickSettingsHighlight =
-                                    if (modularPanel?.isFullScreen == true) {
-                                        ChipHighlightModel.Weak
-                                    } else {
-                                        ChipHighlightModel.Strong
-                                    },
-                                showClock = true,
-                                modifier = Modifier.element(QuickSettingsShade.Elements.StatusBar),
-                            )
+                            val frame = modularPanel?.frame
+                            if (frame == ShadeFrame.COLOR_OS || frame == ShadeFrame.ONE_UI) {
+                                val isPortrait = isPhoneInPortrait()
+                                ShadeFrameStatusBar(
+                                    frame = frame,
+                                    viewModel = headerViewModel,
+                                    isFullWidth = isPortrait,
+                                    // The panel has the time itself, or ColorOS has none.
+                                    showTime = !isPortrait,
+                                    modifier =
+                                        Modifier.element(QuickSettingsShade.Elements.StatusBar),
+                                )
+                            } else {
+                                OverlayShadeHeader(
+                                    viewModel = headerViewModel,
+                                    notificationsHighlight = headerViewModel.inactiveChipHighlight,
+                                    quickSettingsHighlight =
+                                        if (frame != null) {
+                                            ChipHighlightModel.Weak
+                                        } else {
+                                            ChipHighlightModel.Strong
+                                        },
+                                    showClock = true,
+                                    modifier =
+                                        Modifier.element(QuickSettingsShade.Elements.StatusBar),
+                                )
+                            }
                         }
                     },
                 ) {
@@ -611,6 +629,13 @@ private fun ContentScope.QuickSettingsContainer(
                         ModularQsGrid(
                             panel = modularPanel,
                             containerViewModel = containerViewModel,
+                            showClock = modularPanel.frame == ShadeFrame.ONE_UI,
+                            statusRow = {
+                                ShadeFrameStatusRow(
+                                    frame = ShadeFrame.COLOR_OS,
+                                    viewModel = containerViewModel.shadeHeaderViewModel,
+                                )
+                            },
                             modifier =
                                 Modifier.inItsHalf()
                                     .qsViewport(

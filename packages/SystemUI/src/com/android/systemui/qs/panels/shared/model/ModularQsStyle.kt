@@ -21,6 +21,8 @@ package com.android.systemui.qs.panels.shared.model
  * @property tileControls the controls after the tiles by default, as small as those
  * @property standIns the tiles that are a default control only on a device without another one,
  *   with the tile that they stand in for
+ * @property tileOrder the first tiles by default, of those that are there
+ * @property mediaStays whether a media card as wide as the panel keeps its rows while nothing plays
  * @property editedTileLabels whether a layout that was changed has names under its tiles where it
  *   does not say so, as layouts did not before the default of the style changed
  */
@@ -37,6 +39,8 @@ enum class ModularQsStyle(
     val tileControls: List<String> = emptyList(),
     val standIns: Map<String, String> = emptyMap(),
     val editedTileLabels: Boolean = showTileLabels,
+    val tileOrder: List<String> = emptyList(),
+    val mediaStays: Boolean = false,
 ) {
     NOTHING_OS(
         settingValue = 3,
@@ -99,6 +103,24 @@ enum class ModularQsStyle(
         sliderStyle = AxQsVerticalSliderStyle.FLAT,
         showTileLabels = true,
         tileRows = 3,
+        // The buttons above the panel are only those for the editor, the users and the settings.
+        tileControls = listOf(AxQsControl.POWER.id),
+        tileOrder =
+            listOf(
+                "cell",
+                "flashlight",
+                "location",
+                "airplane",
+                "rotation",
+                "dnd",
+                QUICK_SHARE_TILE_SPEC,
+                "battery",
+                "dark",
+                "screenshot",
+                "screenrecord",
+                "hotspot",
+                "nfc",
+            ),
     ),
     MY_UI(
         settingValue = 5,
@@ -162,6 +184,11 @@ enum class ModularQsStyle(
                 AxQsControl.VOLUME_HORIZONTAL.id,
                 AxQsControl.SOUND_MODE.id,
                 AxQsControl.MEDIA.id,
+                "cast",
+                "dnd",
+                QUICK_SHARE_TILE_SPEC,
+                AxQsControl.DEVICES.id,
+                "controls",
             ),
         compactControls =
             listOf("wifi", "internet", "bt", "flashlight", "rotation", "dnd", "airplane"),
@@ -173,10 +200,19 @@ enum class ModularQsStyle(
                 AxQsControl.BRIGHTNESS_HORIZONTAL.id to AxQsSpan(3, 1),
                 AxQsControl.VOLUME_HORIZONTAL.id to AxQsSpan(3, 1),
                 AxQsControl.MEDIA.id to AxQsSpan(4, 2),
+                "cast" to AxQsSpan(2, 1),
+                "dnd" to AxQsSpan(2, 1),
+                QUICK_SHARE_TILE_SPEC to AxQsSpan(2, 1),
+                AxQsControl.DEVICES.id to AxQsSpan(2, 1),
+                "controls" to AxQsSpan(2, 1),
             ),
         sliderStyle = AxQsVerticalSliderStyle.FLAT,
         showTileLabels = false,
         collapsedPanel = true,
+        tileOrder =
+            listOf("rotation", "airplane", "flashlight", "nfc", "cell", "hotspot", "battery"),
+        mediaStays = true,
+        standIns = mapOf(AxQsControl.DEVICES.id to QUICK_SHARE_TILE_SPEC),
     ),
     HYPER_OS(
         settingValue = 8,
@@ -209,6 +245,12 @@ enum class ModularQsStyle(
         standIns = mapOf("bt" to "cell"),
         editedTileLabels = true,
     );
+
+    /** [tiles] with those of [tileOrder] first. The others stay behind them as they are. */
+    fun inDefaultOrder(tiles: List<String>): List<String> =
+        tiles.sortedBy { tile ->
+            tileOrder.indexOf(tile).let { if (it < 0) Int.MAX_VALUE else it }
+        }
 
     companion object {
         fun fromSetting(value: Int): ModularQsStyle? =
@@ -266,6 +308,9 @@ data class ModularQsConfig(
     val tileColumns: Int? = null,
     val showTileLabels: Boolean? = null,
 )
+
+internal const val QUICK_SHARE_TILE_SPEC =
+    "custom(com.google.android.gms/.nearby.sharing.SharingTileService)"
 
 /** The tiles [AxQsControl.CONNECTIVITY] has a row for, the first three that are there. */
 val CONNECTIVITY_TILE_SPECS = listOf("wifi", "internet", "cell", "bt")

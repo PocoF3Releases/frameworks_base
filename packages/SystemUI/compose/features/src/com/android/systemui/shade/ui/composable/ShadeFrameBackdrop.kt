@@ -31,14 +31,18 @@ object ShadeFrameElements {
     val Header = ElementKey("ShadeFrameHeader")
 }
 
-/** The backdrop of [frame] over the whole screen, which comes on top of the scrim of an overlay. */
+/**
+ * The backdrop of [frame] over the whole screen. It comes on top of the scrim of an overlay, or
+ * [withScrim] in the place of one.
+ */
 @Composable
 fun ContentScope.ShadeFrameBackdrop(
     frame: ShadeFrame,
     isTransparencyEnabled: Boolean,
     modifier: Modifier = Modifier,
+    withScrim: Boolean = false,
 ) {
-    val color = shadeFrameColor(frame, isTransparencyEnabled, withScrim = false)
+    val color = shadeFrameColor(frame, isTransparencyEnabled, withScrim)
     Spacer(modifier.element(ShadeFrameElements.Backdrop).fillMaxSize().background(color))
 }
 
@@ -63,6 +67,7 @@ internal fun shadeFrameColor(
     if (ShadeColors.hasOwnPanel(context, isTransparencyEnabled)) {
         return Color(ShadeColors.shadePanel(context, isTransparencyEnabled, withScrim))
     }
+    if (!isTransparencyEnabled && ShadeColors.isBlackTheme(context)) return Color.Black
     val backdrop = frame.backdrop(isTransparencyEnabled, isNight)
     if (!withScrim || !isTransparencyEnabled) return Color(backdrop)
     return Color(

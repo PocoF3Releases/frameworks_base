@@ -109,6 +109,7 @@ internal fun ContentScope.AxQsMixedGrid(
     modifier: Modifier = Modifier,
     smallCells: Boolean = false,
     clock: (@Composable (Modifier) -> Unit)? = null,
+    statusRow: (@Composable () -> Unit)? = null,
 ) {
     val values = LinkedHashMap<String, AxQsGridValue>()
     tiles.forEach { tile -> values[tile.spec.spec] = AxQsGridValue.Tile(tile) }
@@ -277,12 +278,13 @@ internal fun ContentScope.AxQsMixedGrid(
     val foldable =
         controlItems.any {
             it.id == AxQsControl.MEDIA.id && it.span.columns >= controlColumns && it.span.rows > 1
-        }
+        } && !axQsViewModel.style.mediaStays
     val foldedIds = if (foldable && mediaIdle) setOf(AxQsControl.MEDIA.id) else emptySet()
     // The area moves what is below it with the finger, without an animation.
     val animateItemBounds = foldable && !tileArea.isRevealing
 
     val look = LocalModularQsLook.current
+    val hasPowerTile = AxQsControl.POWER.id in tileIds || AxQsControl.POWER.id in controlIds
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val isInPanes = LocalQsPanes.current != null
         if (isInPanes || maxWidth + inset * 2 >= WideMinWidth) {
@@ -432,8 +434,12 @@ internal fun ContentScope.AxQsMixedGrid(
                     verticalArrangement = Arrangement.spacedBy(spacing),
                 ) {
                     if (hasHeader) {
-                        Box(Modifier.reportHeight { headerHeight = it }) {
-                            ModularQsHeader(toolbarViewModel, clock)
+                        Column(
+                            Modifier.reportHeight { headerHeight = it },
+                            Arrangement.spacedBy(spacing),
+                        ) {
+                            ModularQsHeader(toolbarViewModel, clock, hasPowerTile = hasPowerTile)
+                            statusRow?.invoke()
                         }
                     }
                     AxQsColumnPages(
@@ -460,8 +466,12 @@ internal fun ContentScope.AxQsMixedGrid(
             verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
             if (hasHeader) {
-                Box(Modifier.reportHeight { headerHeight = it }) {
-                    ModularQsHeader(toolbarViewModel, clock)
+                Column(
+                    Modifier.reportHeight { headerHeight = it },
+                    Arrangement.spacedBy(spacing),
+                ) {
+                    ModularQsHeader(toolbarViewModel, clock, hasPowerTile = hasPowerTile)
+                    statusRow?.invoke()
                 }
             }
             if (!compact) media()

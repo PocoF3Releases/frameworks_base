@@ -85,6 +85,7 @@ import com.android.systemui.qs.tiles.ringer.RingerSliderViewModel
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.style.ShadeFrame
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.AudioStreamSliderViewModel
 import javax.inject.Inject
 import javax.inject.Provider
@@ -132,16 +133,21 @@ internal constructor(
     fun hasClock(): Boolean = axQsViewModel.style.collapsedPanel && isPhoneInPortrait()
 
     /**
-     * Whether the panel is a dark backdrop over the whole screen in both themes, as on HyperOS,
-     * instead of a surface of its own.
+     * The frame around the panel: a dark backdrop over the whole screen in both themes, as the
+     * style has it, instead of a surface of its own. Null for a panel on that of the system.
      */
-    val isFullScreen: Boolean
-        get() = axQsViewModel.style == ModularQsStyle.HYPER_OS
+    val frame: ShadeFrame?
+        get() = ShadeFrame.of(axQsViewModel.style)
 
     /** Whether the panel has the date and the status icons in a header of its own. */
     @Composable
     @ReadOnlyComposable
-    fun hasOwnHeader(): Boolean = isFullScreen && isPhoneInPortrait()
+    fun hasOwnHeader(): Boolean = frame == ShadeFrame.HYPER_OS && isPhoneInPortrait()
+
+    /** Whether the carrier and the status icons are below the buttons of the panel. */
+    @Composable
+    @ReadOnlyComposable
+    fun hasStatusBelowButtons(): Boolean = frame == ShadeFrame.COLOR_OS && isPhoneInPortrait()
 
     internal fun openDisplaySettings() = openSettings(Settings.ACTION_DISPLAY_SETTINGS)
 
@@ -262,6 +268,7 @@ fun ContentScope.StopEditingWhenShadeCloses(
  * @param inset the space that the host already leaves at each side
  * @param smallCells whether to limit the size of the cells, for a host with little height
  * @param showClock whether the open panel has the time and date beside its buttons
+ * @param statusRow the carrier and the status icons, see [ModularQsPanel.hasStatusBelowButtons]
  */
 @Composable
 fun ContentScope.ModularQsGrid(
@@ -272,6 +279,7 @@ fun ContentScope.ModularQsGrid(
     inset: Dp = 0.dp,
     smallCells: Boolean = false,
     showClock: Boolean = false,
+    statusRow: (@Composable () -> Unit)? = null,
 ) {
     // The scenes are always composed, so the tiles have to be told when they are visible.
     var listening by remember { mutableStateOf(false) }
@@ -323,6 +331,7 @@ fun ContentScope.ModularQsGrid(
                         openBluetoothSettings = panel::openBluetoothSettings,
                         smallCells = smallCells,
                         clock = clock.takeIf { showClock },
+                        statusRow = statusRow.takeIf { panel.hasStatusBelowButtons() },
                         modifier =
                             if (compact) Modifier
                             else Modifier.element(Elements.QuickSettingsContent),
@@ -371,7 +380,8 @@ fun ModularQsEdit(
             },
             animateItemBounds = true,
             isMediaIdle = {
-                !panel.axMediaViewModel.hasVisibleSessions(AxMediaSurface.CONTROL)
+                !panel.axQsViewModel.style.mediaStays &&
+                    !panel.axMediaViewModel.hasVisibleSessions(AxMediaSurface.CONTROL)
             },
             toolbarViewModel = panel.toolbarViewModel,
             modifier = panelModifier,
