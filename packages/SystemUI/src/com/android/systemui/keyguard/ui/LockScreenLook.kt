@@ -76,6 +76,13 @@ enum class LockScreenLook(
         fun hasRoom(orientation: Int, smallestWidthDp: Int): Boolean =
             orientation != Configuration.ORIENTATION_LANDSCAPE && smallestWidthDp < LARGE_SCREEN_DP
 
+        /**
+         * Whether the handle of the gestures is over the lock screen. HyperOS has its hints there.
+         * An app over the lock screen, like the camera, always has the handle.
+         */
+        fun hasHandle(style: SystemStyle, smallestWidthDp: Int): Boolean =
+            style != SystemStyle.HYPER_OS || smallestWidthDp >= LARGE_SCREEN_DP
+
         /** Null for the lock screen of AOSP. */
         fun of(style: SystemStyle): LockScreenLook? =
             when (style) {

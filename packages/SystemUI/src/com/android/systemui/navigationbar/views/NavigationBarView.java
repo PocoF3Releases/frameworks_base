@@ -119,7 +119,6 @@ public class NavigationBarView extends FrameLayout {
     int mDisabledFlags = 0;
     @NavbarFlags
     private int mNavbarFlags;
-    private boolean mIsHomeHandleHidden;
     private int mNavBarMode;
     private boolean mImeDrawsImeNavBar;
 
@@ -604,13 +603,6 @@ public class NavigationBarView extends FrameLayout {
         updateDisabledSystemUiStateFlags(sysUiState);
     }
 
-    /** Hides the handle of the gestures, which keep working. */
-    void setHomeHandleHidden(boolean isHidden) {
-        if (mIsHomeHandleHidden == isHidden) return;
-        mIsHomeHandleHidden = isHidden;
-        updateNavButtonIcons();
-    }
-
     public void updateNavButtonIcons() {
         // We have to replace or restore the back and home button icons when exiting or entering
         // carmode, respectively. Recents are not available in CarMode in nav bar so change
@@ -645,7 +637,6 @@ public class NavigationBarView extends FrameLayout {
         // Disable the home handle if both hone and recents are disabled
         boolean disableHomeHandle = disableRecent
                 && ((mDisabledFlags & View.STATUS_BAR_DISABLE_HOME) != 0);
-        disableHomeHandle |= mIsHomeHandleHidden;
 
         boolean disableBack = !isBackDismissIme && (mEdgeBackGestureHandler.isHandlingGestures()
                 || ((mDisabledFlags & View.STATUS_BAR_DISABLE_BACK) != 0))

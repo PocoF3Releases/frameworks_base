@@ -44,6 +44,14 @@ class LockScreenLookTest : SysuiTestCase() {
     }
 
     @Test
+    fun onlyThePhonesOfHyperOsHaveNoHandle() {
+        assertThat(LockScreenLook.hasHandle(SystemStyle.HYPER_OS, 393)).isFalse()
+        assertThat(LockScreenLook.hasHandle(SystemStyle.HYPER_OS, 600)).isTrue()
+        assertThat(LockScreenLook.hasHandle(SystemStyle.COLOR_OS, 393)).isTrue()
+        assertThat(LockScreenLook.hasHandle(SystemStyle.STOCK, 393)).isTrue()
+    }
+
+    @Test
     fun theHiddenLockOfHyperOsStaysAtTheLowerEnd() {
         assertThat(LockScreenLook.HYPER_OS.lockIcon).isEqualTo(LockIconPlace.NONE)
         assertThat(centerY(LockIconPlace.NONE)).isEqualTo(1916)

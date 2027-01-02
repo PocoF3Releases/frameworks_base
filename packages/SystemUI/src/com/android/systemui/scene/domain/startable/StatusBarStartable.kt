@@ -38,6 +38,7 @@ import com.android.systemui.deviceconfig.domain.interactor.DeviceConfigInteracto
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardOcclusionInteractor
+import com.android.systemui.keyguard.ui.LockScreenLook
 import com.android.systemui.navigation.domain.interactor.NavigationInteractor
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.power.shared.model.WakeSleepReason
@@ -45,6 +46,8 @@ import com.android.systemui.power.shared.model.WakefulnessModel
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.style.SystemStyle
+import com.android.systemui.style.SystemStyles
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -93,11 +96,17 @@ constructor(
                     authenticationInteractor.authenticationMethod,
                     powerInteractor.detailedWakefulness,
                     sceneInteractor.currentOverlays,
+                    SystemStyles.state(applicationContext, SystemStyle.Part.LOCK_SCREEN),
                 ) { values ->
                     val selectedUserId = values[0] as Int
                     val isDeviceEntered = values[1] as Boolean
                     val isOccluded = values[2] as Boolean
-                    val isShowHomeOverLockscreen = values[3] as Boolean
+                    val isShowHomeOverLockscreen =
+                        values[3] as Boolean &&
+                            LockScreenLook.hasHandle(
+                                values[8] as SystemStyle,
+                                applicationContext.resources.configuration.smallestScreenWidthDp,
+                            )
                     val isGesturalMode = values[4] as Boolean
                     val authenticationMethod = values[5] as AuthenticationMethodModel
                     val wakefulnessModel = values[6] as WakefulnessModel
