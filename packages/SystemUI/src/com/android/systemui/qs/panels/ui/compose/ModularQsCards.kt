@@ -97,7 +97,7 @@ internal fun ModularDevicesPill(
                 Modifier.fillMaxSize()
                     .modularCard(look.pillShape)
                     .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                    .padding(start = look.pillStartPadding * pillScale, end = 16.dp),
+                    .padding(start = look.pillStartPadding * pillScale, end = look.pillEndPadding),
             horizontalArrangement = Arrangement.spacedBy(AxTileDefaults.PillLabelSpacing * pillScale),
             verticalAlignment = Alignment.CenterVertically,
         ) {

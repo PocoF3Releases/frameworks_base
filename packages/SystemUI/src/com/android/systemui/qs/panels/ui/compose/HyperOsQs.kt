@@ -90,6 +90,7 @@ private val HyperOsLook =
         tileIconFraction = 0.5f,
         singleCellFraction = 0.95f,
         pillStartPadding = 17.dp,
+        pillEndPadding = 8.dp,
         pillLabelSpacing = 6.dp,
         buttonIcon = 34.dp,
         darkModeIcon = 30.dp,

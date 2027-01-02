@@ -27,6 +27,7 @@ import com.android.systemui.qs.panels.shared.model.ColorOsTileColors
 import com.android.systemui.qs.panels.shared.model.ModularQsConfig
 import com.android.systemui.qs.panels.shared.model.ModularQsStyle
 import com.android.systemui.qs.panels.shared.model.NothingQsPalette
+import com.android.systemui.qs.panels.shared.model.isCoveredByControl
 import com.android.systemui.qs.panels.ui.edit.AxQsEditDraft
 import com.android.systemui.qs.pipeline.data.repository.DefaultTilesRepository
 import com.android.systemui.qs.pipeline.domain.interactor.CurrentTilesInteractor
@@ -140,7 +141,7 @@ constructor(
             else controls
         return style.inDefaultOrder(
             (defaultIds + defaultTileIds + style.tileControls).distinct().filter {
-                it in available && it !in taken
+                it in available && it !in taken && !isCoveredByControl(it, controls)
             }
         )
     }

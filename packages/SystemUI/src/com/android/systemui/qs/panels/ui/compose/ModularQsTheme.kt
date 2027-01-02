@@ -163,6 +163,7 @@ data class ModularQsLook(
     /** The part of the height of a row that a horizontal slider takes. */
     val sliderHeightFraction: Float = 1f,
     val pillStartPadding: Dp,
+    val pillEndPadding: Dp = 16.dp,
     val pillLabelSpacing: Dp = 10.dp,
     /** The icon of a button such as the sound mode, and the one of dark mode, a smaller drawing. */
     val buttonIcon: Dp = 24.dp,

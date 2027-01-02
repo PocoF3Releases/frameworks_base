@@ -30,6 +30,18 @@ class ModularQsStyleTest : SysuiTestCase() {
     }
 
     @Test
+    fun isCoveredByControl_onlyWithACardForTheSame() {
+        val controls = ModularQsStyle.HYPER_OS.controls
+        assertThat(isCoveredByControl("remixmedia", controls)).isTrue()
+        assertThat(isCoveredByControl("rrbrightness", controls)).isTrue()
+        assertThat(isCoveredByControl("rrvolume", controls)).isTrue()
+        // HyperOS has a round button for the sound mode.
+        assertThat(isCoveredByControl("rrsound", controls)).isFalse()
+        assertThat(isCoveredByControl("rrvolume", emptyList())).isFalse()
+        assertThat(isCoveredByControl("flashlight", controls)).isFalse()
+    }
+
+    @Test
     fun wideTilesOfOneUi_fillTheirRows() {
         val style = ModularQsStyle.ONE_UI
         val wide = listOf("cast", "dnd", QUICK_SHARE_TILE_SPEC, "controls")

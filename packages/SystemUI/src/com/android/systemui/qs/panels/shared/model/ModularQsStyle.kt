@@ -312,5 +312,19 @@ data class ModularQsConfig(
 internal const val QUICK_SHARE_TILE_SPEC =
     "custom(com.google.android.gms/.nearby.sharing.SharingTileService)"
 
+/** The tiles of the stock panel that are a card there, with the controls that do the same here. */
+private val CARD_TILES: Map<String, List<AxQsControl>> =
+    mapOf(
+        QsMediaTileSize.TILE_SPEC to listOf(AxQsControl.MEDIA),
+        QsVolumeSize.BRIGHTNESS_SPEC to
+            listOf(AxQsControl.BRIGHTNESS, AxQsControl.BRIGHTNESS_HORIZONTAL),
+        QsVolumeSize.TILE_SPEC to listOf(AxQsControl.VOLUME, AxQsControl.VOLUME_HORIZONTAL),
+        QsVolumeSize.SOUND_SPEC to listOf(AxQsControl.SOUND_MODE, AxQsControl.RINGER),
+    )
+
+/** Whether one of [controls] already does what the tile [spec] of the stock panel does. */
+internal fun isCoveredByControl(spec: String, controls: Collection<String>): Boolean =
+    CARD_TILES[spec]?.any { it.id in controls } == true
+
 /** The tiles [AxQsControl.CONNECTIVITY] has a row for, the first three that are there. */
 val CONNECTIVITY_TILE_SPECS = listOf("wifi", "internet", "cell", "bt")

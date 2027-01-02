@@ -103,7 +103,8 @@ object AxTileDefaults {
     val PillLabelSpacing: Dp
         @Composable @ReadOnlyComposable get() = LocalModularQsLook.current.pillLabelSpacing
 
-    val LargeTileEndPadding = 16.dp
+    val LargeTileEndPadding: Dp
+        @Composable @ReadOnlyComposable get() = LocalModularQsLook.current.pillEndPadding
 
     @Composable
     fun dividerColor(state: Int): Color {
