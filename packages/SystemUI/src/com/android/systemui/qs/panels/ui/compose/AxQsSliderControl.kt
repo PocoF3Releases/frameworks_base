@@ -223,40 +223,44 @@ private fun AxQsSliderSurface(
         else if (vertical && fillHeight && LocalModularQsLook.current.hyperOsTouch)
             Modifier.hyperOsSliderDrag(LocalFlatSliderLevel.current)
         else Modifier
-    Box(
-        modifier = modifier.then(touchModifier).then(surfaceModifier).then(mirrorModifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        val view = LocalView.current
-        val layoutDirection = LocalLayoutDirection.current
-        val inputModifier =
-            if (vertical) {
-                Modifier.interceptParentScroll(interceptParentScroll, view)
-            } else {
-                Modifier
-            }
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize().then(inputModifier),
+    // The glass stays on a layout of its own. It was lost for good once the mirror, which comes and
+    // goes with each drag, was taken off the same one.
+    Box(modifier = modifier.then(touchModifier).then(surfaceModifier)) {
+        Box(
+            modifier = Modifier.fillMaxSize().then(mirrorModifier),
             contentAlignment = Alignment.Center,
         ) {
-            val sliderWidth = if (vertical) maxHeight else maxWidth
-            val availableHeight =
-                when {
-                    vertical -> maxWidth
-                    fillHeight -> maxHeight
-                    else -> HorizontalSliderThumbHeight
+            val view = LocalView.current
+            val layoutDirection = LocalLayoutDirection.current
+            val inputModifier =
+                if (vertical) {
+                    Modifier.interceptParentScroll(interceptParentScroll, view)
+                } else {
+                    Modifier
                 }
-            val sliderHeight = axQsSliderTrackHeight(availableHeight, vertical)
-            val sliderLayoutDirection = if (vertical) LayoutDirection.Ltr else layoutDirection
-            Box(
-                modifier =
-                    Modifier.requiredWidth(sliderWidth)
-                        .requiredHeight(availableHeight)
-                        .rotate(if (vertical) -90f else 0f),
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize().then(inputModifier),
                 contentAlignment = Alignment.Center,
             ) {
-                CompositionLocalProvider(LocalLayoutDirection provides sliderLayoutDirection) {
-                    content(sliderHeight, vertical)
+                val sliderWidth = if (vertical) maxHeight else maxWidth
+                val availableHeight =
+                    when {
+                        vertical -> maxWidth
+                        fillHeight -> maxHeight
+                        else -> HorizontalSliderThumbHeight
+                    }
+                val sliderHeight = axQsSliderTrackHeight(availableHeight, vertical)
+                val sliderLayoutDirection = if (vertical) LayoutDirection.Ltr else layoutDirection
+                Box(
+                    modifier =
+                        Modifier.requiredWidth(sliderWidth)
+                            .requiredHeight(availableHeight)
+                            .rotate(if (vertical) -90f else 0f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CompositionLocalProvider(LocalLayoutDirection provides sliderLayoutDirection) {
+                        content(sliderHeight, vertical)
+                    }
                 }
             }
         }
