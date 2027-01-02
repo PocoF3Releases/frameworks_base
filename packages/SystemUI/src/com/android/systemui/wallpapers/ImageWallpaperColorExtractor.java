@@ -170,6 +170,7 @@ public class ImageWallpaperColorExtractor {
                 // ImageWallpaper loaded a new bitmap before the extraction of the previous one
                 // In that case, ImageWallpaper also scheduled the extraction of the next bitmap
                 Log.i(TAG, "Wallpaper has changed; deferring color extraction");
+                mColorExtractorCallback.onMiniBitmapUpdated();
                 return;
             }
             if (bitmap.getWidth() <= 0 || bitmap.getHeight() <= 0) {
@@ -183,6 +184,19 @@ public class ImageWallpaperColorExtractor {
             if (mRecomputeColors) recomputeColorsInternal();
             recomputeLocalColors();
         }
+    }
+
+    /**
+     * Should be called before {@link #onBitmapChanged} if the same wallpaper looks different now.
+     * All colors are computed anew then.
+     */
+    public void onEffectsChanged() {
+        mLongExecutor.execute(() -> {
+            synchronized (mLock) {
+                mRecentCalculatedWallpaperColors.evictAll();
+                mRecomputeColors = true;
+            }
+        });
     }
 
     /**

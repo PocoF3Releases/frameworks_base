@@ -60,19 +60,6 @@ public class WallpaperUtils {
         return Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true);
     }
 
-    public static Bitmap getDimmedBitmap(Bitmap bitmap, int dimLevel) {
-        float dimFactor = 1 - (Math.max(0, Math.min(dimLevel, 100)) / 100f);
-        Bitmap dimmedBitmap = Bitmap.createBitmap(bitmap.getWidth(), bitmap.getHeight(), Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(dimmedBitmap);
-        Paint paint = new Paint();
-        ColorMatrix colorMatrix = new ColorMatrix();
-        colorMatrix.setScale(dimFactor, dimFactor, dimFactor, 1.0f);
-        ColorMatrixColorFilter colorFilter = new ColorMatrixColorFilter(colorMatrix);
-        paint.setColorFilter(colorFilter);
-        canvas.drawBitmap(bitmap, 0, 0, paint);
-        return dimmedBitmap;
-    }
-
     public static Bitmap getBlurredBitmap(Bitmap bitmap, int radius, Context context) {
         float blurRadius = Math.max(1f, Math.min(radius, 150f));
 

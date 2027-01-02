@@ -13,10 +13,11 @@ import android.content.Context
 import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemProperties
 import android.os.UserHandle
+import android.provider.Settings
 import android.util.Log
 import com.android.internal.os.BackgroundThread
+import com.android.settingslib.wallpaper.WallpaperEffectKeys
 import com.android.systemui.Dependency
 import com.android.systemui.media.LockscreenArt
 import com.android.systemui.media.MediaViewController
@@ -150,7 +151,7 @@ class ClockBackdrop(private val context: Context, private val onToneChanged: (Cl
         return ClockContrast.choose(
             (part ?: whole).allColors,
             whole.primaryColor.toArgb(),
-            over(effectDim(hasOwn), scrimDim()),
+            over(effectDim(user, hasOwn), scrimDim()),
         )
     }
 
@@ -192,17 +193,12 @@ class ClockBackdrop(private val context: Context, private val onToneChanged: (Cl
         }
     }
 
-    /** The dimming of AeonLab's wallpaper effects, which the reported colors do not have. */
-    private fun effectDim(hasOwnLockWallpaper: Boolean): Float {
-        val isDimmed =
-            when (SystemProperties.getInt("persist.sys.wallpaper.dim_enabled", 0)) {
-                1 -> true
-                2 -> hasOwnLockWallpaper
-                3 -> !hasOwnLockWallpaper
-                else -> false
-            }
-        if (!isDimmed) return 0f
-        return SystemProperties.getInt("persist.sys.wallpaper.dim_level", 10) / 100f
+    /** The dimming of AeonLab's wallpaper effects. The reported colors have all others. */
+    private fun effectDim(user: Int, hasOwnLockWallpaper: Boolean): Float {
+        val key =
+            if (hasOwnLockWallpaper) WallpaperEffectKeys.DIM_LOCK else WallpaperEffectKeys.DIM_HOME
+        val dim = Settings.Secure.getIntForUser(context.contentResolver, key, 0, user)
+        return dim.coerceIn(0, 100) / 100f
     }
 
     private fun scrimDim(): Float = context.resources.getFloat(R.dimen.lockscreen_behind_scrim_alpha)
