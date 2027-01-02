@@ -233,14 +233,24 @@ public abstract class Tile implements Parcelable {
             return mSummaryOverride;
         }
         ensureMetadataNotStale(context);
+        if (mMetaData != null && mMetaData.containsKey(META_DATA_PREFERENCE_SUMMARY_URI)) {
+            // If has as uri to provide dynamic summary, skip loading here. UI will later load
+            // at tile binding time.
+            return null;
+        }
+        return getStaticSummary(context);
+    }
+
+    /**
+     * The summary that is written in the manifest. It only says what the page is about, and a tile
+     * with a uri for its summary can have it too.
+     */
+    @Nullable
+    public CharSequence getStaticSummary(Context context) {
+        ensureMetadataNotStale(context);
         CharSequence summary = null;
         final PackageManager packageManager = context.getPackageManager();
         if (mMetaData != null) {
-            if (mMetaData.containsKey(META_DATA_PREFERENCE_SUMMARY_URI)) {
-                // If has as uri to provide dynamic summary, skip loading here. UI will later load
-                // at tile binding time.
-                return null;
-            }
             if (mMetaData.containsKey(META_DATA_PREFERENCE_SUMMARY)) {
                 if (mMetaData.get(META_DATA_PREFERENCE_SUMMARY) instanceof Integer) {
                     try {

@@ -328,4 +328,13 @@ public class ActivityTileTest {
             parcel.recycle();
         }
     }
+
+    @Test
+    public void getStaticSummary_isThereWithAUriForTheSummary() {
+        mActivityInfo.metaData.putString("com.android.settings.summary", "About the page");
+        mActivityInfo.metaData.putString("com.android.settings.summary_uri", "content://a/b");
+
+        assertThat(mTile.getSummary(mContext)).isNull();
+        assertThat(mTile.getStaticSummary(mContext).toString()).isEqualTo("About the page");
+    }
 }
