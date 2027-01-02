@@ -128,7 +128,7 @@ private fun LookSwitch(
 ) {
     val colors = MaterialTheme.colorScheme
     val track by animateColorAsState(
-        if (checked) colors.primary else colors.outlineVariant, label = "SwitchTrack")
+        if (checked) colors.primary else look.trackColor(colors.outlineVariant), label = "SwitchTrack")
     val thumb by animateColorAsState(
         if (checked) colors.onPrimary else Color.White, label = "SwitchThumb")
     val position by animateDpAsState(

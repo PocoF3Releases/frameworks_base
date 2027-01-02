@@ -40,6 +40,7 @@ internal fun BasePreference(
     paddingStart: Dp = SettingsDimension.itemPaddingStart,
     paddingEnd: Dp = SettingsDimension.itemPaddingEnd,
     paddingVertical: Dp = SettingsDimension.itemPaddingVertical,
+    isValueAtEnd: Boolean = false,
     widget: @Composable () -> Unit = {},
 ) {
     BaseLayout(
@@ -58,6 +59,7 @@ internal fun BasePreference(
         paddingStart = paddingStart,
         paddingEnd = paddingEnd,
         paddingVertical = paddingVertical,
+        isValueAtEnd = isValueAtEnd,
         widget = widget,
     )
 }

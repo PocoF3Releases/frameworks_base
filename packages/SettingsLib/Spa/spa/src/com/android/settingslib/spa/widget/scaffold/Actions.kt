@@ -34,9 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.settingslib.spa.framework.compose.LocalNavController
+import com.android.settingslib.spa.framework.theme.LocalSettingsLook
 import com.android.settingslib.spa.framework.theme.SettingsTheme
 import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
 
@@ -69,7 +71,12 @@ private fun BackAction(
     focusRequester: FocusRequester = remember { FocusRequester() },
     onClick: () -> Unit,
 ) {
-    if (isSpaExpressiveEnabled) {
+    val look = LocalSettingsLook.current
+    if (look != null) {
+        IconButton(onClick = onClick, modifier = Modifier.focusRequester(focusRequester)) {
+            Icon(painterResource(look.backArrow), contentDescription)
+        }
+    } else if (isSpaExpressiveEnabled) {
         FilledTonalIconButton(
             onClick = onClick, shape = IconButtonDefaults.smallRoundShape,
             colors = IconButtonDefaults.filledTonalIconButtonColors(

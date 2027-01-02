@@ -83,7 +83,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.android.settingslib.spa.framework.theme.LocalSettingsLook
 import com.android.settingslib.spa.framework.theme.SettingsDimension
+import com.android.settingslib.spa.framework.theme.SettingsLookStyle
 import com.android.settingslib.spa.framework.theme.SettingsSpace
 import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
 import com.android.settingslib.spa.framework.theme.settingsBackground
@@ -139,6 +141,10 @@ internal fun CustomizedLargeTopAppBar(
     actions: @Composable RowScope.() -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
+    LocalSettingsLook.current?.let { look ->
+        LookTopAppBar(look, title, modifier, navigationIcon, actions, scrollBehavior)
+        return
+    }
     TwoRowsTopAppBar(
         title = {
             Title(
@@ -171,6 +177,60 @@ internal fun CustomizedLargeTopAppBar(
         windowInsets = safeDrawingWindowInsets,
         pinnedHeight = ContainerHeight,
         scrollBehavior = scrollBehavior,
+    )
+}
+
+/** The bar with the title in the sizes and the place of [look], large when the page opens. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LookTopAppBar(
+    look: SettingsLookStyle,
+    title: String,
+    modifier: Modifier,
+    navigationIcon: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+    scrollBehavior: TopAppBarScrollBehavior?,
+) {
+    TwoRowsTopAppBar(
+        title = {
+            Text(
+                text = title,
+                modifier =
+                    Modifier.padding(
+                            horizontal = (look.headerMargin - TitleStart).coerceAtLeast(0.dp))
+                        .semantics { heading() },
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 3,
+            )
+        },
+        titleTextStyle =
+            MaterialTheme.typography.displaySmallEmphasized.copy(
+                fontSize = look.headerTextSize,
+                fontWeight = look.headerTextWeight,
+            ),
+        smallTitleTextStyle =
+            MaterialTheme.typography.titleLargeEmphasized.copy(fontSize = look.barTextSize),
+        titleBottomPadding = LookTitleBottomPadding,
+        smallTitle = {
+            Text(
+                text = title,
+                modifier =
+                    Modifier.padding(start = if (look.isBarTextCentered) 0.dp else 8.dp)
+                        .semantics { heading() },
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+            )
+        },
+        modifier = modifier,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        colors = topAppBarColors(),
+        windowInsets = safeDrawingWindowInsets,
+        pinnedHeight = ContainerHeight,
+        scrollBehavior = scrollBehavior,
+        largeHeight = look.headerHeight.takeIf { it > ContainerHeight },
+        isTitleCentered = look.isHeaderCentered,
+        isSmallTitleCentered = look.isBarTextCentered,
     )
 }
 
@@ -349,6 +409,10 @@ private fun TwoRowsTopAppBar(
     colors: TopAppBarColors,
     pinnedHeight: Dp,
     scrollBehavior: TopAppBarScrollBehavior?,
+    // The height to start with in a look. Without one the page starts with the small title.
+    largeHeight: Dp? = null,
+    isTitleCentered: Boolean = false,
+    isSmallTitleCentered: Boolean = false,
 ) {
     if (MaxHeightWithoutTitle <= pinnedHeight) {
         throw IllegalArgumentException(
@@ -362,16 +426,17 @@ private fun TwoRowsTopAppBar(
     density.run {
         pinnedHeightPx = pinnedHeight.toPx()
         titleBottomPaddingPx = titleBottomPadding.roundToPx()
-        defaultMaxHeightPx = (MaxHeightWithoutTitle + DefaultTitleHeight).toPx()
+        defaultMaxHeightPx =
+            (largeHeight ?: (MaxHeightWithoutTitle + DefaultTitleHeight)).toPx()
     }
 
-    val maxHeightPx = remember(density) { mutableFloatStateOf(defaultMaxHeightPx) }
+    val maxHeightPx = remember(density, defaultMaxHeightPx) { mutableFloatStateOf(defaultMaxHeightPx) }
 
     // Sets the app bar's height offset limit to hide just the bottom title area and keep top title
     // visible when collapsed.
     val heightOffsetLimit = pinnedHeightPx - maxHeightPx.floatValue
     scrollBehavior?.state?.heightOffsetLimit = heightOffsetLimit
-    if (isSpaExpressiveEnabled) {
+    if (isSpaExpressiveEnabled && largeHeight == null) {
         var hasCollapsedInitially by rememberSaveable(heightOffsetLimit) { mutableStateOf(false) }
         LaunchedEffect(heightOffsetLimit) {
             if (!hasCollapsedInitially) {
@@ -452,6 +517,7 @@ private fun TwoRowsTopAppBar(
                 hideTitleSemantics = hideTopRowSemantics,
                 navigationIcon = navigationIcon,
                 actions = actionsRow,
+                isTitleCentered = isSmallTitleCentered,
             )
             TopAppBarLayout(
                 modifier =
@@ -473,7 +539,9 @@ private fun TwoRowsTopAppBar(
                             Modifier.onGloballyPositioned { coordinates ->
                                 val measuredMaxHeightPx =
                                     density.run {
-                                        MaxHeightWithoutTitle.toPx() +
+                                        (largeHeight?.let { it - DefaultTitleHeight }
+                                                ?: MaxHeightWithoutTitle)
+                                            .toPx() +
                                             coordinates.size.height.toFloat()
                                     }
                                 // Allow larger max height for multi-line title, but do not reduce
@@ -488,11 +556,13 @@ private fun TwoRowsTopAppBar(
                 },
                 titleTextStyle = titleTextStyle,
                 titleAlpha = bottomTitleAlpha,
-                titleVerticalArrangement = Arrangement.Bottom,
+                titleVerticalArrangement =
+                    if (isTitleCentered) Arrangement.Center else Arrangement.Bottom,
                 titleBottomPadding = titleBottomPaddingPx,
                 hideTitleSemantics = hideBottomRowSemantics,
                 navigationIcon = {},
                 actions = {},
+                isTitleCentered = isTitleCentered,
             )
         }
     }
@@ -541,6 +611,7 @@ private fun TopAppBarLayout(
     navigationIcon: @Composable () -> Unit,
     actions: @Composable () -> Unit,
     titleScaleDisabled: Boolean = true,
+    isTitleCentered: Boolean = false,
 ) {
     Layout(
         {
@@ -621,7 +692,16 @@ private fun TopAppBarLayout(
 
             // Title
             titlePlaceable.placeRelative(
-                x = max(TopAppBarTitleInset.roundToPx(), navigationIconPlaceable.width),
+                x =
+                    max(TopAppBarTitleInset.roundToPx(), navigationIconPlaceable.width).let {
+                        if (!isTitleCentered) it
+                        else {
+                            val end = constraints.maxWidth - actionIconsPlaceable.width
+                            ((constraints.maxWidth - titlePlaceable.width) / 2)
+                                .coerceAtMost(end - titlePlaceable.width)
+                                .coerceAtLeast(it)
+                        }
+                    },
                 y =
                     when (titleVerticalArrangement) {
                         Arrangement.Center -> (layoutHeight - titlePlaceable.height) / 2
@@ -717,8 +797,12 @@ internal val MaxHeightWithoutTitle = 124.dp
 internal val DefaultTitleHeight = 52.dp
 internal val ContainerHeight = 56.dp
 private val LargeTitleBottomPadding = 28.dp
+private val LookTitleBottomPadding = 14.dp
 private val TopAppBarHorizontalPadding = 4.dp
 
 // A title inset when the App-Bar is a Medium or Large one. Also used to size a spacer when the
 // navigation icon is missing.
 private val TopAppBarTitleInset = 16.dp - TopAppBarHorizontalPadding
+
+// Where the large title starts without a padding of its own.
+private val TitleStart = TopAppBarTitleInset + TopAppBarHorizontalPadding

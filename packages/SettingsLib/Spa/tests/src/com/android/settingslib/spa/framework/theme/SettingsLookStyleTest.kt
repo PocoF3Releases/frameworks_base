@@ -8,6 +8,7 @@ package com.android.settingslib.spa.framework.theme
 import android.content.Context
 import android.view.ContextThemeWrapper
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.settingslib.look.R as LookR
@@ -37,5 +38,27 @@ class SettingsLookStyleTest {
 
         assertThat(style.rowMinHeight.value).isWithin(0.5f).of(56.dp.value)
         assertThat(style.switchWidth.value).isWithin(0.5f).of(49.dp.value)
+    }
+
+    @Test
+    fun of_look_hasItsTextsAndArrows() {
+        stock.theme.applyStyle(LookR.style.ThemeOverlay_SettingsLook_HyperOs, true)
+
+        val style = SettingsLookStyle.of(stock)!!
+
+        assertThat(style.headerTextSize).isEqualTo(32.sp)
+        assertThat(style.isValueAtEnd).isTrue()
+        assertThat(style.arrow).isEqualTo(LookR.drawable.settings_look_arrow)
+        assertThat(style.menuArrow).isEqualTo(LookR.drawable.settings_look_menu_arrow)
+    }
+
+    @Test
+    fun of_oneUi_keepsTheSecondLine() {
+        stock.theme.applyStyle(LookR.style.ThemeOverlay_SettingsLook_OneUi, true)
+
+        val style = SettingsLookStyle.of(stock)!!
+
+        assertThat(style.isValueAtEnd).isFalse()
+        assertThat(style.arrow).isEqualTo(0)
     }
 }

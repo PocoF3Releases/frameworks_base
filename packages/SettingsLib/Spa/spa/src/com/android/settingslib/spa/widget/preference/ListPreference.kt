@@ -109,7 +109,7 @@ fun ListPreference(model: ListPreferenceModel) {
             override val enabled = model.enabled
             override val onClick = { dialogOpened = true }.takeIf { model.options.isNotEmpty() }
         }
-    })
+    }, singleLineSummary = false, opensMenu = true)
 }
 
 @Composable

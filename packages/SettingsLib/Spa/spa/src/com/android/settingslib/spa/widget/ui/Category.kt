@@ -56,12 +56,14 @@ import kotlin.math.ceil
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CategoryTitle(title: String) {
+    val look = LocalSettingsLook.current
     Text(
         text = title,
         modifier =
             Modifier.semantics { heading() }.padding(
                 start =
-                    if (isSpaExpressiveEnabled) SettingsSpace.extraSmall4
+                    if (look != null) look.sectionPadding
+                    else if (isSpaExpressiveEnabled) SettingsSpace.extraSmall4
                     else SettingsDimension.itemPaddingStart,
                 top = SettingsSpace.small3,
                 end =
@@ -69,9 +71,16 @@ fun CategoryTitle(title: String) {
                     else SettingsDimension.itemPaddingEnd,
                 bottom = SettingsSpace.extraSmall4,
             ),
-        color = MaterialTheme.colorScheme.primary,
+        color =
+            if (look != null) MaterialTheme.colorScheme.onSurfaceVariant
+            else MaterialTheme.colorScheme.primary,
         style =
-            if (isSpaExpressiveEnabled) MaterialTheme.typography.labelLargeEmphasized
+            if (look != null)
+                MaterialTheme.typography.labelLargeEmphasized.copy(
+                    fontSize = look.sectionTextSize,
+                    fontWeight = look.sectionTextWeight,
+                )
+            else if (isSpaExpressiveEnabled) MaterialTheme.typography.labelLargeEmphasized
             else MaterialTheme.typography.labelMedium,
     )
 }

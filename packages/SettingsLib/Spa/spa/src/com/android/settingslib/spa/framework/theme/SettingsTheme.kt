@@ -40,11 +40,12 @@ fun SettingsTheme(content: @Composable () -> Unit) {
     val isDarkTheme = isSystemInDarkTheme()
     val look = rememberSettingsLook()
     val colorScheme = materialColorScheme(isDarkTheme)
+    val typography = rememberSettingsTypography()
 
     MaterialExpressiveTheme(
         colorScheme = remember(look, colorScheme) { look?.applyTo(colorScheme) ?: colorScheme },
         motionScheme = MotionScheme.expressive(),
-        typography = rememberSettingsTypography(),
+        typography = remember(look, typography) { look?.applyTo(typography) ?: typography },
     ) {
         val providers = buildList {
             add(LocalContentColor provides MaterialTheme.colorScheme.onSurface)

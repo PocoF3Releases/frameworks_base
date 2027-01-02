@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.android.settingslib.spa.framework.theme.LocalSettingsLook
+import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsShape
 import com.android.settingslib.spa.framework.theme.SettingsSpace
 import com.android.settingslib.spa.framework.theme.SettingsTheme
@@ -36,11 +38,17 @@ fun MainSwitchPreference(model: SwitchPreferenceModel) {
 
 @Composable
 internal fun MainSwitchPreference(model: SwitchPreferenceModel, modifier: Modifier) {
+    val look = LocalSettingsLook.current
     Surface(
-        modifier = Modifier.padding(SettingsSpace.small1),
-        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier =
+            if (look == null) Modifier.padding(SettingsSpace.small1)
+            else Modifier.padding(horizontal = look.sideMargin, vertical = look.groupGap / 2),
+        color =
+            if (look == null) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surfaceBright,
         shape =
-            if (isSpaExpressiveEnabled) SettingsShape.CornerFull
+            if (look != null) look.cardShape
+            else if (isSpaExpressiveEnabled) SettingsShape.CornerFull
             else SettingsShape.CornerExtraLarge1,
     ) {
         InternalSwitchPreference(
@@ -49,9 +57,14 @@ internal fun MainSwitchPreference(model: SwitchPreferenceModel, modifier: Modifi
             checked = model.checked(),
             changeable = model.changeable(),
             onCheckedChange = model.onCheckedChange,
-            paddingStart = if (isSpaExpressiveEnabled) SettingsSpace.medium1 else 20.dp,
-            paddingEnd = SettingsSpace.small3,
-            paddingVertical = if (isSpaExpressiveEnabled) SettingsSpace.small1 else 24.dp,
+            paddingStart =
+                if (look != null) SettingsDimension.itemPaddingStart
+                else if (isSpaExpressiveEnabled) SettingsSpace.medium1 else 20.dp,
+            paddingEnd =
+                if (look != null) SettingsDimension.itemPaddingEnd else SettingsSpace.small3,
+            paddingVertical =
+                if (look != null) SettingsDimension.itemPaddingVertical
+                else if (isSpaExpressiveEnabled) SettingsSpace.small1 else 24.dp,
         )
     }
 }

@@ -8,9 +8,11 @@ package com.android.settingslib.spa.framework.theme
 import android.content.Context
 import android.util.TypedValue
 import androidx.annotation.AttrRes
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
@@ -23,9 +25,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.android.settingslib.look.R as LookR
 import com.android.settingslib.look.SettingsLook
 
@@ -42,6 +47,34 @@ class SettingsLookStyle private constructor(context: Context) {
     val switchThumb = dimension(context, LookR.attr.settingsLookSwitchThumb)
     val switchInset = dimension(context, LookR.attr.settingsLookSwitchInset)
     val cardShape = RoundedCornerShape(corner)
+    private val rowTextSize = textSize(context, LookR.attr.settingsLookRowTextSize)
+    private val rowTextWeight = weight(context, LookR.attr.settingsLookRowTextWeight)
+    private val summaryTextSize = textSize(context, LookR.attr.settingsLookSummaryTextSize)
+    val sectionTextSize = textSize(context, LookR.attr.settingsLookSectionTextSize)
+    val sectionTextWeight = weight(context, LookR.attr.settingsLookSectionTextWeight)
+    val sectionPadding = dimension(context, LookR.attr.settingsLookSectionPadding)
+
+    /** Whether a short summary is at the end of its row. */
+    val isValueAtEnd = SettingsLook.has(context, LookR.attr.settingsLookValueAtEnd)
+
+    /** The drawables at the end of a row that opens a page or a list, and the one to go back. */
+    @DrawableRes val arrow = SettingsLook.drawableOf(context, LookR.attr.settingsLookArrow)
+    @DrawableRes val menuArrow = SettingsLook.drawableOf(context, LookR.attr.settingsLookMenuArrow)
+    @DrawableRes val backArrow = SettingsLook.drawableOf(context, LookR.attr.settingsLookBackArrow)
+
+    /** The height of the bar with the large title, or 0 for a page that starts with a small one. */
+    val headerHeight =
+        (SettingsLook.headerHeightOf(context) / context.resources.displayMetrics.density).dp
+    val headerTextSize = textSize(context, LookR.attr.settingsLookHeaderTextSize)
+    val headerTextWeight = weight(context, LookR.attr.settingsLookHeaderTextWeight)
+    val headerMargin = dimension(context, LookR.attr.settingsLookHeaderMargin)
+    val isHeaderCentered = SettingsLook.has(context, LookR.attr.settingsLookHeaderCentered)
+    val barTextSize = textSize(context, LookR.attr.settingsLookBarTextSize)
+    val isBarTextCentered = SettingsLook.has(context, LookR.attr.settingsLookBarTextCentered)
+
+    val sliderHeight = dimension(context, LookR.attr.settingsLookSliderHeight)
+    val sliderThumb = dimension(context, LookR.attr.settingsLookSliderThumb)
+
     val dialogShape = RoundedCornerShape(dimension(context, LookR.attr.settingsLookDialogCorner))
     val dialogMargin = dimension(context, LookR.attr.settingsLookDialogMargin)
 
@@ -54,10 +87,29 @@ class SettingsLookStyle private constructor(context: Context) {
     private val page = color(context, LookR.attr.settingsLookPageColor)
     private val card = color(context, LookR.attr.settingsLookCardColor)
     private val dialog = color(context, LookR.attr.settingsLookDialogColor)
+    private val accent = color(context, LookR.attr.settingsLookAccentColor)
+    private val onAccent = color(context, LookR.attr.settingsLookOnAccentColor)
+    private val track = color(context, LookR.attr.settingsLookTrackColor)
+    private val secondaryText = color(context, LookR.attr.settingsLookSecondaryTextColor)
+    private val arrowTint = color(context, LookR.attr.settingsLookArrowColor)
     private val divider = color(context, LookR.attr.settingsLookDividerColor)
 
     /** The color of the line between two rows, [default] without a color of its own. */
     fun dividerColor(default: Color): Color = divider ?: default
+
+    /** The color of an arrow at the end of a row. */
+    fun arrowColor(default: Color): Color = arrowTint ?: default
+
+    /** The color of the part of a switch or slider that is off. */
+    fun trackColor(default: Color): Color = track ?: default
+
+    /** [typography] with the sizes of the look for a row. */
+    internal fun applyTo(typography: Typography): Typography =
+        typography.copy(
+            titleMedium =
+                typography.titleMedium.copy(fontSize = rowTextSize, fontWeight = rowTextWeight),
+            bodyMedium = typography.bodyMedium.copy(fontSize = summaryTextSize),
+        )
 
     /** [scheme] with the page, the cards and the dialogs in the colors of the look. */
     internal fun applyTo(scheme: ColorScheme): ColorScheme =
@@ -65,6 +117,11 @@ class SettingsLookStyle private constructor(context: Context) {
             surfaceContainer = page ?: scheme.surfaceContainer,
             surfaceContainerHigh = dialog ?: scheme.surfaceContainerHigh,
             surfaceBright = card ?: scheme.surfaceBright,
+            primary = accent ?: scheme.primary,
+            onPrimary = onAccent ?: scheme.onPrimary,
+            primaryContainer = accent ?: scheme.primaryContainer,
+            onPrimaryContainer = onAccent ?: scheme.onPrimaryContainer,
+            onSurfaceVariant = secondaryText ?: scheme.onSurfaceVariant,
         )
 
     private fun dimension(context: Context, @AttrRes attr: Int): Dp {
@@ -72,6 +129,14 @@ class SettingsLookStyle private constructor(context: Context) {
         val value = resolve(context, attr) ?: return 0.dp
         return (value.getDimension(metrics) / metrics.density).dp
     }
+
+    /** All of them are in sp. */
+    private fun textSize(context: Context, @AttrRes attr: Int): TextUnit =
+        resolve(context, attr)?.let { TypedValue.complexToFloat(it.data).sp }
+            ?: TextUnit.Unspecified
+
+    private fun weight(context: Context, @AttrRes attr: Int): FontWeight =
+        FontWeight(SettingsLook.numberOf(context, attr, 400f).toInt())
 
     private fun color(context: Context, @AttrRes attr: Int): Color? {
         val value = resolve(context, attr) ?: return null

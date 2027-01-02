@@ -65,6 +65,7 @@ internal fun BaseLayout(
     paddingStart: Dp = SettingsDimension.itemPaddingStart,
     paddingEnd: Dp = SettingsDimension.itemPaddingEnd,
     paddingVertical: Dp = SettingsDimension.itemPaddingVertical,
+    isValueAtEnd: Boolean = false,
     widget: @Composable () -> Unit = {},
 ) {
     val surfaceBright = MaterialTheme.colorScheme.surfaceBright
@@ -110,6 +111,7 @@ internal fun BaseLayout(
                 title = title,
                 titleContentDescription = titleContentDescription,
                 subTitle = subTitle,
+                isValueAtEnd = isValueAtEnd,
                 modifier = alphaModifier.weight(1f).padding(vertical = paddingVertical),
             )
             widget()
@@ -153,8 +155,16 @@ private fun Titles(
     title: String,
     titleContentDescription: String?,
     subTitle: @Composable () -> Unit,
+    isValueAtEnd: Boolean,
     modifier: Modifier,
 ) {
+    if (isValueAtEnd) {
+        TitleWithValue(modifier) {
+            SettingsTitle(title, titleContentDescription)
+            subTitle()
+        }
+        return
+    }
     Column(modifier) {
         SettingsTitle(title, titleContentDescription)
         subTitle()

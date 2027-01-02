@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.android.settingslib.spa.framework.common.EntryMacro
 import com.android.settingslib.spa.framework.common.EntrySearchData
 import com.android.settingslib.spa.framework.compose.navigator
+import com.android.settingslib.spa.framework.theme.LocalSettingsLook
 import com.android.settingslib.spa.framework.util.wrapOnClickWithLog
 import com.android.settingslib.spa.widget.ui.createSettingsIcon
 
@@ -115,6 +116,17 @@ fun Preference(
     model: PreferenceModel,
     singleLineSummary: Boolean = false,
 ) {
+    Preference(model, singleLineSummary, opensMenu = false)
+}
+
+/** [opensMenu] is for a row with a list of choices, which has another arrow in a look. */
+@Composable
+internal fun Preference(
+    model: PreferenceModel,
+    singleLineSummary: Boolean,
+    opensMenu: Boolean,
+) {
+    val look = LocalSettingsLook.current
     val onClickWithLog = wrapOnClickWithLog(model.onClick)
     val enabled = model.enabled()
     val modifier = if (onClickWithLog != null) {
@@ -129,5 +141,8 @@ fun Preference(
         modifier = modifier,
         icon = model.icon,
         enabled = model.enabled,
-    )
+        isValueAtEnd = look?.isValueAtEnd == true,
+    ) {
+        if (look != null && onClickWithLog != null) RowArrow(look, opensMenu, model.enabled)
+    }
 }
