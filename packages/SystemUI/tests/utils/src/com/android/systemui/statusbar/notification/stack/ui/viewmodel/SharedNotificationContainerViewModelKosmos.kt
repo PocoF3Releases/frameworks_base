@@ -74,6 +74,7 @@ import com.android.systemui.shade.largeScreenHeaderHelper
 import com.android.systemui.statusbar.notification.domain.interactor.activeNotificationsInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackAppearanceInteractor
+import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackVisibilityInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.sharedNotificationContainerInteractor
 import com.android.systemui.unfold.domain.interactor.unfoldTransitionInteractor
 import com.android.systemui.util.compose.state.snapshotFlowBuilder
@@ -97,6 +98,7 @@ val Kosmos.sharedNotificationContainerViewModel by Fixture {
         alternateBouncerInteractor = { alternateBouncerInteractor },
         shadeModeInteractor = shadeModeInteractor,
         notificationStackAppearanceInteractor = notificationStackAppearanceInteractor,
+        notificationStackVisibilityInteractor = notificationStackVisibilityInteractor,
         alternateBouncerToGoneTransitionViewModel = alternateBouncerToGoneTransitionViewModel,
         alternateBouncerToPrimaryBouncerTransitionViewModel =
             alternateBouncerToPrimaryBouncerTransitionViewModel,

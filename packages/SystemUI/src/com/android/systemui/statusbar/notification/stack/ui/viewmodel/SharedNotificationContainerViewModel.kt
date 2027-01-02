@@ -118,6 +118,7 @@ import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotif
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.logging.dagger.NotificationAlphaTableLog
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackAppearanceInteractor
+import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackVisibilityInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.SharedNotificationContainerInteractor
 import com.android.systemui.unfold.domain.interactor.UnfoldTransitionInteractor
 import com.android.systemui.util.compose.state.SnapshotFlowBuilder
@@ -185,6 +186,7 @@ constructor(
     alternateBouncerInteractor: Lazy<AlternateBouncerInteractor>,
     shadeModeInteractor: ShadeModeInteractor,
     notificationStackAppearanceInteractor: NotificationStackAppearanceInteractor,
+    notificationStackVisibilityInteractor: NotificationStackVisibilityInteractor,
     private val alternateBouncerToGoneTransitionViewModel:
         AlternateBouncerToGoneTransitionViewModel,
     private val alternateBouncerToPrimaryBouncerTransitionViewModel:
@@ -626,7 +628,16 @@ constructor(
                                         // ensures that when opening notifications in dual shade,
                                         // the container's alpha is not stuck at 0 from some
                                         // previous transition.
-                                        emitAll(shadeInteractor.qsExpansionFlow.map { 1f - it })
+                                        emitAll(
+                                            combine(
+                                                shadeInteractor.qsExpansionFlow,
+                                                notificationStackVisibilityInteractor
+                                                    .isStackAtAllVisible,
+                                            ) { qsExpansion, isStackVisible ->
+                                                if (qsExpansion > 0f && !isStackVisible) 0f
+                                                else 1f - qsExpansion
+                                            }
+                                        )
                                     }
                                 }
                     }
