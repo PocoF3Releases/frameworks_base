@@ -1234,3 +1234,78 @@ private fun axVolumeHapticsViewModel(
             }
     }
 }
+
+/**
+ * The flat slider of the style for a value that the panel has no control for, like the flashlight.
+ * It fills [modifier], and only changes by dragging.
+ */
+@Composable
+internal fun AxQsValueSlider(
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    label: String,
+    vertical: Boolean,
+    enabled: Boolean,
+    hapticsViewModelFactory: SliderHapticsViewModel.Factory?,
+    icon: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val haptics =
+        hapticsViewModelFactory?.let {
+            rememberViewModel(traceName = "AxValueSliderHaptics", key = valueRange) {
+                it.create(
+                    interactionSource,
+                    valueRange,
+                    if (vertical) Orientation.Vertical else Orientation.Horizontal,
+                    SliderHapticFeedbackConfig(),
+                    SeekableSliderTrackerConfig(),
+                )
+            }
+        }
+    AxQsSliderControl(vertical = vertical, modifier = modifier, fillHeight = true) {
+        sliderHeight,
+        isVertical ->
+        AxQsSlider(
+            value = value,
+            valueRange = valueRange,
+            onValueChange = {
+                haptics?.onValueChange(it)
+                onValueChange(it)
+            },
+            onValueChangeFinished = {
+                haptics?.onValueChangeEnded()
+                onValueChangeFinished()
+            },
+            enabled = enabled,
+            interactionSource = interactionSource,
+            sliderHeight = sliderHeight,
+            vertical = isVertical,
+            verticalStyle = AxQsVerticalSliderStyle.FLAT,
+            icon = icon,
+            modifier =
+                Modifier.fillMaxSize().clearAndSetSemantics {
+                    contentDescription = label
+                    progressBarRangeInfo = ProgressBarRangeInfo(value, valueRange)
+                    if (enabled) {
+                        setProgress { target ->
+                            // At least one step, which can be more than what was asked for.
+                            val next =
+                                when {
+                                    target > value -> maxOf(target, value + 1f)
+                                    target < value -> minOf(target, value - 1f)
+                                    else -> return@setProgress false
+                                }
+                            onValueChange(next.coerceIn(valueRange))
+                            onValueChangeFinished()
+                            true
+                        }
+                    } else {
+                        disabled()
+                    }
+                },
+        )
+    }
+}

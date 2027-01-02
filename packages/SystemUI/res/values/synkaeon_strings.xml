@@ -450,6 +450,8 @@
     <string name="qs_submenu_paired_devices">Paired devices</string>
     <!-- Title above the devices in range that the screen can be cast to [CHAR LIMIT=40] -->
     <string name="qs_submenu_nearby_devices">Nearby devices</string>
+    <!-- The slider for the volume of the device that the screen is cast to, for TalkBack [CHAR LIMIT=NONE] -->
+    <string name="qs_submenu_device_volume">Device volume</string>
     <!-- Leads to the setting that lets apps look for Wi-Fi networks while Wi-Fi is off [CHAR LIMIT=40] -->
     <string name="qs_submenu_wifi_scanning">Wi\u2011Fi scanning is on</string>
 </resources>

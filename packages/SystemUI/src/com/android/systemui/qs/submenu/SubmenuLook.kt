@@ -43,6 +43,7 @@ internal val ModularQsStyle.hasDarkSubmenus: Boolean
  */
 @Immutable
 internal data class SubmenuLook(
+    val style: ModularQsStyle,
     val width: Dp,
     /** The card is at most this high, and its list at least, where there is the room for it. */
     val maxHeight: Dp,
@@ -68,6 +69,9 @@ internal data class SubmenuLook(
     val wifi: WifiShape,
     /** The icons that the tiles of the style have, null for the usual ones. */
     val tileIcons: ModularTileIcons?,
+    val sliderHeight: Dp,
+    /** An upright slider that is alone, null where it lies like the others. */
+    val largeSlider: DpSize?,
     val switchSize: DpSize,
     val switchOff: Color,
     val button: Button,
@@ -150,6 +154,7 @@ private fun hyperOsSubmenu(font: FontFamily?): SubmenuLook {
     val content = Color.White.copy(alpha = .9f)
     val layer = Color.Black.copy(alpha = .2f)
     return SubmenuLook(
+        style = ModularQsStyle.HYPER_OS,
         width = 327.dp,
         maxHeight = 498.dp,
         minListHeight = 498.dp,
@@ -195,6 +200,8 @@ private fun hyperOsSubmenu(font: FontFamily?): SubmenuLook {
         progress = SubmenuLook.Progress.BESIDE_TITLE,
         wifi = WifiShape.HYPER_OS,
         tileIcons = null,
+        sliderHeight = 50.dp,
+        largeSlider = DpSize(110.dp, 242.dp),
         switchSize = DpSize(49.dp, 28.dp),
         switchOff = Color.White.copy(alpha = .2f),
         button =
@@ -218,6 +225,7 @@ private fun colorOsSubmenu(isDark: Boolean, font: FontFamily?): SubmenuLook {
     val secondary = ink.copy(alpha = .54f)
     val accent = if (isDark) ColorOsBlueDark else ColorOsBlue
     return SubmenuLook(
+        style = ModularQsStyle.COLOR_OS,
         width = 312.dp,
         maxHeight = 491.dp,
         minListHeight = 160.dp,
@@ -257,6 +265,8 @@ private fun colorOsSubmenu(isDark: Boolean, font: FontFamily?): SubmenuLook {
         progress = SubmenuLook.Progress.END_OF_TITLE,
         wifi = WifiShape.COLOR_OS,
         tileIcons = ModularTileIcons.COLOROS,
+        sliderHeight = 48.dp,
+        largeSlider = DpSize(130.dp, 320.dp),
         switchSize = DpSize(44.dp, 26.dp),
         switchOff = ink.copy(alpha = .15f),
         button =
@@ -276,6 +286,7 @@ private fun colorOsSubmenu(isDark: Boolean, font: FontFamily?): SubmenuLook {
 
 private fun oneUiSubmenu(font: FontFamily?): SubmenuLook {
     return SubmenuLook(
+        style = ModularQsStyle.ONE_UI,
         width = 360.dp,
         maxHeight = 460.dp,
         minListHeight = 180.dp,
@@ -316,6 +327,8 @@ private fun oneUiSubmenu(font: FontFamily?): SubmenuLook {
         progress = SubmenuLook.Progress.HEADER,
         wifi = WifiShape.ONE_UI,
         tileIcons = ModularTileIcons.ONE_UI,
+        sliderHeight = 44.dp,
+        largeSlider = null,
         switchSize = DpSize(46.dp, 26.dp),
         switchOff = Color.White.copy(alpha = .25f),
         button =

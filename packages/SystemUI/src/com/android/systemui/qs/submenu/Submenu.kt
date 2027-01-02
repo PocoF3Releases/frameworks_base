@@ -8,9 +8,9 @@ package com.android.systemui.qs.submenu
 import android.content.Intent
 import android.view.View
 import androidx.annotation.DrawableRes
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.haptics.slider.compose.ui.SliderHapticsViewModel
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.statusbar.phone.SystemUIDialog
 
@@ -36,10 +36,6 @@ interface Submenu {
     val notice: String?
         get() = null
 
-    /** Content of its own above the [sections]. */
-    val content: (@Composable () -> Unit)?
-        get() = null
-
     /** A text that explains something below everything else. */
     val footer: String?
         get() = null
@@ -54,6 +50,9 @@ interface Submenu {
 
     /** The button or the switch at the end of [row]. */
     fun onRowTrailingClick(row: SubmenuRow) {}
+
+    /** The slider of [row] is at [value], for good if [isFinished]. */
+    fun onRowSlide(row: SubmenuRow, value: Float, isFinished: Boolean) {}
 
     /** The button at the bottom. */
     fun onAction()
@@ -94,6 +93,22 @@ data class SubmenuRow(
     val trailing: SubmenuTrailing? = null,
     /** What a tap does, for TalkBack. */
     val clickLabel: String? = null,
+    /** A slider, which has the title and [trailing] above it. */
+    val slider: SubmenuSlider? = null,
+)
+
+@Immutable
+data class SubmenuSlider(
+    val value: Float,
+    val range: ClosedFloatingPointRange<Float>,
+    /** What it is for, for TalkBack. */
+    val label: String,
+    val icon: Icon,
+    val tileSpec: String? = null,
+    val isEnabled: Boolean = true,
+    /** Whether the submenu is about nothing else, so that it can be as large as it gets. */
+    val isLarge: Boolean = false,
+    val haptics: SliderHapticsViewModel.Factory? = null,
 )
 
 /** Something to confirm, with both answers as buttons. */

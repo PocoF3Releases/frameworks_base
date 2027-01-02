@@ -5,17 +5,24 @@
 
 package com.android.systemui.qs.submenu
 
+import android.bluetooth.AudioInputControl.MUTE_MUTED
+import android.bluetooth.BluetoothHapPresetInfo
 import android.graphics.drawable.ColorDrawable
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.bluetooth.CachedBluetoothDevice
+import com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_LEFT
+import com.android.settingslib.bluetooth.hearingdevices.ui.ExpandableControlUi.Companion.SIDE_UNIFIED
+import com.android.settingslib.bluetooth.hearingdevices.ui.PresetUi
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.accessibility.hearingaid.HearingDevicesDialogDelegate
 import com.android.systemui.bluetooth.qsdialog.DeviceItem
 import com.android.systemui.bluetooth.qsdialog.DeviceItemType
 import com.android.systemui.bluetooth.ui.viewModel.BluetoothDetailsContentViewModel.AudioSharingButton
 import com.android.systemui.bluetooth.ui.viewModel.BluetoothDetailsContentViewModel.BluetoothAutoOn
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.flashlight.shared.model.FlashlightModel
 import com.android.systemui.qs.panels.shared.model.ModularQsStyle
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.ui.dialog.viewmodel.ModeTileViewModel
@@ -143,11 +150,111 @@ class SubmenuRowsTest : SysuiTestCase() {
 
     @Test
     fun cast_connected_canBeEnded() {
-        val rows = castConnectionSections("TV", context).single().rows
+        val rows = castConnectionSections(CastConnection("TV"), context).single().rows
 
         assertThat(rows[0].title).isEqualTo("TV")
         assertThat(rows[0].isActive).isTrue()
         assertThat(rows[1].key).isEqualTo(DISCONNECT_KEY)
+    }
+
+    @Test
+    fun cast_volume_isOnlyThereWhereItCanChange() {
+        val connection = CastConnection("TV", volume = 3, maxVolume = 9)
+        val sections = castConnectionSections(connection, context)
+
+        val slider = sections.single().rows.firstNotNullOf { it.slider }
+        assertThat(slider.value).isEqualTo(3f)
+        assertThat(slider.range).isEqualTo(0f..9f)
+        assertThat(castConnectionSections(CastConnection("TV"), context).single().rows)
+            .hasSize(2)
+    }
+
+    @Test
+    fun flashlight_isAtZeroWhileItIsOff() {
+        val on = FlashlightModel.Available.Level(enabled = true, level = 7, max = 45)
+
+        assertThat(flashlightRow(on, true, context).slider?.value).isEqualTo(7f)
+        assertThat(flashlightRow(on.copy(enabled = false), true, context).slider?.value)
+            .isEqualTo(0f)
+    }
+
+    @Test
+    fun hearing_withoutDevices_offersToPair() {
+        assertThat(hearingDeviceSections(emptyList(), true, context).single().rows.single().key)
+            .isEqualTo(PAIR_KEY)
+        assertThat(hearingDeviceSections(emptyList(), false, context)).isEmpty()
+    }
+
+    @Test
+    fun hearing_presetsAreListedWhileOpen() {
+        val presets = HearingPresets(SIDE_UNIFIED, listOf("Home", "Street"), listOf(4, 6), 6)
+        fun rows(openChoice: String?) =
+            hearingControlSections(
+                    presets = listOf(presets),
+                    ambient = emptyList(),
+                    canSplitAmbient = true,
+                    isAmbientSplit = false,
+                    microphones = listOf("Device", "Phone"),
+                    microphone = HearingDevicesDialogDelegate.INPUT_ROUTING_UNAVAILABLE,
+                    openChoice = openChoice,
+                    context = context,
+                )
+                .single()
+                .rows
+
+        assertThat(rows(null).single().summary).isEqualTo("Street")
+        val open = rows("$PRESET_KEY$SIDE_UNIFIED")
+        assertThat(open.map { it.title }.drop(1)).containsExactly("Home", "Street").inOrder()
+        assertThat(open.map { it.isActive }).containsExactly(false, false, true).inOrder()
+    }
+
+    @Test
+    fun hearingPresets_pickedOnce_goToTheListener() {
+        val picked = mutableListOf<Int>()
+        val state = HearingPresetState {}
+        state.setListener(
+            object : PresetUi.PresetUiListener {
+                override fun onPresetChangedFromUi(side: Int, value: Int) {
+                    picked += value
+                }
+            }
+        )
+        val infos = listOf(4, 6).map { index ->
+            mock<BluetoothHapPresetInfo> {
+                on { name } doReturn "Preset"
+                on { this.index } doReturn index
+            }
+        }
+        state.setupControls(setOf(SIDE_LEFT))
+        state.setVisible(true)
+        state.setControlList(SIDE_UNIFIED, infos)
+
+        state.onSelect(SIDE_UNIFIED, 1)
+        state.onSelect(SIDE_UNIFIED, 1)
+
+        assertThat(picked).containsExactly(6)
+        assertThat(state.shown.single().selected).isEqualTo(6)
+    }
+
+    @Test
+    fun ambientVolume_mutedOrOff_isAtItsLowest() {
+        val state = AmbientVolumeState {}
+        state.setupSliders(setOf(SIDE_LEFT))
+        assertThat(state.shown).isEmpty()
+        state.setVisible(true)
+        state.setSliderRange(SIDE_UNIFIED, -5, 5)
+        state.setSliderValue(SIDE_UNIFIED, 3)
+        assertThat(state.shown.single().value).isEqualTo(3)
+
+        state.setSliderValue(SIDE_UNIFIED, 30)
+        assertThat(state.shown.single().value).isEqualTo(3)
+
+        state.onMuteClick(SIDE_UNIFIED)
+        assertThat(state.getSliderMuteState(SIDE_UNIFIED)).isEqualTo(MUTE_MUTED)
+        assertThat(state.shown.single().value).isEqualTo(-5)
+
+        state.onExpandClick()
+        assertThat(state.shown.map { it.side }).containsExactly(SIDE_LEFT)
     }
 
     @Test

@@ -270,7 +270,8 @@ internal fun bluetoothSections(
         .filter { it.isShown }
 }
 
-private fun DeviceItem.toRow(context: Context) =
+/** A row that connects or disconnects the device, with a button to its settings. */
+internal fun DeviceItem.toRow(context: Context) =
     SubmenuRow(
         key = key,
         title = deviceName,

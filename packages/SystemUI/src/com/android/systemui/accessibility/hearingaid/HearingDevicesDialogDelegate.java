@@ -58,8 +58,10 @@ import com.android.settingslib.bluetooth.BluetoothCallback;
 import com.android.settingslib.bluetooth.CachedBluetoothDevice;
 import com.android.settingslib.bluetooth.LocalBluetoothManager;
 import com.android.settingslib.bluetooth.LocalBluetoothProfileManager;
+import com.android.settingslib.bluetooth.hearingdevices.ui.AmbientVolumeUi;
 import com.android.settingslib.bluetooth.hearingdevices.ui.AmbientVolumeUiController;
 import com.android.settingslib.bluetooth.hearingdevices.ui.HearingDevicesSpinnerAdapter;
+import com.android.settingslib.bluetooth.hearingdevices.ui.PresetUi;
 import com.android.settingslib.bluetooth.hearingdevices.ui.PresetUiController;
 import com.android.systemui.accessibility.hearingaid.HearingDevicesListAdapter.HearingDeviceItemCallback;
 import com.android.systemui.animation.ActivityTransitionAnimator;
@@ -100,6 +102,8 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
     static final String ACTION_BLUETOOTH_DEVICE_DETAILS =
             "com.android.settings.BLUETOOTH_DEVICE_DETAIL_SETTINGS";
     private static final String EXTRA_SHOW_FRAGMENT_ARGUMENTS = ":settings:show_fragment_args";
+    /** What {@link Content#showInputRouting} gets while there is no microphone to choose. */
+    public static final int INPUT_ROUTING_UNAVAILABLE = -1;
     private static final String KEY_BLUETOOTH_ADDRESS = "device_address";
     @VisibleForTesting
     static final Intent LIVE_CAPTION_INTENT = new Intent(
@@ -119,6 +123,9 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
     private final QSSettingsPackageRepository mQSSettingsPackageRepository;
 
     private SystemUIDialog mDialog;
+    /** What draws the controls in place of the views below, only used on the main thread. */
+    @Nullable
+    private Content mContent;
     private HearingDevicesListAdapter mDeviceListAdapter;
 
     private View mPresetLayout;
@@ -159,6 +166,27 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
             new ConnectedHearingDeviceItemFactory(),
             new SavedHearingDeviceItemFactory()
     );
+
+    /** Draws the hearing devices and their controls. It is called on the main thread. */
+    public interface Content {
+        /** Shows all hearing devices that are known, also while there are none. */
+        void showDevices(@NonNull List<DeviceItem> devices);
+
+        /** Shows other apps that help with hearing. */
+        void showTools(@NonNull List<ToolItem> tools);
+
+        /**
+         * Shows which microphone is used for calls, by its place in the list of options, or
+         * {@link #INPUT_ROUTING_UNAVAILABLE}.
+         */
+        void showInputRouting(int position);
+
+        @NonNull
+        PresetUi getPresetUi();
+
+        @NonNull
+        AmbientVolumeUi getAmbientVolumeUi();
+    }
 
     /** Factory to create a {@link HearingDevicesDialogDelegate} dialog instance. */
     @AssistedFactory
@@ -210,10 +238,81 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
         return dialog;
     }
 
-    /** Shows the controls in a dialog that has their layout already, in place of an own one. */
-    public void attach(@NonNull SystemUIDialog dialog) {
+    /**
+     * Gives the devices and their controls to {@code content}, which draws them in {@code dialog},
+     * in place of a dialog of this class. Ends with {@link #onStop}.
+     */
+    public void attach(@NonNull SystemUIDialog dialog, @NonNull Content content) {
         mDialog = dialog;
-        onCreate(dialog, /* savedInstanceState= */ null);
+        mContent = content;
+        mUiEventLogger.log(HearingDevicesUiEvent.HEARING_DEVICES_DIALOG_SHOW, mLaunchSourceId);
+        mBgExecutor.execute(() -> {
+            List<DeviceItem> hearingDeviceItemList = getHearingDeviceItemList();
+            CachedBluetoothDevice activeHearingDevice = getActiveHearingDevice(
+                    hearingDeviceItemList);
+            List<ToolItem> tools = getRelatedTools(dialog.getContext());
+            mLocalBluetoothManager.getEventManager().registerCallback(this);
+
+            mMainExecutor.execute(() -> {
+                // It can be closed again by now.
+                if (mContent == null) {
+                    return;
+                }
+                content.showDevices(hearingDeviceItemList);
+                content.showTools(tools);
+                startPresetControls(activeHearingDevice, content.getPresetUi());
+                startAmbientControls(activeHearingDevice, content.getAmbientVolumeUi());
+                if (com.android.settingslib.flags.Flags.hearingDevicesInputRoutingControl()) {
+                    mInputRoutingController =
+                            mInputRoutingControllerFactory.create(dialog.getContext());
+                    mInputRoutingController.setDevice(activeHearingDevice);
+                    showInputRouting(content);
+                }
+            });
+        });
+    }
+
+    private void showInputRouting(Content content) {
+        mInputRoutingController.isInputRoutingControlAvailable(
+                available -> mMainExecutor.execute(() -> content.showInputRouting(available
+                        ? mInputRoutingController.getUserPreferredInputRoutingValue()
+                        : INPUT_ROUTING_UNAVAILABLE)));
+    }
+
+    /** Picks the microphone for calls by its place in the list of options. */
+    public void selectInputRouting(int position) {
+        logEvent(HearingDevicesUiEvent.HEARING_DEVICES_INPUT_ROUTING_SELECT);
+        mInputRoutingController.selectInputRouting(position);
+    }
+
+    public void logEvent(@NonNull HearingDevicesUiEvent event) {
+        mUiEventLogger.log(event, mLaunchSourceId);
+    }
+
+    public boolean canPairNewDevice() {
+        return mShowPairNewDevice;
+    }
+
+    /** Opens the page to pair hearing devices from {@code dialog}. */
+    public void openPairing(@NonNull SystemUIDialog dialog) {
+        mUiEventLogger.log(HearingDevicesUiEvent.HEARING_DEVICES_PAIR, mLaunchSourceId);
+        final Intent intent = new Intent(Settings.ACTION_HEARING_DEVICE_PAIRING_SETTINGS)
+                .setPackage(mQSSettingsPackageRepository.getSettingsPackageName());
+        startActivityWithTransition(intent,
+                mDialogTransitionAnimator.createActivityTransitionController(dialog));
+    }
+
+    /** Opens a related tool from {@code view}. */
+    public void openTool(@NonNull ToolItem item, @NonNull View view) {
+        final Intent intent = item.getToolIntent();
+        final String name = intent.getComponent() != null
+                ? intent.getComponent().flattenToString()
+                : intent.getPackage() + "/" + intent.getAction();
+        mUiEventLogger.log(HearingDevicesUiEvent.HEARING_DEVICES_RELATED_TOOL_CLICK,
+                mLaunchSourceId, name);
+        mDialogTransitionAnimator.disableAllCurrentDialogsExitAnimations();
+        startActivityWithTransition(intent,
+                mDialogTransitionAnimator.createActivityTransitionController(view));
     }
 
     /** Opens the settings for hearing devices from {@code dialog}. */
@@ -272,7 +371,10 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
                 mPresetLayout.setVisibility(
                         mPresetController.isPresetControlAvailable() ? VISIBLE : GONE);
             }
-            if (mInputRoutingController != null) {
+            if (mInputRoutingController != null && mContent != null) {
+                mInputRoutingController.setDevice(device);
+                showInputRouting(mContent);
+            } else if (mInputRoutingController != null && mInputRoutingLayout != null) {
                 mInputRoutingController.setDevice(device);
                 mInputRoutingController.isInputRoutingControlAvailable(
                         available -> mMainExecutor.execute(() -> mInputRoutingLayout.setVisibility(
@@ -340,10 +442,6 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
             mLocalBluetoothManager.getEventManager().registerCallback(this);
 
             mMainExecutor.execute(() -> {
-                // A dialog that only holds the views can be closed again by now.
-                if (dialog.findViewById(R.id.device_list) == null) {
-                    return;
-                }
                 setupDeviceListView(dialog, hearingDeviceItemList);
                 setupPairNewDeviceButton(dialog);
                 if (com.android.settingslib.flags.Flags.hearingDevicesSeparatedPresetControl()) {
@@ -362,6 +460,7 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
 
     @Override
     public void onStop(@NonNull SystemUIDialog dialog) {
+        mContent = null;
         mBgExecutor.execute(() -> {
             if (mLocalBluetoothManager != null) {
                 mLocalBluetoothManager.getEventManager().unregisterCallback(this);
@@ -431,8 +530,12 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
     private void setupPresetControls(CachedBluetoothDevice activeHearingDevice) {
         final PresetLayout presetLayout = mDialog.requireViewById(R.id.preset_layout_new);
         presetLayout.setUiEventLogger(mUiEventLogger, mLaunchSourceId);
+        startPresetControls(activeHearingDevice, presetLayout);
+    }
+
+    private void startPresetControls(CachedBluetoothDevice activeHearingDevice, PresetUi ui) {
         mPresetUiController = new PresetUiController(mDialog.getContext(), mLocalBluetoothManager,
-                presetLayout);
+                ui);
         mPresetUiController.setHideUiWhenHapDisconnected(true);
         mPresetUiController.loadDevice(activeHearingDevice);
         mBgExecutor.execute(() -> mPresetUiController.start());
@@ -487,8 +590,13 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
     private void setupAmbientControls(CachedBluetoothDevice activeHearingDevice) {
         final AmbientVolumeLayout ambientLayout = mDialog.requireViewById(R.id.ambient_layout);
         ambientLayout.setUiEventLogger(mUiEventLogger, mLaunchSourceId);
+        startAmbientControls(activeHearingDevice, ambientLayout);
+    }
+
+    private void startAmbientControls(CachedBluetoothDevice activeHearingDevice,
+            AmbientVolumeUi ui) {
         mAmbientUiController = new AmbientVolumeUiController(
-                mDialog.getContext(), mLocalBluetoothManager, ambientLayout);
+                mDialog.getContext(), mLocalBluetoothManager, ui);
         mAmbientUiController.setShowUiWhenLocalDataExist(false);
         mAmbientUiController.loadDevice(activeHearingDevice);
         mBgExecutor.execute(() -> mAmbientUiController.start());
@@ -498,18 +606,11 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
         final Button pairButton = dialog.requireViewById(R.id.pair_new_device_button);
         pairButton.setVisibility(mShowPairNewDevice ? VISIBLE : GONE);
         if (mShowPairNewDevice) {
-            pairButton.setOnClickListener(v -> {
-                mUiEventLogger.log(HearingDevicesUiEvent.HEARING_DEVICES_PAIR, mLaunchSourceId);
-                final Intent intent = new Intent(Settings.ACTION_HEARING_DEVICE_PAIRING_SETTINGS)
-                        .setPackage(mQSSettingsPackageRepository.getSettingsPackageName());
-                startActivityWithTransition(intent,
-                        mDialogTransitionAnimator.createActivityTransitionController(dialog));
-            });
+            pairButton.setOnClickListener(v -> openPairing(dialog));
         }
     }
 
-    private void setupRelatedToolsView(SystemUIDialog dialog) {
-        final Context context = dialog.getContext();
+    private List<ToolItem> getRelatedTools(Context context) {
         final List<ToolItem> toolItemList = new ArrayList<>();
         final String[] toolNameArray;
         final String[] toolIconArray;
@@ -529,6 +630,12 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
         } catch (Resources.NotFoundException e) {
             Log.i(TAG, "No hearing devices related tool config resource");
         }
+        return toolItemList;
+    }
+
+    private void setupRelatedToolsView(SystemUIDialog dialog) {
+        final Context context = dialog.getContext();
+        final List<ToolItem> toolItemList = getRelatedTools(context);
 
         final View toolsLayout = dialog.requireViewById(R.id.tools_layout);
         toolsLayout.setVisibility(toolItemList.isEmpty() ? GONE : VISIBLE);
@@ -549,7 +656,9 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
 
     private void refreshDeviceUi(List<DeviceItem> hearingDeviceItemList) {
         mMainExecutor.execute(() -> {
-            if (mDeviceListAdapter != null) {
+            if (mContent != null) {
+                mContent.showDevices(hearingDeviceItemList);
+            } else if (mDeviceListAdapter != null) {
                 mDeviceListAdapter.refreshDeviceItemList(hearingDeviceItemList);
             }
         });
@@ -622,17 +731,7 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
                     com.android.internal.R.color.materialColorOnPrimaryContainer));
         }
         text.setText(item.getToolName());
-        Intent intent = item.getToolIntent();
-        view.setOnClickListener(v -> {
-            final String name = intent.getComponent() != null
-                    ? intent.getComponent().flattenToString()
-                    : intent.getPackage() + "/" + intent.getAction();
-            mUiEventLogger.log(HearingDevicesUiEvent.HEARING_DEVICES_RELATED_TOOL_CLICK,
-                    mLaunchSourceId, name);
-            mDialogTransitionAnimator.disableAllCurrentDialogsExitAnimations();
-            startActivityWithTransition(intent,
-                    mDialogTransitionAnimator.createActivityTransitionController(view));
-        });
+        view.setOnClickListener(v -> openTool(item, view));
         return view;
     }
 

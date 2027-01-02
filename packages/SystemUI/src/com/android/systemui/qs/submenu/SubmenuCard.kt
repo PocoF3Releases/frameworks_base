@@ -31,12 +31,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
@@ -44,7 +47,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.layout.LookaheadScope
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -54,9 +59,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.systemui.common.shared.model.Icon
-import com.android.systemui.common.ui.compose.Icon
-import com.android.systemui.cos.inFamily
+import com.android.systemui.qs.panels.shared.model.NothingQsPalette
+import com.android.systemui.qs.panels.ui.compose.AxQsValueSlider
+import com.android.systemui.qs.panels.ui.compose.ModularQsTheme
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.wifi.ui.compose.StyledWifiIcon
 import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiSignal
@@ -92,7 +99,6 @@ internal fun SubmenuCard(
             }
             val notice = submenu.notice
             val footer = submenu.footer
-            val content = submenu.content
             val sections = submenu.sections.filter { it.isShown }
             SubmenuHeader(
                 title = title,
@@ -106,36 +112,23 @@ internal fun SubmenuCard(
                 Modifier.fillMaxWidth()
                     .weight(1f, fill = false)
                     .heightIn(min = look.minListHeight)
-            if (content != null) {
-                // Not lazy, as views would be made anew each time they scroll back in.
-                Column(list.verticalScroll(rememberScrollState())) {
-                    if (notice != null) SubmenuNotice(notice, look)
-                    SubmenuContent(look, content)
-                    sections.forEachIndexed { index, section ->
-                        SubmenuSectionStart(section, look, isFirst = index == 0)
-                        section.rows.indices.forEach { SubmenuRowItem(section, it, submenu, look) }
-                    }
-                    if (footer != null) SubmenuFooter(footer, look)
+            LazyColumn(list) {
+                if (notice != null) {
+                    item(key = NOTICE_KEY) { SubmenuNotice(notice, look) }
                 }
-            } else {
-                LazyColumn(list) {
-                    if (notice != null) {
-                        item(key = NOTICE_KEY) { SubmenuNotice(notice, look) }
+                sections.forEachIndexed { index, section ->
+                    item(key = "$START_KEY${section.key}") {
+                        SubmenuSectionStart(section, look, isFirst = index == 0)
                     }
-                    sections.forEachIndexed { index, section ->
-                        item(key = "$START_KEY${section.key}") {
-                            SubmenuSectionStart(section, look, isFirst = index == 0)
-                        }
-                        itemsIndexed(
-                            section.rows,
-                            key = { _, row -> "${section.key}/${row.key}" },
-                        ) { rowIndex, _ ->
-                            SubmenuRowItem(section, rowIndex, submenu, look)
-                        }
+                    itemsIndexed(
+                        section.rows,
+                        key = { _, row -> "${section.key}/${row.key}" },
+                    ) { rowIndex, _ ->
+                        SubmenuRowItem(section, rowIndex, submenu, look)
                     }
-                    if (footer != null) {
-                        item(key = FOOTER_KEY) { SubmenuFooter(footer, look) }
-                    }
+                }
+                if (footer != null) {
+                    item(key = FOOTER_KEY) { SubmenuFooter(footer, look) }
                 }
             }
             SubmenuButtons(
@@ -194,25 +187,6 @@ private fun SubmenuHeader(
             Spacer(Modifier.width(12.dp))
             SubmenuSwitch(toggle, look)
         }
-    }
-}
-
-/** Gives views and composables of AOSP the colors of the card. */
-@Composable
-private fun SubmenuContent(look: SubmenuLook, content: @Composable () -> Unit) {
-    val typography = MaterialTheme.typography
-    MaterialTheme(
-        colorScheme =
-            MaterialTheme.colorScheme.copy(
-                primary = look.accent,
-                onPrimary = Color.White,
-                onSurface = look.content,
-                onSurfaceVariant = look.secondaryContent,
-            ),
-        typography = look.title.fontFamily?.let { typography.inFamily(it) } ?: typography,
-    ) {
-        // The details of AOSP expect one around them.
-        LookaheadScope { content() }
     }
 }
 
@@ -295,6 +269,7 @@ private fun SubmenuRowItem(
         look = look,
         onClick = { submenu.onRowClick(row) },
         onTrailingClick = { submenu.onRowTrailingClick(row) },
+        onSlide = { value, isFinished -> submenu.onRowSlide(row, value, isFinished) },
     )
     if (row.isActive && index < section.rows.lastIndex && look.rows.corner > 0.dp) {
         Spacer(Modifier.height(ActiveGap))
@@ -310,10 +285,22 @@ private fun SubmenuRowItem(
     look: SubmenuLook,
     onClick: () -> Unit,
     onTrailingClick: () -> Unit,
+    onSlide: (value: Float, isFinished: Boolean) -> Unit,
 ) {
     val rows = look.rows
     val top = if (isFirst) rows.corner else 0.dp
     val bottom = if (isLast) rows.corner else 0.dp
+    if (row.slider != null) {
+        SubmenuSliderRow(
+            row = row,
+            slider = row.slider,
+            shape = RoundedCornerShape(top, top, bottom, bottom),
+            look = look,
+            onTrailingClick = onTrailingClick,
+            onSlide = onSlide,
+        )
+        return
+    }
     val surface by
         animateColorAsState(
             if (row.isActive) rows.activeSurface else rows.surface,
@@ -379,15 +366,134 @@ private fun SubmenuRowItem(
     }
 }
 
+/** What [row] has a slider for, in the slider of the panel of the style. */
+@Composable
+private fun SubmenuSliderRow(
+    row: SubmenuRow,
+    slider: SubmenuSlider,
+    shape: Shape,
+    look: SubmenuLook,
+    onTrailingClick: () -> Unit,
+    onSlide: (value: Float, isFinished: Boolean) -> Unit,
+) {
+    // An upright one needs a screen that is high enough.
+    val upright =
+        look.largeSlider.takeIf {
+            slider.isLarge && LocalConfiguration.current.screenHeightDp >= UPRIGHT_MIN_HEIGHT
+        }
+    // Follows the finger, also where the value only changes once it is let go.
+    var dragged by remember(slider.value) { mutableStateOf<Float?>(null) }
+    var last by remember { mutableStateOf<Float?>(null) }
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = look.rows.inset)
+                .clip(shape)
+                .background(if (slider.isLarge) Color.Transparent else look.rows.surface)
+                .padding(horizontal = look.rows.padding, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (row.title.isNotEmpty() || row.trailing != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = row.title,
+                    style = look.rows.title,
+                    color = look.content,
+                    modifier = Modifier.weight(1f),
+                )
+                if (row.trailing != null) {
+                    SubmenuRowTrailing(row, row.trailing, look, onTrailingClick)
+                }
+            }
+        }
+        ModularQsTheme(
+            style = look.style,
+            nothingPalette = NothingQsPalette.TRANSLUCENT,
+            colorOsArtFill = false,
+            // Only for tiles, which a submenu does not have.
+            colorOsColorfulTiles = false,
+        ) {
+            AxQsValueSlider(
+                value = (dragged ?: slider.value).coerceIn(slider.range),
+                valueRange = slider.range,
+                onValueChange = {
+                    dragged = it
+                    last = it
+                    onSlide(it, false)
+                },
+                onValueChangeFinished = {
+                    last?.let { onSlide(it, true) }
+                    last = null
+                    dragged = null
+                },
+                label = slider.label,
+                vertical = upright != null,
+                enabled = slider.isEnabled,
+                hapticsViewModelFactory = slider.haptics,
+                icon = {
+                    SubmenuIcon(
+                        icon = slider.icon,
+                        tileSpec = slider.tileSpec,
+                        isActive = slider.value > slider.range.start,
+                        look = look,
+                        tint = LocalContentColor.current,
+                        modifier = it,
+                    )
+                },
+                modifier =
+                    if (upright != null) Modifier.size(upright)
+                    else Modifier.fillMaxWidth().height(look.sliderHeight),
+            )
+        }
+    }
+}
+
+/** [icon], or the one that the tile [tileSpec] has in the style. */
+@Composable
+private fun SubmenuIcon(
+    icon: Icon?,
+    tileSpec: String?,
+    isActive: Boolean,
+    look: SubmenuLook,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val own = tileSpec?.let { look.tileIcons?.tile(it, isActive) }
+    // Some of them are animated or have layers, which Compose can't load as a resource.
+    val drawable =
+        remember(context, own, icon) {
+            when {
+                own != null -> context.getDrawable(own)
+                icon is Icon.Loaded -> icon.drawable
+                icon is Icon.Resource -> context.getDrawable(icon.resId)
+                else -> null
+            }
+        } ?: return
+    Icon(rememberDrawablePainter(drawable), contentDescription = null, modifier, tint)
+}
+
 @Composable
 private fun SubmenuRowIcon(row: SubmenuRow, look: SubmenuLook) {
+    // Without an icon only the space for it is left, as for an option that isn't picked.
     val circle = look.rows.iconCircle
+    val hasIcon = row.icon != null || row.wifiLevel != null
     val tint = if (row.isActive) look.rows.activeIcon else look.content
     Box(
         modifier =
             if (circle != null) {
                 Modifier.size(circle.size)
-                    .background(if (row.isActive) circle.activeColor else circle.color, CircleShape)
+                    .background(
+                        when {
+                            !hasIcon -> Color.Transparent
+                            row.isActive -> circle.activeColor
+                            else -> circle.color
+                        },
+                        CircleShape,
+                    )
             } else {
                 Modifier.size(look.rows.iconSize)
             },
@@ -403,9 +509,14 @@ private fun SubmenuRowIcon(row: SubmenuRow, look: SubmenuLook) {
                 )
             }
         } else {
-            val own = row.tileSpec?.let { look.tileIcons?.tile(it, row.isActive) }
-            val icon = own?.let { Icon.Resource(it, contentDescription = null) } ?: row.icon
-            icon?.let { Icon(it, Modifier.size(look.rows.iconSize), tint) }
+            SubmenuIcon(
+                icon = row.icon,
+                tileSpec = row.tileSpec,
+                isActive = row.isActive,
+                look = look,
+                tint = tint,
+                modifier = Modifier.size(look.rows.iconSize),
+            )
         }
     }
 }
@@ -421,7 +532,8 @@ private fun SubmenuRowTrailing(
     when (trailing) {
         SubmenuTrailing.Lock ->
             Icon(
-                Icon.Resource(R.drawable.ic_qs_submenu_lock, contentDescription = null),
+                painterResource(R.drawable.ic_qs_submenu_lock),
+                contentDescription = null,
                 Modifier.size(TrailingIconSize),
                 color,
             )
@@ -434,10 +546,13 @@ private fun SubmenuRowTrailing(
                         .semantics { contentDescription = trailing.label },
                 contentAlignment = Alignment.CenterEnd,
             ) {
-                Icon(
-                    Icon.Resource(trailing.icon, contentDescription = null),
-                    Modifier.size(TrailingIconSize),
-                    color,
+                SubmenuIcon(
+                    icon = Icon.Resource(trailing.icon, contentDescription = null),
+                    tileSpec = null,
+                    isActive = false,
+                    look = look,
+                    tint = color,
+                    modifier = Modifier.size(TrailingIconSize),
                 )
             }
         is SubmenuTrailing.Toggle ->
@@ -599,6 +714,8 @@ private const val START_KEY = "start/"
 private const val FOOTER_KEY = "footer"
 /** An icon for Wi-Fi is wider than high, and as wide as the others. */
 private const val WIFI_HEIGHT_PART = .75f
+/** The height of a screen in dp that an upright slider fits on with the rest of the card. */
+private const val UPRIGHT_MIN_HEIGHT = 480
 private const val DISABLED_ALPHA = .4f
 
 private val SectionGap = 12.dp
