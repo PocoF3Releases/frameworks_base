@@ -221,8 +221,11 @@ fun ContentScope.BouncerContentLayout(
             when (layout) {
                 BouncerOverlayLayout.STANDARD_BOUNCER -> {
                     val look = LocalBouncerLook.current
-                    if (look != null) StyledStandardLayout(viewModel, look)
-                    else StandardLayout(viewModel = viewModel)
+                    if (look != null && !isBouncerSplitAtFold(viewModel)) {
+                        StyledStandardLayout(viewModel, look)
+                    } else {
+                        StandardLayout(viewModel = viewModel)
+                    }
                 }
                 BouncerOverlayLayout.BESIDE_USER_SWITCHER ->
                     BesideUserSwitcherLayout(viewModel = viewModel)

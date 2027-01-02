@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -34,8 +35,25 @@ import com.android.systemui.bouncer.ui.viewmodel.BouncerOverlayContentViewModel
 import com.android.systemui.bouncer.ui.viewmodel.PasswordBouncerViewModel
 import com.android.systemui.bouncer.ui.viewmodel.PatternBouncerViewModel
 import com.android.systemui.bouncer.ui.viewmodel.PinBouncerViewModel
+import com.android.systemui.fold.ui.viewmodel.FoldPostureViewModel
+import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 import com.android.systemui.style.SystemStyle
+
+/**
+ * Whether the bouncer is split around the fold of a phone that is half folded. None of the systems
+ * has pictures of that, so AOSP arranges it, with the keys and colors of the style.
+ */
+@Composable
+internal fun isBouncerSplitAtFold(viewModel: BouncerOverlayContentViewModel): Boolean {
+    val context = LocalContext.current
+    val fold =
+        rememberViewModel("foldViewModel", context) {
+            viewModel.foldPostureViewModelFactory.create(context.displayId)
+        }
+    return fold.foldPosture == FoldPostureViewModel.FoldPosture.Tabletop &&
+        viewModel.isFoldSplitRequired
+}
 
 /** The bouncer of a phone held upright, laid out like the one of the system that [look] is from. */
 @Composable
