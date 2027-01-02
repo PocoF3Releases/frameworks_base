@@ -69,7 +69,7 @@ internal fun shadeFrameColor(
     }
     if (!isTransparencyEnabled && ShadeColors.isBlackTheme(context)) return Color.Black
     val backdrop = frame.backdrop(isTransparencyEnabled, isNight)
-    if (!withScrim || !isTransparencyEnabled) return Color(backdrop)
+    if (!withScrim || !isTransparencyEnabled || !frame.hasScrim) return Color(backdrop)
     return Color(
         ColorUtils.compositeColors(backdrop, ShadeColors.shadePanelScrimBehind(context))
     )

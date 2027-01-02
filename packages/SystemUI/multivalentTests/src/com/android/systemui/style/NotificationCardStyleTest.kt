@@ -85,7 +85,7 @@ class NotificationCardStyleTest : SysuiTestCase() {
         NotificationCardStyle.set(SystemStyle.COLOR_OS, SystemStyle.HYPER_OS)
         assertThat(NotificationCardStyle.cornerRadius(resources, false, 1)).isEqualTo(32)
         assertThat(NotificationCardStyle.cornerRadius(resources, true, 1)).isEqualTo(48)
-        assertThat(NotificationCardStyle.gap(resources, 1)).isEqualTo(16)
+        assertThat(NotificationCardStyle.gap(resources, 1)).isEqualTo(18)
         assertThat(NotificationCardStyle.iconSize(resources, 80)).isEqualTo(64)
         assertThat(NotificationCardStyle.groupGap(resources, 1)).isEqualTo(1)
         NotificationCardStyle.set(SystemStyle.ONE_UI, SystemStyle.STOCK)
@@ -110,6 +110,15 @@ class NotificationCardStyleTest : SysuiTestCase() {
             NotificationCardStyle.set(SystemStyle.STOCK, SystemStyle.STOCK, shade = style)
             assertThat(NotificationCardStyle.isAlwaysDark(mContext))
                 .isEqualTo(style == SystemStyle.COLOR_OS)
+        }
+    }
+
+    @Test
+    fun expandButton_isPlainOnColorOsAndOneUi() {
+        for (style in SystemStyle.entries) {
+            NotificationCardStyle.set(cards = style, headsUp = SystemStyle.STOCK)
+            assertThat(NotificationCardStyle.hasPlainExpandButton())
+                .isEqualTo(style == SystemStyle.COLOR_OS || style == SystemStyle.ONE_UI)
         }
     }
 

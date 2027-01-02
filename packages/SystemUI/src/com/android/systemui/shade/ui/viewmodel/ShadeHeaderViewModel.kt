@@ -283,9 +283,6 @@ constructor(
         )
     }
 
-    /** Notifies that the button for the settings was clicked, which a styled header has. */
-    fun onSettingsClicked() = openSettings(Settings.ACTION_SETTINGS)
-
     /** Notifies that a styled header was asked for the settings of the notifications. */
     fun onNotificationSettingsClicked() = openSettings(Settings.ACTION_NOTIFICATION_SETTINGS)
 

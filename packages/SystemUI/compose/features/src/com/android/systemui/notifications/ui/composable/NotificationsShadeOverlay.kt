@@ -404,7 +404,7 @@ constructor(
         }
     }
 
-    /** The gear of ColorOS and One UI, for which HyperOS has no place. */
+    /** The button of ColorOS for the settings. The others have none in the header. */
     @Composable
     private fun SettingsButton(frame: ShadeFrame, viewModel: ShadeHeaderViewModel) {
         val notificationSettings = stringResource(R.string.notification_settings_button_description)
@@ -413,24 +413,15 @@ constructor(
             ShadeFrame.COLOR_OS ->
                 ShadeFrameButton(
                     frame = frame,
-                    icon = R.drawable.ic_settings_24dp,
+                    icon = R.drawable.notif_footer_btn_settings,
                     contentDescription = notificationSettings,
                     onClick = viewModel::onNotificationSettingsClicked,
                     longClickLabel =
                         stringResource(R.string.notification_history_button_description),
                     onLongClick = viewModel::onNotificationHistoryClicked,
                 )
-            // The footer has the settings of the notifications.
-            ShadeFrame.ONE_UI ->
-                ShadeFrameButton(
-                    frame = frame,
-                    icon = R.drawable.ic_settings_24dp,
-                    contentDescription =
-                        stringResource(R.string.accessibility_quick_settings_settings),
-                    onClick = viewModel::onSettingsClicked,
-                    longClickLabel = notificationSettings,
-                    onLongClick = viewModel::onNotificationSettingsClicked,
-                )
+            // The footer has the settings of the notifications, and HyperOS shows none.
+            ShadeFrame.ONE_UI,
             ShadeFrame.HYPER_OS -> {}
         }
     }

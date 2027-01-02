@@ -288,7 +288,8 @@ public class NotificationHeaderViewWrapper extends NotificationViewWrapper imple
         }
         final boolean dark = (context.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        final int pill = dark ? COS_DARK_EXPAND_PILL : COS_LIGHT_EXPAND_PILL;
+        final int pill = NotificationCardStyle.hasPlainExpandButton() ? NO_EXPAND_PILL
+                : dark ? COS_DARK_EXPAND_PILL : COS_LIGHT_EXPAND_PILL;
         final int text = context.getColor(com.android.internal.R.color.materialColorOnSurface);
         mExpandButton.setDefaultPillColor(pill);
         mExpandButton.setHighlightPillColor(pill);
@@ -296,6 +297,8 @@ public class NotificationHeaderViewWrapper extends NotificationViewWrapper imple
         mExpandButton.setHighlightTextColor(text);
     }
 
+    /** Clear, but not 0, which the button takes for no change. */
+    private static final int NO_EXPAND_PILL = 0x00FFFFFF;
     private static final int COS_LIGHT_EXPAND_PILL = 0x1F000000;
     private static final int COS_DARK_EXPAND_PILL = 0x33FFFFFF;
 

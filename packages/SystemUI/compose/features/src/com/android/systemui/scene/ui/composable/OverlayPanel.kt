@@ -71,6 +71,7 @@ import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.OverlayPanel.Colors
 import com.android.systemui.scene.ui.composable.OverlayPanel.rememberPanelExpansionMotion
+import com.android.systemui.shade.ui.ShadeColors
 import com.android.systemui.shade.ui.ShadeColors.shadePanel
 import com.android.systemui.shade.ui.composable.OverlayScrim
 import com.android.systemui.shade.ui.composable.ShadeFrameBackdrop
@@ -135,7 +136,15 @@ fun ContentScope.OverlayPanel(
         isDark = frame != null,
     ) {
         Box(modifier) {
-            OverlayScrim(showBackgroundColor = enableTransparency, onClicked = onScrimClicked)
+            // Colors that the user picked come with the scrim.
+            val hasScrim =
+                frame == null ||
+                    frame.hasScrim ||
+                    ShadeColors.hasOwnPanel(LocalContext.current, enableTransparency)
+            OverlayScrim(
+                showBackgroundColor = enableTransparency && hasScrim,
+                onClicked = onScrimClicked,
+            )
             // The scrim is below it, which the panels of Dual Shade share.
             frame?.let { ShadeFrameBackdrop(it, enableTransparency) }
 

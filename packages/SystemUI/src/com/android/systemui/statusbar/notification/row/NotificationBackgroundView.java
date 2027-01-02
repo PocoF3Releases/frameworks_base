@@ -386,7 +386,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
         mGlassBounds.set(bounds);
         LiquidGlass.drawRim(canvas, mGlassBounds, mCornerRadii,
-                getResources().getDisplayMetrics().density, /* darkEdge= */ !mCosGlass);
+                getResources().getDisplayMetrics().density,
+                /* darkEdge= */ mGlassCard && !mCosGlass);
     }
 
     /** Whether the style of the cards makes this one see-through glass, without Liquid Glass. */

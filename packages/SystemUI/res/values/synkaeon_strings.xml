@@ -397,6 +397,10 @@
     <string name="qs_media_tile_label">Media</string>
     <!-- Shown on the Media tile in the Remix panel style when nothing is playing. [CHAR LIMIT=30] -->
     <string name="qs_media_tile_idle">Nothing playing</string>
+    <!-- On the media card of the One UI panel style while nothing is playing. A tap on it plays the last song again. [CHAR LIMIT=30] -->
+    <string name="qs_media_play_last">Play last song</string>
+    <!-- The button below the notifications in the One UI style that clears all of them. [CHAR LIMIT=12] -->
+    <string name="shade_clear">Clear</string>
     <!-- Label of the Volume tile in Quick Settings, which sets the media volume. [CHAR LIMIT=20] -->
     <string name="qs_volume_tile_label">Volume</string>
     <!-- Shown on the Volume tile while the media volume is muted. [CHAR LIMIT=20] -->

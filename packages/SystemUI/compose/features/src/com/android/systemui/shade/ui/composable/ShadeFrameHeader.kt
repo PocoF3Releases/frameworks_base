@@ -7,6 +7,7 @@ package com.android.systemui.shade.ui.composable
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +32,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
@@ -219,19 +223,26 @@ private fun ContentScope.ColorOsHeader(
 ) {
     val frame = ShadeFrame.COLOR_OS
     Column(modifier.padding(horizontal = frame.headerMargin.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+        Row(Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
-                DateText(viewModel, headerStyle(frame, 12.dp, weight = 600))
-                ClockText(viewModel, headerStyle(frame, 36.dp, weight = 500), onClockClick)
+                val dateStyle = headerStyle(frame, 12.dp, weight = 600)
+                DateText(viewModel, dateStyle.copy(lineHeight = dateStyle.fontSize * 4 / 3))
+                Spacer(Modifier.height(4.dp))
+                val clockStyle = headerStyle(frame, 37.dp, weight = 600)
+                ClockText(
+                    viewModel,
+                    clockStyle.copy(lineHeight = clockStyle.fontSize),
+                    onClockClick,
+                )
             }
             // The circles line up with the date and the cards, and not what reacts around them.
-            Row(Modifier.offset(x = 7.dp, y = (-7).dp)) { buttons() }
+            Row(Modifier.offset(x = 7.dp, y = (-6).dp)) { buttons() }
         }
-        if (isFullWidth) ShadeFrameStatusRow(frame, viewModel, Modifier.height(40.dp))
+        if (isFullWidth) ShadeFrameStatusRow(frame, viewModel, Modifier.height(24.dp))
     }
 }
 
-/** The time, the date and the buttons in one row. */
+/** The time and the date in one row, its middle 49 below that of the status icons. */
 @Composable
 private fun OneUiHeader(
     viewModel: ShadeHeaderViewModel,
@@ -240,12 +251,12 @@ private fun OneUiHeader(
     buttons: @Composable () -> Unit,
 ) {
     val frame = ShadeFrame.ONE_UI
+    val statusBarHeight = with(LocalDensity.current) { viewModel.statusBarHeightPx.toDp() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             modifier
-                // 20 around the 34 of the row, which the buttons enlarge by 7 at each side
-                .padding(top = 13.dp)
+                .padding(top = maxOf(25.dp - statusBarHeight / 2, 4.dp))
                 .padding(start = frame.headerMargin.dp, end = (frame.headerMargin - 8).dp)
                 .heightIn(min = ButtonSize),
     ) {
@@ -364,7 +375,9 @@ private fun CarrierName(
     if (carrier.isNullOrBlank()) return
     Text(
         text = carrier.toString(),
-        style = headerStyle(frame, 12.dp, weight),
+        style =
+            if (frame == ShadeFrame.ONE_UI) headerStyle(frame, 13.dp, weight = 400)
+            else headerStyle(frame, 12.dp, weight),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
@@ -420,7 +433,7 @@ private fun ContentScope.PlainStatusIcons(
 }
 
 /**
- * A button for the end of a [ShadeFrameHeader]: an icon in a dark circle on ColorOS, and only the
+ * A button for the end of a [ShadeFrameHeader]: an icon in a glass circle on ColorOS, and only the
  * icon on One UI.
  */
 @Composable
@@ -447,13 +460,17 @@ fun ShadeFrameButton(
                 ),
     ) {
         if (hasCircle) {
-            Box(Modifier.size(34.dp).background(Color.Black.copy(alpha = .3f), CircleShape))
+            Box(
+                Modifier.size(34.dp)
+                    .background(Color.White.copy(alpha = .16f), CircleShape)
+                    .border(1.dp, CircleRim, CircleShape)
+            )
         }
         Icon(
             painter = painterResource(icon),
             contentDescription = contentDescription,
             tint = Color.White,
-            modifier = Modifier.size(if (hasCircle) 20.dp else 24.dp),
+            modifier = Modifier.size(if (hasCircle) 22.dp else 24.dp),
         )
     }
 }
@@ -472,6 +489,17 @@ private fun Modifier.headerClickable(
         onClick = onClick,
     )
 
+/** Lit from above and below, as the tiles of ColorOS are. */
+private val CircleRim =
+    Brush.verticalGradient(
+        0f to Color.White.copy(alpha = .5f),
+        .5f to Color.White.copy(alpha = .05f),
+        1f to Color.White.copy(alpha = .38f),
+    )
+
+private val HeaderShadow =
+    Shadow(color = Color.Black.copy(alpha = .3f), offset = Offset(0f, 1f), blurRadius = 4f)
+
 /** A white text in the font of [frame], which grows with the font size up to a limit. */
 @Composable
 private fun headerStyle(frame: ShadeFrame, size: Dp, weight: Int): TextStyle {
@@ -483,6 +511,8 @@ private fun headerStyle(frame: ShadeFrame, size: Dp, weight: Int): TextStyle {
         fontSize = size.toHeaderSp(),
         fontWeight = FontWeight(weight),
         letterSpacing = 0.em,
+        // The backdrop of One UI can be rather light.
+        shadow = HeaderShadow.takeIf { frame == ShadeFrame.ONE_UI },
         lineHeight = TextUnit.Unspecified,
     )
 }

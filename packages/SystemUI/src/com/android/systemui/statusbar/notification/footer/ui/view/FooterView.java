@@ -309,8 +309,12 @@ public class FooterView extends StackScrollerDecorView {
             return; // not initialized yet
         }
         // The round X has no text, its description still says what it does.
-        mClearAllButton.setText(mFrame != null && mFrame.getHasRoundClear()
-                ? "" : getContext().getString(mClearAllButtonTextId));
+        if (mFrame == null) {
+            mClearAllButton.setText(getContext().getString(mClearAllButtonTextId));
+        } else {
+            mClearAllButton.setText(mFrame.getHasRoundClear()
+                    ? "" : getContext().getString(R.string.shade_clear));
+        }
     }
 
     /** Set the accessibility content description for the "Clear all" button. */

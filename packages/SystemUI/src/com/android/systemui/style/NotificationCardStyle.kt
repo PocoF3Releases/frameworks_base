@@ -55,7 +55,7 @@ object NotificationCardStyle {
         Look(
             corner = 16,
             headsUpCorner = 16,
-            gap = 8,
+            gap = 9,
             iconSize = 32,
             light = longArrayOf(0xCCFFFFFF, 0xCCFFFFFF, 0xCCFFFFFF, 0xFFFFFFFF),
             dark = longArrayOf(0xCC333333, 0xCC333333, 0xCC333333, 0xFF333333),
@@ -71,7 +71,7 @@ object NotificationCardStyle {
             iconSize = 44,
             // One UI has no fill for a heads-up, but brings the colors of its blur into a narrow
             // range. Over our blur these fills come close to that.
-            light = longArrayOf(0x8CFFFFFF, 0xEBFAFAFF, 0xA6FCFCFF, 0xFFFCFCFF),
+            light = longArrayOf(0xB3FFFFFF, 0xEBFAFAFF, 0xA6FCFCFF, 0xFFFCFCFF),
             dark = longArrayOf(0x4D000000, 0xCC010102, 0xA6262628, 0xFF2C2D31),
         )
 
@@ -90,6 +90,8 @@ object NotificationCardStyle {
      * light theme it is bright enough for dark text on the darkest backdrop.
      */
     private const val HYPER_OS_GLASS = 0x1FFFFFFF
+    /** The same of ColorOS, which is dark in both themes. */
+    private const val COLOR_OS_GLASS = 0x1FFFFFFF
     private const val HYPER_OS_GLASS_LIGHT = 0xB3FFFFFF.toInt()
 
     private const val LIGHT_HEADS_UP_EDGE = 0x14000000
@@ -165,7 +167,12 @@ object NotificationCardStyle {
     /** Whether a card that rests in the shade is see-through glass with a lit rim. */
     @JvmStatic
     fun hasGlassInShade(): Boolean =
-        cards == SystemStyle.HYPER_OS && shade == SystemStyle.HYPER_OS
+        cards == shade && (cards == SystemStyle.HYPER_OS || cards == SystemStyle.COLOR_OS)
+
+    /** Whether the button to expand a card is only an arrow, without a pill behind it. */
+    @JvmStatic
+    fun hasPlainExpandButton(): Boolean =
+        cards == SystemStyle.ONE_UI || cards == SystemStyle.COLOR_OS
 
     private fun look(style: SystemStyle): Look? =
         when (style) {
@@ -208,7 +215,11 @@ object NotificationCardStyle {
     fun fill(isHeadsUp: Boolean, place: Place, isNight: Boolean, @ColorInt default: Int): Int {
         val look = look(if (isHeadsUp) headsUp else cards) ?: return default
         if (!isHeadsUp && place == Place.SHADE && hasGlassInShade()) {
-            return if (isNight) HYPER_OS_GLASS else HYPER_OS_GLASS_LIGHT
+            return when {
+                cards == SystemStyle.COLOR_OS -> COLOR_OS_GLASS
+                isNight -> HYPER_OS_GLASS
+                else -> HYPER_OS_GLASS_LIGHT
+            }
         }
         return (if (isNight) look.dark else look.light)[place.ordinal].toInt()
     }

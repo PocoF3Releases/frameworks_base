@@ -41,7 +41,12 @@ enum class ShadeFrame(
     val section: ShadeLabel,
     /** The line that is there without notifications. */
     val empty: ShadeLabel,
-    /** What lies on the dimmed blur, in the light and in the dark theme. */
+    /**
+     * Whether the blur has the scrim of the system shade below the backdrop. Without it the
+     * backdrop tones the blur down alone.
+     */
+    val hasScrim: Boolean,
+    /** What lies on the blur, in the light and in the dark theme. */
     private val lightBackdrop: Long,
     private val darkBackdrop: Long,
     /** What takes the place of the blur where there is none. */
@@ -51,29 +56,31 @@ enum class ShadeFrame(
         SystemStyle.COLOR_OS,
         cardMargin = 16,
         headerMargin = 24,
-        cardsTop = 9,
-        footerBottom = 32,
+        cardsTop = 17,
+        footerBottom = 48,
         hasDarkCards = true,
         section = ShadeLabel(size = 24f, weight = 600, start = 4),
         empty = ShadeLabel(size = 16f, weight = 500, alpha = .3f),
-        lightBackdrop = 0x00000000,
-        darkBackdrop = 0x00000000,
+        hasScrim = false,
+        lightBackdrop = 0x91000000,
+        darkBackdrop = 0x91000000,
         solidBackdrop = 0xFF1A1A1A,
     ),
-    // One UI brings the colors of the blur into a range from 34, or 40 in the light theme. This
-    // lifts the black of the dimmed blur to the same values.
+    // One UI brings the colors of the blur into a range: from 34 to 175, or from 40 to 206 in the
+    // light theme. These do the same.
     ONE_UI(
         SystemStyle.ONE_UI,
         cardMargin = 14,
-        headerMargin = 26,
-        // The header has the rest, as its button is larger than it looks.
-        cardsTop = 1,
-        footerBottom = 6,
+        headerMargin = 27,
+        cardsTop = 2,
+        // The buttons look 6 higher up, as they are larger than that.
+        footerBottom = 17,
         hasDarkCards = false,
         section = ShadeLabel(size = 13f, weight = 600, height = 40, start = 14),
         empty = ShadeLabel(size = 17f, weight = 400, alpha = .7f),
-        lightBackdrop = 0x3CAAAAAA,
-        darkBackdrop = 0x33AAAAAA,
+        hasScrim = false,
+        lightBackdrop = 0x59737373,
+        darkBackdrop = 0x724C4C4C,
         solidBackdrop = 0xFF252525,
     ),
     HYPER_OS(
@@ -85,12 +92,13 @@ enum class ShadeFrame(
         hasDarkCards = false,
         section = ShadeLabel(size = 18f, weight = 400, start = 12),
         empty = ShadeLabel(size = 15f, weight = 400, alpha = .4f),
+        hasScrim = true,
         lightBackdrop = 0xAD262626,
         darkBackdrop = 0xAD262626,
         solidBackdrop = 0xFF1B1B1B,
     );
 
-    /** The color of the backdrop, over the dimmed blur or, if not [isBlurred], instead of it. */
+    /** The color of the backdrop, over the blur or, if not [isBlurred], instead of it. */
     @ColorInt
     fun backdrop(isBlurred: Boolean, isNight: Boolean): Int =
         when {
@@ -104,14 +112,29 @@ enum class ShadeFrame(
         (cardMargin * resources.displayMetrics.density).roundToInt()
 
     /**
-     * The space below the footer in dp, which has to end above a navigation bar that is
-     * [navigationBar] dp high.
+     * The space below the footer in dp for a [navigationBar] that is as many dp high. The footer
+     * keeps its place beside the handle for gestures, and ends above a bar with buttons.
      */
     fun footerSpace(navigationBar: Float): Float =
-        maxOf(footerBottom.toFloat(), navigationBar + FOOTER_ABOVE_BAR)
+        if (navigationBar <= MAX_HANDLE_BAR) footerBottom.toFloat()
+        else maxOf(footerBottom.toFloat(), navigationBar + FOOTER_ABOVE_BAR)
+
+    /**
+     * The space in dp between the [statusBar] with its height and the first row of Quick Settings,
+     * which is where the system has it on the screen.
+     */
+    fun panelTop(statusBar: Float): Float =
+        when (this) {
+            // The middle of the row is 49 below that of the status icons.
+            ONE_UI -> maxOf(27f - statusBar / 2, 4f)
+            COLOR_OS -> maxOf(38.5f - statusBar, 0f)
+            HYPER_OS -> 16f
+        }
 
     companion object {
         @VisibleForTesting const val FOOTER_ABOVE_BAR = 4f
+        /** The height of a navigation bar that only has the handle for gestures. */
+        private const val MAX_HANDLE_BAR = 32f
 
         /** The frame of [style], null for the stock shade. */
         @JvmStatic
