@@ -210,6 +210,23 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
         return dialog;
     }
 
+    /** Shows the controls in a dialog that has their layout already, in place of an own one. */
+    public void attach(@NonNull SystemUIDialog dialog) {
+        mDialog = dialog;
+        onCreate(dialog, /* savedInstanceState= */ null);
+    }
+
+    /** Opens the settings for hearing devices from {@code dialog}. */
+    public void openSettings(@NonNull SystemUIDialog dialog) {
+        mUiEventLogger.log(HearingDevicesUiEvent.HEARING_DEVICES_SETTINGS_CLICK, mLaunchSourceId);
+        final Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_DETAILS_SETTINGS)
+                .putExtra(Intent.EXTRA_COMPONENT_NAME,
+                        ACCESSIBILITY_HEARING_AIDS_COMPONENT_NAME.flattenToString())
+                .setPackage(mQSSettingsPackageRepository.getSettingsPackageName());
+        startActivityWithTransition(intent,
+                mDialogTransitionAnimator.createActivityTransitionController(dialog));
+    }
+
     @Override
     public void onDeviceItemGearClicked(@NonNull DeviceItem deviceItem, @NonNull View view) {
         mUiEventLogger.log(HearingDevicesUiEvent.HEARING_DEVICES_GEAR_CLICK, mLaunchSourceId);
@@ -291,16 +308,7 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
                 R.layout.hearing_devices_tile_dialog, null));
         dialog.setNegativeButton(
                 R.string.hearing_devices_settings_button,
-                (dialogInterface, which) -> {
-                    mUiEventLogger.log(HearingDevicesUiEvent.HEARING_DEVICES_SETTINGS_CLICK,
-                            mLaunchSourceId);
-                    final Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_DETAILS_SETTINGS)
-                            .putExtra(Intent.EXTRA_COMPONENT_NAME,
-                                    ACCESSIBILITY_HEARING_AIDS_COMPONENT_NAME.flattenToString())
-                            .setPackage(mQSSettingsPackageRepository.getSettingsPackageName());
-                    startActivityWithTransition(intent,
-                            mDialogTransitionAnimator.createActivityTransitionController(dialog));
-                },
+                (dialogInterface, which) -> openSettings(dialog),
                 /* dismissOnClick = */ false
         );
         dialog.setPositiveButton(
@@ -332,6 +340,10 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
             mLocalBluetoothManager.getEventManager().registerCallback(this);
 
             mMainExecutor.execute(() -> {
+                // A dialog that only holds the views can be closed again by now.
+                if (dialog.findViewById(R.id.device_list) == null) {
+                    return;
+                }
                 setupDeviceListView(dialog, hearingDeviceItemList);
                 setupPairNewDeviceButton(dialog);
                 if (com.android.settingslib.flags.Flags.hearingDevicesSeparatedPresetControl()) {

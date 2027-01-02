@@ -22,6 +22,7 @@ import com.android.systemui.flashlight.shared.logger.flashlightLogger
 import com.android.systemui.flashlight.ui.viewmodel.flashlightSlicerViewModelFactory
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.mainCoroutineContext
+import com.android.systemui.qs.submenu.mockStyledSubmenus
 import com.android.systemui.shade.data.repository.shadeDialogContextInteractor
 import com.android.systemui.statusbar.phone.systemUIDialogFactory
 import org.mockito.kotlin.mock
@@ -35,6 +36,7 @@ val Kosmos.flashlightDialogDelegate: FlashlightDialogDelegate by
             dialogTransitionAnimator,
             flashlightSlicerViewModelFactory,
             flashlightLogger,
+            { mockStyledSubmenus },
         )
     }
 
@@ -47,6 +49,7 @@ val Kosmos.flashlightDialogDelegateWithMockAnimator: FlashlightDialogDelegate by
             mockDialogTransitionAnimator,
             flashlightSlicerViewModelFactory,
             flashlightLogger,
+            { mockStyledSubmenus },
         )
     }
 

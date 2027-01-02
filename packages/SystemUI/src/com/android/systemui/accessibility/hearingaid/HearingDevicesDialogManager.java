@@ -28,9 +28,12 @@ import com.android.systemui.animation.TransitionAnimator;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
+import com.android.systemui.qs.submenu.StyledSubmenus;
 import com.android.systemui.statusbar.phone.SystemUIDialog;
 
 import com.google.common.util.concurrent.ListenableFuture;
+
+import dagger.Lazy;
 
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -52,6 +55,7 @@ public class HearingDevicesDialogManager {
     private final HearingDevicesChecker mDevicesChecker;
     private final Executor mBackgroundExecutor;
     private final Executor mMainExecutor;
+    private final Lazy<StyledSubmenus> mStyledSubmenus;
 
     @Inject
     public HearingDevicesDialogManager(
@@ -59,12 +63,14 @@ public class HearingDevicesDialogManager {
             HearingDevicesDialogDelegate.Factory dialogFactory,
             HearingDevicesChecker devicesChecker,
             @Background Executor backgroundExecutor,
-            @Main Executor mainExecutor) {
+            @Main Executor mainExecutor,
+            Lazy<StyledSubmenus> styledSubmenus) {
         mDialogTransitionAnimator = dialogTransitionAnimator;
         mDialogFactory = dialogFactory;
         mDevicesChecker = devicesChecker;
         mBackgroundExecutor = backgroundExecutor;
         mMainExecutor = mainExecutor;
+        mStyledSubmenus = styledSubmenus;
     }
 
     /**
@@ -94,8 +100,14 @@ public class HearingDevicesDialogManager {
                 });
         pairedHearingDeviceCheckTask.addListener(() -> {
             try {
-                mDialog = mDialogFactory.create(!pairedHearingDeviceCheckTask.get(),
-                        launchSourceId).createDialog();
+                final boolean showPairNewDevice = !pairedHearingDeviceCheckTask.get();
+                if (launchSourceId == HearingDevicesUiEventLogger.LAUNCH_SOURCE_QS_TILE
+                        && mStyledSubmenus.get().showHearingDevices(
+                                () -> mDialogFactory.create(showPairNewDevice, launchSourceId),
+                                expandable)) {
+                    return;
+                }
+                mDialog = mDialogFactory.create(showPairNewDevice, launchSourceId).createDialog();
 
                 if (expandable != null) {
                     DialogTransitionAnimator.Controller controller =

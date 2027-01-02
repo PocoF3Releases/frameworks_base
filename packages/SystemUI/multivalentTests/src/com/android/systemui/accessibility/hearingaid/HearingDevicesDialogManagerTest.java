@@ -30,6 +30,7 @@ import androidx.test.filters.SmallTest;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.animation.DialogTransitionAnimator;
 import com.android.systemui.animation.Expandable;
+import com.android.systemui.qs.submenu.StyledSubmenus;
 import com.android.systemui.statusbar.phone.SystemUIDialog;
 import com.android.systemui.util.concurrency.FakeExecutor;
 import com.android.systemui.util.time.FakeSystemClock;
@@ -67,6 +68,8 @@ public class HearingDevicesDialogManagerTest extends SysuiTestCase {
     private SystemUIDialog mDialog;
     @Mock
     private HearingDevicesChecker mDevicesChecker;
+    @Mock
+    private StyledSubmenus mStyledSubmenus;
 
     private HearingDevicesDialogManager mManager;
 
@@ -80,7 +83,8 @@ public class HearingDevicesDialogManagerTest extends SysuiTestCase {
                 mDialogFactory,
                 mDevicesChecker,
                 mBackgroundExecutor,
-                mMainExecutor
+                mMainExecutor,
+                () -> mStyledSubmenus
         );
     }
 

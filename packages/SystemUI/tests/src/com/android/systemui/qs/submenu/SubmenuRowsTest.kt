@@ -125,6 +125,47 @@ class SubmenuRowsTest : SysuiTestCase() {
         assertThat(rows[1].summary).isEqualTo("State 2")
     }
 
+    @Test
+    fun cast_searchesWhileThereIsNoDevice() {
+        val section = castDeviceSections(emptyList(), context).single()
+
+        assertThat(section.isLoading).isTrue()
+        assertThat(section.isShown).isTrue()
+    }
+
+    @Test
+    fun cast_deviceWithoutName_isNotBlank() {
+        val devices = listOf(CastDeviceRow(key = "0/", name = ""))
+        val row = castDeviceSections(devices, context).single().rows.single()
+
+        assertThat(row.title).isNotEmpty()
+    }
+
+    @Test
+    fun cast_connected_canBeEnded() {
+        val rows = castConnectionSections("TV", context).single().rows
+
+        assertThat(rows[0].title).isEqualTo("TV")
+        assertThat(rows[0].isActive).isTrue()
+        assertThat(rows[1].key).isEqualTo(DISCONNECT_KEY)
+    }
+
+    @Test
+    fun hotspot_canOnlyBeTurnedOnWhereItWorks() {
+        assertThat(HotspotSubmenuState().canChange).isTrue()
+        assertThat(HotspotSubmenuState(isStarting = true).canChange).isFalse()
+        assertThat(HotspotSubmenuState(isDataSaverOn = true).canChange).isFalse()
+        assertThat(HotspotSubmenuState(isEnabled = true, isDataSaverOn = true).canChange).isTrue()
+    }
+
+    @Test
+    fun hotspot_withoutName_hasItsLabel() {
+        val row = hotspotSections(HotspotSubmenuState(), context).single().rows.single()
+
+        assertThat(row.title).isEqualTo(context.getString(R.string.quick_settings_hotspot_label))
+        assertThat(row.summary).isEqualTo(context.getString(R.string.switch_bar_off))
+    }
+
     private fun device(address: String, type: DeviceItemType): DeviceItem {
         val device = mock<CachedBluetoothDevice> { on { this.address } doReturn address }
         return DeviceItem(

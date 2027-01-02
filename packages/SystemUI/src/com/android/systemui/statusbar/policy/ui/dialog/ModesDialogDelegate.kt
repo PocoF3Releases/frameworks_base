@@ -164,7 +164,7 @@ constructor(
                         .showModes(
                             viewModel.get(),
                             expandable,
-                            onMoreSettings = ::openSettings,
+                            onSettings = ::openSettings,
                             onStopped = { currentDialog = null },
                         )
                 if (currentDialog != null) return@withContext

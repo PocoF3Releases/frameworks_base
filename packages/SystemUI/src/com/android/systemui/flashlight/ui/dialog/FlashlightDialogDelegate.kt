@@ -39,12 +39,14 @@ import com.android.systemui.flashlight.shared.logger.FlashlightLogger
 import com.android.systemui.flashlight.ui.composable.FlashlightSliderContainer
 import com.android.systemui.flashlight.ui.viewmodel.FlashlightSliderViewModel
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.qs.submenu.StyledSubmenus
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.create
 import com.android.systemui.util.Assert
+import dagger.Lazy
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.withContext
@@ -59,6 +61,7 @@ constructor(
     private val dialogTransitionAnimator: DialogTransitionAnimator,
     private val viewModelFactory: FlashlightSliderViewModel.Factory,
     private val logger: FlashlightLogger,
+    private val styledSubmenus: Lazy<StyledSubmenus>,
 ) : SystemUIDialog.Delegate {
     private var currentDialog: SystemUIDialog? = null
 
@@ -141,6 +144,18 @@ constructor(
         // Dialogs shown by the DialogTransitionAnimator must be created and shown on the main
         // thread, so we post it to the UI handler.
         withContext(mainCoroutineContext) {
+            if (currentDialog == null) {
+                currentDialog =
+                    styledSubmenus
+                        .get()
+                        .showFlashlight(
+                            viewModelFactory,
+                            expandable,
+                            onStopped = { currentDialog = null },
+                        )
+                if (currentDialog != null) return@withContext
+            }
+
             // Create the dialog if necessary
             currentDialog = createDialog()
 

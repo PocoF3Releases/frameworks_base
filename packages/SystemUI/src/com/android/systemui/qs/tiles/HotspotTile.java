@@ -45,11 +45,14 @@ import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
 import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements;
 import com.android.systemui.qs.logging.QSLogger;
+import com.android.systemui.qs.submenu.StyledSubmenus;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.policy.DataSaverController;
 import com.android.systemui.statusbar.policy.HotspotController;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
+
+import dagger.Lazy;
 
 import javax.inject.Inject;
 
@@ -60,6 +63,8 @@ public class HotspotTile extends SecureQSTile<BooleanState> {
     private final HotspotController mHotspotController;
     private final DataSaverController mDataSaverController;
     private final UserManager mUserManager;
+    private final KeyguardStateController mKeyguardStateController;
+    private final Lazy<StyledSubmenus> mStyledSubmenus;
 
     private final HotspotAndDataSaverCallbacks mCallbacks = new HotspotAndDataSaverCallbacks();
     private boolean mListening;
@@ -78,13 +83,16 @@ public class HotspotTile extends SecureQSTile<BooleanState> {
             HotspotController hotspotController,
             DataSaverController dataSaverController,
             UserManager userManager,
-            KeyguardStateController keyguardStateController
+            KeyguardStateController keyguardStateController,
+            Lazy<StyledSubmenus> styledSubmenus
     ) {
         super(host, uiEventLogger, backgroundLooper, mainHandler, falsingManager, metricsLogger,
                 statusBarStateController, activityStarter, qsLogger, keyguardStateController);
         mHotspotController = hotspotController;
         mDataSaverController = dataSaverController;
         mUserManager = userManager;
+        mKeyguardStateController = keyguardStateController;
+        mStyledSubmenus = styledSubmenus;
         mHotspotController.observe(this, mCallbacks);
         mDataSaverController.observe(this, mCallbacks);
     }
@@ -112,6 +120,26 @@ public class HotspotTile extends SecureQSTile<BooleanState> {
     @Override
     public Intent getLongClickIntent() {
         return new Intent(Settings.ACTION_WIFI_TETHER_SETTING);
+    }
+
+    @Override
+    protected void handleLongClick(@Nullable Expandable expandable) {
+        // What an admin has restricted is explained in the settings.
+        if (mState.disabledByPolicy || mState.state == Tile.STATE_UNAVAILABLE
+                || !mStyledSubmenus.get().isAvailable()) {
+            super.handleLongClick(expandable);
+            return;
+        }
+        // The settings need the device to be unlocked, and so does what stands in for them.
+        if (mKeyguardStateController.isShowing()) {
+            mActivityStarter.postQSRunnableDismissingKeyguard(() -> showSubmenu(null));
+        } else {
+            showSubmenu(expandable);
+        }
+    }
+
+    private void showSubmenu(@Nullable Expandable expandable) {
+        mUiHandler.post(() -> mStyledSubmenus.get().showHotspot(expandable));
     }
 
     @Override

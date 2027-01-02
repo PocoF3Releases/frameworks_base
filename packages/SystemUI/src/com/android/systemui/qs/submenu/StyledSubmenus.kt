@@ -13,12 +13,14 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
 import android.view.WindowManager
+import com.android.systemui.accessibility.hearingaid.HearingDevicesDialogDelegate
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.back.BackAnimationSpec
 import com.android.systemui.bluetooth.ui.viewModel.BluetoothDetailsContentViewModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.flashlight.ui.viewmodel.FlashlightSliderViewModel
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.qs.panels.data.repository.AxQsSettingsRepository
 import com.android.systemui.qs.shared.style.LiquidGlassShade
@@ -58,10 +60,16 @@ constructor(
     private val activityStarter: ActivityStarter,
     private val internetFactory: InternetSubmenu.Factory,
     private val bluetoothFactory: BluetoothSubmenu.Factory,
+    private val hotspotFactory: HotspotSubmenu.Factory,
     @Application private val applicationScope: CoroutineScope,
     @Main private val mainContext: CoroutineContext,
 ) {
     private var current: SystemUIDialog? = null
+    private var lastUpdates: Job? = null
+
+    /** Whether the panel has a style with submenus, for what has to be known before. */
+    val isAvailable: Boolean
+        get() = settingsRepository.style.value?.hasSubmenus == true
 
     /** Returns whether it is shown, as all others do. */
     fun showInternet(
@@ -85,10 +93,26 @@ constructor(
     fun showModes(
         viewModel: ModesDialogViewModel,
         expandable: Expandable?,
-        onMoreSettings: (SystemUIDialog) -> Unit,
+        onSettings: (SystemUIDialog) -> Unit,
         onStopped: () -> Unit,
     ): SystemUIDialog? =
-        show(expandable, onStopped) { ModesSubmenu(it, viewModel) { onMoreSettings(it.dialog) } }
+        show(expandable, onStopped) { ModesSubmenu(it, viewModel) { onSettings(it.dialog) } }
+
+    /** Returns the dialog as [showModes] does. */
+    fun showFlashlight(
+        sliderFactory: FlashlightSliderViewModel.Factory,
+        expandable: Expandable?,
+        onStopped: () -> Unit,
+    ): SystemUIDialog? =
+        show(expandable, onStopped) { FlashlightSubmenu(it, sliderFactory.create()) }
+
+    fun showHotspot(expandable: Expandable?): Boolean =
+        show(expandable) { hotspotFactory.create(it) } != null
+
+    fun showHearingDevices(
+        controls: () -> HearingDevicesDialogDelegate,
+        expandable: Expandable?,
+    ): Boolean = show(expandable) { HearingDevicesSubmenu(it, controls()) } != null
 
     private fun show(
         expandable: Expandable?,
@@ -151,7 +175,14 @@ constructor(
         }
 
         override fun onStart(dialog: SystemUIDialog) {
-            job = applicationScope.launch(mainContext) { submenu.activate() }
+            // They can share what they listen with, which is only free once the last one ended.
+            val last = lastUpdates
+            job =
+                applicationScope.launch(mainContext) {
+                    last?.join()
+                    submenu.activate()
+                }
+            lastUpdates = job
         }
 
         override fun onStop(dialog: SystemUIDialog) {
