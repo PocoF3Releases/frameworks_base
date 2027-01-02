@@ -71,7 +71,8 @@ class AppLockerHelper @Inject constructor(
     private val lockStateListener = object : IAppLockStateListener.Stub() {
         override fun onAppLockStateChanged(packageName: String, locked: Boolean) {
             if (packageName.isBlank()) return
-            hasLockCache[packageName] = locked
+            // The keys hold the user too, which this callback does not know
+            hasLockCache.keys.removeAll { it.startsWith("$packageName:") }
             clearSessionCacheFor(packageName)
             if (!locked) {
                 val suffix = ":$packageName"
@@ -158,14 +159,17 @@ class AppLockerHelper @Inject constructor(
 
     fun getState(packageName: String): AppLockState = getState(packageName, UserHandle.USER_SYSTEM)
 
-    fun getState(packageName: String, userId: Int): AppLockState {
+    fun getState(packageName: String, userId: Int): AppLockState =
+        queryState(packageName, userId) ?: AppLockState.NONE
+
+    private fun queryState(packageName: String, userId: Int): AppLockState? {
         if (packageName.isBlank()) return AppLockState.NONE
         val manager = sandboxManager ?: return AppLockState.NONE
         try {
             return manager.getAppLockState(packageName, userId)
         } catch (e: RuntimeException) {
             Log.w(TAG, "getState failed", e)
-            return AppLockState.NONE
+            return null
         }
     }
 
@@ -173,7 +177,8 @@ class AppLockerHelper @Inject constructor(
         if (packageName.isBlank()) return false
         val cacheKey = "$packageName:$userId"
         hasLockCache[cacheKey]?.let { return it }
-        val hasLock = getState(packageName, userId).hasAppLock()
+        // Ask again next time if the service did not answer
+        val hasLock = queryState(packageName, userId)?.hasAppLock() ?: return false
         hasLockCache[cacheKey] = hasLock
         return hasLock
     }

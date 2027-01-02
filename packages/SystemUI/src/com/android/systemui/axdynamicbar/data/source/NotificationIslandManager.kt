@@ -4,6 +4,8 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.app.Person
 import android.content.Context
+import android.os.UserHandle
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.res.R
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
@@ -23,9 +25,14 @@ import com.android.systemui.axdynamicbar.model.IslandEvent
 import com.android.systemui.axdynamicbar.model.RecordingState
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.settings.UserTracker
+import com.android.systemui.statusbar.NotificationListener
+import com.android.systemui.statusbar.NotificationLockscreenUserManager
 import com.android.systemui.util.ScrimUtils
+import dagger.Lazy
 import java.util.Objects
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -44,6 +51,10 @@ class NotificationIslandManager
 constructor(
     @Application private val context: Context,
     @Application private val applicationScope: CoroutineScope,
+    private val lockscreenUserManager: Lazy<NotificationLockscreenUserManager>,
+    private val notificationListener: Lazy<NotificationListener>,
+    private val userTracker: UserTracker,
+    @Main private val mainExecutor: Executor,
 ) {
     companion object {
         private const val TAG = "NotificationIslandManager"
@@ -256,6 +267,13 @@ constructor(
 
             override fun onNotificationPosted(sbn: StatusBarNotification, isSilent: Boolean) {
                 if (!listening) return
+                // The listener gets the notifications of every user
+                if (
+                    sbn.userId != UserHandle.USER_ALL &&
+                        !lockscreenUserManager.get().isCurrentProfile(sbn.userId)
+                ) {
+                    return
+                }
                 val pkg = sbn.packageName ?: return
                 val extras = sbn.notification?.extras ?: return
 
@@ -634,16 +652,39 @@ constructor(
             }
         }
 
+    private val userCallback =
+        object : UserTracker.Callback {
+            override fun onUserChanged(newUser: Int, userContext: Context) {
+                clearEvents()
+                // Calls, timers and the like of this user that are running already
+                val active =
+                    try {
+                        notificationListener.get().activeNotifications
+                    } catch (e: RuntimeException) {
+                        null
+                    }
+                active?.filter { it.isOngoing }?.forEach {
+                    scrimListener.onNotificationPosted(it, true)
+                }
+            }
+        }
+
     fun startListening() {
         if (listening) return
         listening = true
         ScrimUtils.get().addListener(scrimListener)
+        userTracker.addCallback(userCallback, mainExecutor)
     }
 
     fun stopListening() {
         if (!listening) return
         listening = false
         ScrimUtils.get().removeListener(scrimListener)
+        userTracker.removeCallback(userCallback)
+        clearEvents()
+    }
+
+    private fun clearEvents() {
         seenSignatures.clear()
         activeNotificationKeys.clear()
         appLabelCache.evictAll()

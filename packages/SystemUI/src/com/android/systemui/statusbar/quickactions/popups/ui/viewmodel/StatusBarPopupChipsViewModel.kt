@@ -39,6 +39,7 @@ import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shared.system.ActivityManagerWrapper
 import com.android.systemui.shared.system.TaskStackChangeListener
 import com.android.systemui.shared.system.TaskStackChangeListeners
+import com.android.systemui.statusbar.NotificationLockscreenUserManager
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
 import com.android.systemui.statusbar.quickactions.alarm.ui.viewmodel.AlarmPopupChipViewModel
 import com.android.systemui.statusbar.quickactions.charging.ui.viewmodel.ChargingPopupChipViewModel
@@ -55,6 +56,7 @@ import com.android.systemui.statusbar.quickactions.popups.shared.model.PopupCont
 import com.android.systemui.statusbar.quickactions.popups.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.popups.shared.model.QuickActionChipModel
 import com.android.systemui.statusbar.quickactions.stopwatch.ui.viewmodel.StopwatchPopupChipViewModel
+import dagger.Lazy
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -78,6 +80,7 @@ constructor(
     @Application private val context: Context,
     private val keyguardTransitionInteractor: KeyguardTransitionInteractor,
     private val keyguardInteractor: KeyguardInteractor,
+    private val lockscreenUserManager: Lazy<NotificationLockscreenUserManager>,
     private val shadeInteractor: ShadeInteractor,
     private val homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor,
     private val callState: IslandCallState,
@@ -220,11 +223,21 @@ constructor(
                 !isShadeCoveringIsland &&
                 (if (isForLockscreen) isOnLockscreen && isLockscreenEnabled else !isOnLockscreen)
 
+    /** Whether the lock screen may show what a notification says, by the user's settings. */
+    private fun areNotificationContentsAllowed(): Boolean {
+        val manager = lockscreenUserManager.get()
+        val user = manager.currentUserId
+        return !manager.isLockscreenPublicMode(user) ||
+            (manager.shouldShowLockscreenNotifications() &&
+                manager.userAllowsPrivateNotificationsInPublic(user))
+    }
+
     /**
      * Whether this chip may show over a locked screen. Notification contents, the clipboard and the
      * recent apps stay private until the device is unlocked.
      */
     private fun QuickActionChipModel.PopupChip.isAllowedOnLockscreen(): Boolean {
+        if (popupContent is PopupContentModel.LiveScore) return areNotificationContentsAllowed()
         val content = popupContent as? PopupContentModel.SystemEvent ?: return true
         return when (content.kind) {
             SystemEventKind.Charging,

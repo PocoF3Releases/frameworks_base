@@ -16,6 +16,7 @@
 
 package com.android.systemui.globalactions;
 
+import android.os.Looper;
 import android.widget.ListAdapter;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -358,7 +359,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     private MyUsersAdapter mUsersAdapter;
     private String[] mActions;
 
-    private final ContentObserver mPowerMenuActionsObserver = new ContentObserver(null) {
+    private final ContentObserver mPowerMenuActionsObserver = new ContentObserver(
+            new Handler(Looper.getMainLooper())) {
         @Override
         public void onChange(boolean selfChange) {
             mActions = loadPowerMenuActions();
@@ -596,7 +598,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         mActions = loadPowerMenuActions();
         mContext.getContentResolver().registerContentObserver(
                 LineageSettings.Secure.getUriFor(LineageSettings.Secure.POWER_MENU_ACTIONS),
-                false, mPowerMenuActionsObserver);
+                false, mPowerMenuActionsObserver, UserHandle.USER_ALL);
 
         mConfigurationController.addCallback(this);
     }
@@ -818,6 +820,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
     @VisibleForTesting
     void createActionItems() {
+        // The observer does not run when the user is switched
+        mActions = loadPowerMenuActions();
+
         // Simple toggle style if there's no vibrator, otherwise use a tri-state
         if (!mHasVibrator) {
             mSilentModeAction = new SilentModeToggleAction();
@@ -2934,7 +2939,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             Intent intent = new Intent(mContext, ControlsActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK)
                     .putExtra(ControlsUiController.EXTRA_ANIMATE, true);
-            mContext.startActivity(intent);
+            // Only over the lock screen if the controls may be used there
+            final boolean overLockscreen = mControlsComponent.getVisibility()
+                    == ControlsComponent.Visibility.AVAILABLE;
+            mActivityStarter.startActivity(intent, true /* dismissShade */,
+                    null /* animationController */, overLockscreen);
         }
 
         @Override

@@ -4,6 +4,7 @@ import android.app.Notification
 import android.media.AudioManager
 import android.net.Uri
 import android.provider.Settings.Global
+import android.service.notification.NotificationListenerService
 import com.android.systemui.axdynamicbar.data.IslandEventRepository
 import com.android.systemui.axdynamicbar.model.IslandEvent
 import com.android.systemui.axdynamicbar.model.IslandState
@@ -18,10 +19,13 @@ import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.shade.data.repository.ShadeRepository
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.KeyguardIndicationController
+import com.android.systemui.statusbar.NotificationListener
+import com.android.systemui.statusbar.NotificationLockscreenUserManager
 import com.android.systemui.statusbar.StatusBarState
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.statusbar.policy.ZenModeController
 import com.android.systemui.util.settings.GlobalSettings
+import dagger.Lazy
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +56,8 @@ constructor(
     private val zenModeController: ZenModeController,
     private val globalSettings: GlobalSettings,
     private val audioManager: AudioManager,
+    private val lockscreenUserManager: Lazy<NotificationLockscreenUserManager>,
+    private val notificationListener: Lazy<NotificationListener>,
 ) : IslandActions {
     private val _uiState = MutableStateFlow(IslandUiState())
     val uiState: StateFlow<IslandUiState> = _uiState.asStateFlow()
@@ -63,6 +69,43 @@ constructor(
     @Volatile private var overlayImeVisible = false
 
     private val dismissedEventIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    // Trust, such as by a watch, can come and go while the lock screen shows
+    private val canDismissLockscreen =
+        MutableStateFlow(keyguardStateController.canDismissLockScreen())
+
+    /** Follows the lock screen notification settings for events that show a notification. */
+    private fun isHiddenWhileLocked(event: IslandEvent): Boolean {
+        val sbn =
+            when (event) {
+                is IslandEvent.PromotedOngoing -> event.sbn
+                is IslandEvent.Call -> event.sbn
+                else -> return false
+            }
+        if (canDismissLockscreen.value) return false
+        val manager = lockscreenUserManager.get()
+        // The choice for the notification's channel comes before the one of the app
+        val ranking = NotificationListenerService.Ranking()
+        val override =
+            if (notificationListener.get().currentRanking?.getRanking(sbn.key, ranking) == true) {
+                ranking.lockscreenVisibilityOverride
+            } else {
+                NotificationListenerService.Ranking.VISIBILITY_NO_OVERRIDE
+            }
+        val visibility =
+            if (override == NotificationListenerService.Ranking.VISIBILITY_NO_OVERRIDE) {
+                sbn.notification.visibility
+            } else {
+                minOf(override, sbn.notification.visibility)
+            }
+        return when (visibility) {
+            Notification.VISIBILITY_SECRET -> true
+            Notification.VISIBILITY_PUBLIC -> !manager.shouldShowLockscreenNotifications()
+            else ->
+                !manager.shouldShowLockscreenNotifications() ||
+                    !manager.userAllowsPrivateNotificationsInPublic(sbn.userId)
+        }
+    }
 
     private val _eventOwnerPackages = MutableStateFlow<Set<String>>(emptySet())
     /** Apps owning a live event, which close into the island rather than their icon. */
@@ -196,6 +239,10 @@ constructor(
                     _isKeyguardFadingAway.value = keyguardStateController.isKeyguardFadingAway
                 }
 
+                override fun onUnlockedChanged() {
+                    canDismissLockscreen.value = keyguardStateController.canDismissLockScreen()
+                }
+
                 override fun onPrimaryBouncerShowingChanged() {
                     _isBouncerShowing.value = keyguardStateController.isPrimaryBouncerShowing
                 }
@@ -275,7 +322,8 @@ constructor(
                 settings.disabledEventTypes,
                 _isOnKeyguard,
                 repository.foregroundApp.packages,
-            ) { raw, _, kg, foreground ->
+                canDismissLockscreen,
+            ) { raw, _, kg, foreground, _ ->
                 val enabled = raw.filter { settings.isEventEnabled(it) }
                 _eventOwnerPackages.value =
                     if (kg) emptySet()
@@ -290,6 +338,7 @@ constructor(
                     e.id !in dismissedEventIds &&
                         
                         !(onKeyguard && e is IslandEvent.Notification) &&
+                        !(onKeyguard && isHiddenWhileLocked(e)) &&
                         
                         !(onKeyguard && e is IslandEvent.Charging) &&
                         

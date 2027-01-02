@@ -673,7 +673,7 @@
         <service
             android:name=".synkaeon.onthego.OnTheGoService"
             android:foregroundServiceType="camera"
-            android:exported="true" />
+            android:exported="false" />
 
         <receiver android:name=".SysuiRestartReceiver"
             android:exported="false">
