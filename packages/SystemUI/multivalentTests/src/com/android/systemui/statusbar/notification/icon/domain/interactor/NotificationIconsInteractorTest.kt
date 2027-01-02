@@ -20,6 +20,7 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryBypassRepository
+import com.android.systemui.keyguard.domain.interactor.AodSettings
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.notifications.data.model.ActiveBundleModel
 import com.android.systemui.notifications.data.model.ActiveNotificationModel
@@ -34,10 +35,13 @@ import com.android.systemui.statusbar.notification.shared.byAssociatedNotifModel
 import com.android.systemui.statusbar.notification.shared.byIconIsAmbient
 import com.android.systemui.statusbar.notification.shared.byIconNotifKey
 import com.android.systemui.testKosmos
+import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.util.mockito.eq
+import com.android.systemui.util.settings.fakeSettings
 import com.android.wm.shell.bubbles.bubbles
 import com.android.wm.shell.bubbles.bubblesOptional
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -229,6 +233,23 @@ class AlwaysOnDisplayNotificationIconsInteractorTest : SysuiTestCase() {
                 kosmos.getPopulatedActiveNotificationsStore()
             testIcons =
                 activeNotificationListRepository.activeNotifications.value.getPipelineModels()
+        }
+    }
+
+    @Test
+    fun withoutIconsOnTheAod_empty() {
+        testScope.runTest {
+            val filteredSet by collectLastValue(underTest.aodNotifs)
+            runCurrent()
+            assertThat(filteredSet).isNotEmpty()
+
+            kosmos.fakeSettings.putIntForUser(
+                AodSettings.SHOW_NOTIFICATION_ICONS,
+                0,
+                kosmos.userRepository.getSelectedUserInfo().id,
+            )
+            runCurrent()
+            assertThat(filteredSet).isEmpty()
         }
     }
 

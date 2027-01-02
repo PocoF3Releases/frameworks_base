@@ -32,7 +32,13 @@ class AodSettings @Inject constructor(private val repository: SecureSettingsRepo
     /** Whether the cards of At a Glance are there, such as events and the music. */
     val areCardsShown: Flow<Boolean> = repository.boolSetting(SHOW_CARDS, defaultValue = true)
 
+    /** Whether the notifications are there as icons or as a number. */
+    val areNotificationIconsShown: Flow<Boolean> =
+        repository.boolSetting(SHOW_NOTIFICATION_ICONS, defaultValue = true)
+
     companion object {
+        const val SHOW_NOTIFICATION_ICONS = "aod_show_notification_icons"
+
         const val SHOW_CARDS = "aod_show_cards"
 
         /** ClockStyle reads it too, for the date of our clocks. */

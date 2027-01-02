@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.notification.icon.domain.interactor
 
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryBypassInteractor
+import com.android.systemui.keyguard.domain.interactor.aodSettings
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.testDispatcher
@@ -31,6 +32,7 @@ val Kosmos.alwaysOnDisplayNotificationIconsInteractor by Fixture {
         bgContext = testDispatcher,
         deviceEntryBypassInteractor = deviceEntryBypassInteractor,
         iconsInteractor = notificationIconsInteractor,
+        aodSettings = aodSettings,
     )
 }
 

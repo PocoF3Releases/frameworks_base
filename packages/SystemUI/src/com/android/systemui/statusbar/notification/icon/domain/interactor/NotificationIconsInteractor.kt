@@ -20,6 +20,7 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryBypassInteractor
 import com.android.systemui.kairos.util.Either
 import com.android.systemui.kairos.util.mergeSecond
+import com.android.systemui.keyguard.domain.interactor.AodSettings
 import com.android.systemui.notifications.data.model.ActiveBundleModel
 import com.android.systemui.notifications.data.model.ActiveNotificationEntryModel
 import com.android.systemui.notifications.data.model.ActiveNotificationGroupModel
@@ -225,17 +226,26 @@ constructor(
     @Background bgContext: CoroutineContext,
     deviceEntryBypassInteractor: DeviceEntryBypassInteractor,
     iconsInteractor: NotificationIconsInteractor,
+    aodSettings: AodSettings,
 ) {
     val aodNotifs: Flow<Set<ActiveNotificationIconModel>> =
-        deviceEntryBypassInteractor.isBypassEnabled
-            .flatMapLatest { isBypassEnabled ->
-                iconsInteractor.filteredNotifSet(
-                    showAmbient = false,
-                    showDismissed = false,
-                    showRepliedMessages = false,
-                    showPulsing = !isBypassEnabled,
-                    showAodPromoted = false,
-                )
+        combine(
+                aodSettings.areNotificationIconsShown,
+                deviceEntryBypassInteractor.isBypassEnabled,
+                ::Pair,
+            )
+            .flatMapLatest { (areShown, isBypassEnabled) ->
+                if (areShown) {
+                    iconsInteractor.filteredNotifSet(
+                        showAmbient = false,
+                        showDismissed = false,
+                        showRepliedMessages = false,
+                        showPulsing = !isBypassEnabled,
+                        showAodPromoted = false,
+                    )
+                } else {
+                    flowOf(emptySet())
+                }
             }
             .flowOn(bgContext)
 }
