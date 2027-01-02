@@ -134,8 +134,15 @@ class FaceAuthenticationClient
 
     @Override
     protected void stopHalOperation() {
+        final ISenseService daemon = getFreshDaemon();
+        if (daemon == null) {
+            // It died while the cancel was waiting
+            onError(BiometricFaceConstants.FACE_ERROR_HW_UNAVAILABLE, 0 /* vendorCode */);
+            mCallback.onClientFinished(this, false /* success */);
+            return;
+        }
         try {
-            getFreshDaemon().cancel();
+            daemon.cancel();
         } catch (RemoteException e) {
             Slog.e(TAG, "Remote exception when requesting cancel", e);
             onError(BiometricFaceConstants.FACE_ERROR_HW_UNAVAILABLE, 0 /* vendorCode */);

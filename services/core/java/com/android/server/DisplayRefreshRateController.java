@@ -112,8 +112,10 @@ public final class DisplayRefreshRateController {
                     mAppRefreshRateConfigMap.remove(packageName);
                 }
                 mHandler.post(() -> {
-                    saveConfigIntoSettingsLocked();
-                    updateRefreshRateLocked(mSystemExService.getTopFullscreenPackage());
+                    synchronized (mConfigLock) {
+                        saveConfigIntoSettingsLocked();
+                        updateRefreshRateLocked(mSystemExService.getTopFullscreenPackage());
+                    }
                 });
             }
         }
@@ -125,8 +127,10 @@ public final class DisplayRefreshRateController {
                     logD("unsetRefreshRateForPackage, packageName: " + packageName);
                     mAppRefreshRateConfigMap.remove(packageName);
                     mHandler.post(() -> {
-                        saveConfigIntoSettingsLocked();
-                        updateRefreshRateLocked(mSystemExService.getTopFullscreenPackage());
+                        synchronized (mConfigLock) {
+                            saveConfigIntoSettingsLocked();
+                            updateRefreshRateLocked(mSystemExService.getTopFullscreenPackage());
+                        }
                     });
                 }
             }

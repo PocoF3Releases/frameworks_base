@@ -140,7 +140,9 @@ public class AutoAODService extends SystemService {
         @Override
         public void onAlarm() {
             Slog.v(TAG, "onAlarm");
-            mHandler.post(() -> setAutoAODActive(mIsNextActivate));
+            // Setting the next alarm below changes mIsNextActivate
+            final boolean activate = mIsNextActivate;
+            mHandler.post(() -> setAutoAODActive(activate));
             if (mMode == MODE_TIME || mMode >= MODE_MIXED_SUNSET)
                 mHandler.post(() -> maybeActivateTime(false));
             else
@@ -265,6 +267,18 @@ public class AutoAODService extends SystemService {
                     .getSharedPreferences(prefsFile, Context.MODE_PRIVATE);
             mHandler.post(() -> initState(true));
         }
+    }
+
+    @Override
+    public void onUserSwitching(TargetUser from, TargetUser to) {
+        // Each user has an own schedule. There are no preferences before the boot completed.
+        if (mSharedPreferences == null) return;
+        mHandler.post(() -> {
+            mActive = Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.DOZE_ALWAYS_ON, 0, UserHandle.USER_CURRENT) == 1;
+            mOverrideOnce = false;
+            initState();
+        });
     }
 
     /**

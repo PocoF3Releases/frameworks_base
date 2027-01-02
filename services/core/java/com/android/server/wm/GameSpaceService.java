@@ -84,6 +84,8 @@ public final class GameSpaceService extends SystemService {
     public void onUserSwitching(TargetUser from, TargetUser to) {
         final int userId = to.getUserIdentifier();
         mHandler.post(() -> {
+            // Ends the game mode and the charging hold for the user who leaves
+            if (mOverlayActive) mGameStateDispatcher.endSession(mCurrentUserId);
             mOverlayActive = false;
             mCurrentGame = null;
             cancelPendingBoost();

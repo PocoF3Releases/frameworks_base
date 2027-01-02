@@ -59,6 +59,20 @@ class GameStateDispatcher {
         updateBypassCharge(active);
     }
 
+    /** Like the end of a game, for a user who is no longer the current one. */
+    void endSession(int userId) {
+        Settings.Secure.putIntForUser(mContext.getContentResolver(), KEY_GAMING_MODE_ACTIVE, 0,
+                userId);
+        stopGameSession(userId);
+        updateBypassCharge(false);
+        if (Settings.System.getIntForUser(mContext.getContentResolver(),
+                KEY_POWER_MODE_PERF_BY_USER, 0, userId) != 1) {
+            Settings.System.putIntForUser(mContext.getContentResolver(), KEY_POWER_MODE_PERF, 0,
+                    userId);
+            SystemProperties.set(KEY_POWER_MODE_PERF, "0");
+        }
+    }
+
     void boostGame(boolean enable) {
         final int perfByUser = Settings.System.getIntForUser(mContext.getContentResolver(),
                 KEY_POWER_MODE_PERF_BY_USER, 0, UserHandle.USER_CURRENT);

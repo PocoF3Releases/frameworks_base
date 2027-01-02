@@ -5,6 +5,11 @@
 
 package com.android.server;
 
+import android.content.ComponentName;
+import android.content.pm.PackageManager;
+import android.os.SystemProperties;
+import android.util.Slog;
+import com.android.internal.util.synkaeon.RecentsProviderUtils;
 import static android.content.Intent.ACTION_SCREEN_OFF;
 import static android.content.Intent.ACTION_SCREEN_ON;
 import static android.content.Intent.ACTION_USER_PRESENT;
@@ -170,6 +175,19 @@ public class SynkaeonSystemExService extends SystemService {
             mLauncherApps = getContext().getSystemService(LauncherApps.class);
         }
 
+        private void enableStockLauncher() {
+            final ComponentName stock =
+                    RecentsProviderUtils.getDefaultRecentsComponent(getContext());
+            if (stock == null) return;
+            try {
+                getContext().getPackageManager().setApplicationEnabledSetting(
+                        stock.getPackageName(),
+                        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, 0 /* flags */);
+            } catch (IllegalArgumentException e) {
+                Slog.w(TAG, "No stock launcher " + stock, e);
+            }
+        }
+
         @Override
         public void onPackageAdded(String packageName, UserHandle user) {
             // Do nothing
@@ -189,6 +207,12 @@ public class SynkaeonSystemExService extends SystemService {
             }
 
             SynkaeonSystemExService.this.onPackageRemoved(packageName);
+            // Any app could take the name of an uninstalled launcher, and its permissions with it
+            if (user.isSystem() && RecentsProviderUtils.isOverridePackage(packageName)) {
+                SystemProperties.set(RecentsProviderUtils.PROP_RECENTS_COMPONENT, "");
+                // It is turned off while another one is in use, which left no home screen
+                enableStockLauncher();
+            }
         }
 
         @Override
@@ -226,10 +250,9 @@ public class SynkaeonSystemExService extends SystemService {
                     onScreenOff();
                     break;
                 case ACTION_SCREEN_ON:
+                    onScreenOn();
                     if (!mHandledUnlock && !mKeyguardManager.isKeyguardLocked()) {
                         onScreenUnlocked();
-                    } else {
-                        onScreenOn();
                     }
                     break;
                 case ACTION_USER_PRESENT:

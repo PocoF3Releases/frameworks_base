@@ -2412,6 +2412,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         }
     }
 
+    /** The lock screen allows a gesture the same actions as Quick Tap. */
+    private boolean canPerformGestureAction(Action action) {
+        return action != null && action != Action.NOTHING
+                && (canQuickTapRunWithScreenOff(action)
+                        || (isScreenOn() && canPerformKeyAction(action)));
+    }
+
     private void performKeyAction(Action action, KeyEvent event, String actionSetting) {
         // By default, pass INVOCATION_TYPE_UNKNOWN to launch assistant.
         performKeyAction(action, event, actionSetting, AssistUtils.INVOCATION_TYPE_UNKNOWN);
@@ -7369,15 +7376,17 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         mShakeGestures = ShakeGestureService.getInstance(mContext, new ShakeGestureService.ShakeGesturesCallbacks() {
             @Override
             public void onShake() {
-                if (mShakeGestureAction == Action.NOTHING)
-                    return;
-                long now = SystemClock.uptimeMillis();
-                KeyEvent event = new KeyEvent(now, now, KeyEvent.ACTION_DOWN,
-                        KeyEvent.KEYCODE_SYSRQ, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
-                        KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_TOUCHSCREEN);
-                performKeyAction(mShakeGestureAction, event,
-                        LineageSettings.System.KEY_SHAKE_GESTURE_ACTION);
-                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, "Shake Gesture");
+                mHandler.post(() -> {
+                    final Action action = mShakeGestureAction;
+                    if (!canPerformGestureAction(action)) return;
+                    long now = SystemClock.uptimeMillis();
+                    KeyEvent event = new KeyEvent(now, now, KeyEvent.ACTION_DOWN,
+                            KeyEvent.KEYCODE_SYSRQ, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
+                            KeyEvent.FLAG_FROM_SYSTEM, InputDevice.SOURCE_TOUCHSCREEN);
+                    performKeyAction(action, event,
+                            LineageSettings.System.KEY_SHAKE_GESTURE_ACTION);
+                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, "Shake Gesture");
+                });
             }
         });
         mShakeGestures.onStart();
@@ -7396,7 +7405,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                 mHandler.post(() -> {
                     final Action action = mThreeFingersSwipeAction;
                     if (generation != mThreeFingersGestureGeneration || mThreeFingersGameSuppressed
-                            || action == null || action == Action.NOTHING) {
+                            || !canPerformGestureAction(action)) {
                         return;
                     }
                     long now = SystemClock.uptimeMillis();
@@ -7983,6 +7992,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             mThreeFingersGestureGeneration++;
         }
         mHandler.post(this::updatePointerEventListeners);
+        if (mShakeGestures != null) mHandler.post(mShakeGestures::onUserSwitched);
         mKeyguardDelegate.setCurrentUser(newUserId);
         StatusBarManagerInternal statusBar = getStatusBarManagerInternal();
         if (statusBar != null) {
