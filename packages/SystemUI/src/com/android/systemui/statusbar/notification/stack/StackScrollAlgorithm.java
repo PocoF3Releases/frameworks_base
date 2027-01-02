@@ -783,7 +783,9 @@ public class StackScrollAlgorithm {
                 if (!ambientState.isExpansionChanging()) {
                     final float footerEnd =
                             stackTop + viewState.getYTranslation() + view.getIntrinsicHeight();
-                    final boolean noSpaceForFooter = footerEnd > ambientState.getStackCutoff();
+                    // A pinned footer has its place at the end of the stack.
+                    final boolean noSpaceForFooter = !isFooterPinned(ambientState)
+                            && footerEnd > ambientState.getStackCutoff();
                     ((FooterView.FooterViewState) viewState).hideContent =
                             noSpaceForFooter || (ambientState.isClearAllInProgress()
                                     && !hasNonClearableNotifs(algorithmState));
@@ -859,6 +861,31 @@ public class StackScrollAlgorithm {
         setLocation(view.getViewState(), algorithmState.mCurrentYPosition, i);
         viewState.setYTranslation(viewState.getYTranslation() + stackTop,
                 "StackScrollAlgorithm.updateChild.stackTop");
+        if (view instanceof FooterView) {
+            pinFooter(view, (FooterView.FooterViewState) viewState, ambientState);
+        }
+    }
+
+    private static boolean isFooterPinned(AmbientState ambientState) {
+        // The cards of the pile keep free of the footer, which comes after them.
+        return ambientState.isFooterPinned()
+                && ambientState.getPileMode() == ColorOsPileStyle.MODE_OFF;
+    }
+
+    /**
+     * Keeps the footer at the bottom of the stack if it is pinned. It is there without scrolling
+     * once the end of the list is reached, so nothing is left below it then.
+     */
+    private static void pinFooter(ExpandableView view, FooterView.FooterViewState viewState,
+            AmbientState ambientState) {
+        viewState.overCards = false;
+        if (!SceneContainerFlag.isEnabled() || !ambientState.isFooterPinned()) return;
+        final float top = viewState.getYTranslation();
+        final float pinnedTop = ambientState.getStackCutoff() - view.getIntrinsicHeight();
+        if (top > pinnedTop && !isFooterPinned(ambientState)) return;
+        // Less than a pixel is from rounding.
+        viewState.overCards = top > pinnedTop + 1f;
+        viewState.setYTranslation(pinnedTop, "StackScrollAlgorithm.pinFooter");
     }
 
     @VisibleForTesting

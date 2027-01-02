@@ -130,6 +130,17 @@ public class AmbientState implements Dumpable {
         mCollapsedCards = collapsedCards;
     }
 
+    private boolean mIsFooterPinned;
+
+    /** Whether the footer stays at the bottom of the stack while the notifications scroll. */
+    public boolean isFooterPinned() {
+        return mIsFooterPinned;
+    }
+
+    public void setFooterPinned(boolean isFooterPinned) {
+        mIsFooterPinned = isFooterPinned;
+    }
+
     /** What the pile of ColorOS did in the last pass, one of the modes in ColorOsPileStyle. */
     public int getPileMode() {
         return mPileMode;

@@ -33,6 +33,7 @@ import static org.mockito.Mockito.verify;
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.View.OnClickListener;
 import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -40,6 +41,8 @@ import androidx.test.filters.SmallTest;
 
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.res.R;
+import com.android.systemui.style.NotificationCardStyle;
+import com.android.systemui.style.SystemStyle;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -188,5 +191,58 @@ public class FooterViewTest extends SysuiTestCase {
         mView.setClearAllButtonVisible(/* visible= */ false, /* animate= */ false);
         assertThat(mView.findSecondaryView().getVisibility()).isEqualTo(View.INVISIBLE);
         assertFalse(mView.findSecondaryView().isFocusable());
+    }
+
+    private void setFrame(SystemStyle style) {
+        NotificationCardStyle.set(SystemStyle.STOCK, SystemStyle.STOCK, style);
+        mView.updateColors();
+    }
+
+    private int visibilityOf(int id) {
+        return mView.findViewById(id).getVisibility();
+    }
+
+    @Test
+    public void frame_hasTheButtonsOfItsStyle_andGivesTheStockOnesBack() {
+        final OnClickListener settings = mock(OnClickListener.class);
+        final OnClickListener history = mock(OnClickListener.class);
+        mView.setSettingsButtonClickListener(settings);
+        mView.setHistoryButtonClickListener(history);
+        mView.setClearAllButtonText(R.string.clear_all_notifications_text);
+        mView.setClearAllButtonVisible(true, /* animate= */ false);
+        final TextView clear = mView.findViewById(R.id.dismiss_text);
+        final TextView settingsButton = mView.findViewById(R.id.settings_button);
+        final float stockSize = clear.getTextSize();
+        try {
+            for (SystemStyle style : new SystemStyle[] {
+                    SystemStyle.COLOR_OS, SystemStyle.HYPER_OS}) {
+                setFrame(style);
+                assertThat(visibilityOf(R.id.settings_button)).isEqualTo(View.GONE);
+                assertThat(visibilityOf(R.id.history_button)).isEqualTo(View.GONE);
+                assertThat(clear.getText().toString()).isEmpty();
+                // The settings are still there.
+                clearInvocations(settings);
+                clear.performLongClick();
+                verify(settings).onClick(clear);
+            }
+
+            setFrame(SystemStyle.ONE_UI);
+            assertThat(visibilityOf(R.id.settings_button)).isEqualTo(View.VISIBLE);
+            assertThat(visibilityOf(R.id.history_button)).isEqualTo(View.GONE);
+            assertThat(clear.getText().toString()).isNotEmpty();
+            assertThat(settingsButton.getText().toString()).isNotEmpty();
+            settingsButton.performLongClick();
+            verify(history).onClick(settingsButton);
+
+            setFrame(SystemStyle.STOCK);
+            assertThat(visibilityOf(R.id.settings_button)).isEqualTo(View.VISIBLE);
+            assertThat(visibilityOf(R.id.history_button)).isEqualTo(View.VISIBLE);
+            assertThat(settingsButton.getText().toString()).isEmpty();
+            assertThat(settingsButton.isLongClickable()).isFalse();
+            assertThat(clear.isLongClickable()).isFalse();
+            assertThat(clear.getTextSize()).isEqualTo(stockSize);
+        } finally {
+            NotificationCardStyle.set(SystemStyle.STOCK, SystemStyle.STOCK);
+        }
     }
 }

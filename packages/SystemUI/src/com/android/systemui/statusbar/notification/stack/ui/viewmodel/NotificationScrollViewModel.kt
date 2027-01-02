@@ -299,6 +299,12 @@ constructor(
             .map { shadeMode -> shadeMode != ShadeMode.Dual }
             .distinctUntilChanged()
 
+    /** Whether the notifications have a shade of their own. */
+    val isDualShade: Flow<Boolean> =
+        shadeModeInteractor.shadeModeFlow
+            .map { shadeMode -> shadeMode == ShadeMode.Dual }
+            .distinctUntilChanged()
+
     data class SidePaddingConfig(
         /** The base side paddings without aligning to the QQS tiles. */
         val basePadding: Int,

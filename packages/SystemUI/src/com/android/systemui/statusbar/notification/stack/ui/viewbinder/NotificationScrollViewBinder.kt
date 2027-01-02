@@ -34,6 +34,8 @@ import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationScrollViewModel
+import com.android.systemui.style.ShadeFrame
+import com.android.systemui.style.SystemStyles
 import com.android.systemui.util.kotlin.FlowDumperImpl
 import com.android.systemui.util.kotlin.buildDisposableHandle
 import com.android.systemui.util.kotlin.launchAndDispose
@@ -41,6 +43,7 @@ import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
 
@@ -165,12 +168,25 @@ constructor(
                 viewModel.suppressHeightUpdates.collectTraced { view.suppressHeightUpdates(it) }
             }
 
+            // The frame of a system style is only around a shade of its own. In the single shade the
+            // cards line up with Quick Settings.
+            val resources = view.asView().resources
+            val frame =
+                combine(viewModel.isDualShade, SystemStyles.shade(view.asView().context)) {
+                    isDualShade,
+                    style ->
+                    ShadeFrame.of(style).takeIf { isDualShade }
+                }
             launch {
-                viewModel.sidePaddingConfig.collectLatestTraced {
-                    (baseSidePadding, alignToInnerQqsTiles) ->
-                    view.setSidePaddingConfig(baseSidePadding, alignToInnerQqsTiles)
+                combine(viewModel.sidePaddingConfig, frame, ::Pair).collectLatestTraced {
+                    (config, currentFrame) ->
+                    view.setSidePaddingConfig(
+                        currentFrame?.cardMarginPx(resources) ?: config.basePadding,
+                        config.alignToInnerQqsTiles,
+                    )
                 }
             }
+            launch { frame.collectTraced { view.setFooterPinned(it != null) } }
 
             launchAndDispose {
                 buildDisposableHandle {

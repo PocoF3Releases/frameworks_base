@@ -30,6 +30,10 @@ import com.android.systemui.statusbar.notification.emptyshade.ui.shared.flag.Sho
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView
 import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.stack.ExpandableViewState
+import com.android.systemui.style.NotificationCardStyle
+import com.android.systemui.style.ShadeFrame
+import com.android.systemui.style.ShadeLabelView
+import com.android.systemui.style.SystemStyle
 
 /**
  * View representing the content in the notification shade when there are no notifications.
@@ -48,6 +52,9 @@ class EmptyShadeIconView @JvmOverloads constructor(context: Context, attrs: Attr
 
     private lateinit var textView: TextView
     private lateinit var iconView: ImageView
+    private lateinit var styledText: ShadeLabelView
+
+    private var message: String? = null
 
     private val launchableViewDelegate =
         LaunchableViewDelegate(this) { visibility: Int? -> super.setVisibility(visibility!!) }
@@ -57,6 +64,7 @@ class EmptyShadeIconView @JvmOverloads constructor(context: Context, attrs: Attr
         super.onFinishInflate()
         textView = findViewById(R.id.text)
         iconView = findViewById(R.id.icon)
+        styledText = ShadeLabelView(textView)
     }
 
     override fun setVisibility(visibility: Int) {
@@ -76,7 +84,19 @@ class EmptyShadeIconView @JvmOverloads constructor(context: Context, attrs: Attr
     }
 
     fun setText(text: String) {
-        textView.text = text
+        message = text
+        updateText()
+    }
+
+    private fun updateText() {
+        val message = message ?: return
+        val isStockLine = message == context.getString(R.string.caught_up_shade_text)
+        textView.text =
+            if (isStockLine && NotificationCardStyle.shade != SystemStyle.STOCK) {
+                context.getString(R.string.empty_shade_text)
+            } else {
+                message
+            }
     }
 
     fun setIcon(icon: Icon) {
@@ -92,6 +112,11 @@ class EmptyShadeIconView @JvmOverloads constructor(context: Context, attrs: Attr
     fun setContentColor(@ColorInt color: Int) {
         textView.setTextColor(color)
         iconView.setColorFilter(color)
+        // The systems that the shade can look like have a plain line without an icon.
+        val frame = ShadeFrame.of(NotificationCardStyle.shade)
+        iconView.visibility = if (frame == null) View.VISIBLE else View.GONE
+        styledText.update(frame, frame?.empty)
+        updateText()
     }
 
     public override fun createExpandableViewState(): ExpandableViewState {

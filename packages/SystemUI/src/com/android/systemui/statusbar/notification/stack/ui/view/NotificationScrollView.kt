@@ -152,6 +152,12 @@ interface NotificationScrollView {
      */
     fun setCollapsedCards(cards: Int)
 
+    /**
+     * Sets whether the footer stays at the bottom of the space for the stack, with the notifications
+     * scrolling below it, instead of coming after the last one.
+     */
+    fun setFooterPinned(isPinned: Boolean)
+
     /** TBD what is the diff here exactly? */
     fun setOnLockscreen(onLockScreen: Boolean)
 

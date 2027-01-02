@@ -23,6 +23,10 @@ import android.annotation.Nullable;
 import android.annotation.StringRes;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
@@ -35,6 +39,10 @@ import androidx.core.view.ViewCompat;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView;
 import com.android.systemui.statusbar.notification.shared.NotificationSectionClearButtonHoverFix;
+import com.android.systemui.style.NotificationCardStyle;
+import com.android.systemui.style.ShadeFrame;
+import com.android.systemui.style.ShadeLabel;
+import com.android.systemui.style.ShadeLabelView;
 
 /**
  * Header displayed above a notification section in the shade. Currently used for Alerting and
@@ -42,9 +50,16 @@ import com.android.systemui.statusbar.notification.shared.NotificationSectionCle
  */
 public class SectionHeaderView extends StackScrollerDecorView {
 
+    private static final int CLEAR_BUTTON_CIRCLE = 0x24FFFFFF;
+
     private ViewGroup mContents;
     private TextView mLabelView;
     private ImageView mClearAllButton;
+    /** What the style of the shade makes of the header, null for the stock look. */
+    @Nullable private ShadeFrame mFrame;
+    private ShadeLabelView mStyledLabel;
+    private int mStockLabelStart;
+    @Nullable private Drawable mStockClearBackground;
     @StringRes @Nullable private Integer mLabelTextId;
     @Nullable private View.OnClickListener mLabelClickListener = null;
     @Nullable private View.OnClickListener mOnClearClickListener = null;
@@ -63,11 +78,15 @@ public class SectionHeaderView extends StackScrollerDecorView {
 
     private void bindContents() {
         mLabelView = requireViewById(R.id.header_label);
+        mStyledLabel = new ShadeLabelView(mLabelView);
+        mStockLabelStart = mLabelView.getPaddingStart();
 
         mClearAllButton = requireViewById(
                 NotificationSectionClearButtonHoverFix.isEnabled()
                         ? R.id.btn_clear_all_with_hover_state
                         : R.id.btn_clear_all);
+
+        mStockClearBackground = mClearAllButton.getBackground();
 
         if (mOnClearClickListener != null) {
             mClearAllButton.setOnClickListener(mOnClearClickListener);
@@ -153,5 +172,43 @@ public class SectionHeaderView extends StackScrollerDecorView {
     void setForegroundColors(@ColorInt int onSurface, @ColorInt int onSurfaceVariant) {
         mLabelView.setTextColor(onSurface);
         mClearAllButton.setImageTintList(ColorStateList.valueOf(onSurfaceVariant));
+        updateFrame();
+    }
+
+    /** Gives the header the look that the style of the shade has for it, or the stock one back. */
+    private void updateFrame() {
+        final ShadeFrame frame = ShadeFrame.of(NotificationCardStyle.getShade());
+        final ShadeLabel label = frame == null ? null : frame.getSection();
+        mStyledLabel.update(frame, label);
+        if (frame != null) mClearAllButton.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+        if (frame == mFrame) return;
+        mFrame = frame;
+
+        mLabelView.setPaddingRelative(
+                label == null ? mStockLabelStart
+                        : Math.max(0, dpToPx(label.getStart()) - getPaddingStart()),
+                mLabelView.getPaddingTop(), mLabelView.getPaddingEnd(),
+                mLabelView.getPaddingBottom());
+        mClearAllButton.setBackground(
+                frame == ShadeFrame.COLOR_OS ? createClearButtonCircle() : mStockClearBackground);
+        final ViewGroup.LayoutParams params = getLayoutParams();
+        if (params != null) {
+            params.height = label != null && label.getHeight() > 0 ? dpToPx(label.getHeight())
+                    : getResources().getDimensionPixelSize(
+                            R.dimen.notification_section_header_height);
+            setLayoutParams(params);
+        }
+    }
+
+    /** The button of ColorOS is a faint circle, which is smaller than what reacts to a touch. */
+    private Drawable createClearButtonCircle() {
+        final GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(CLEAR_BUTTON_CIRCLE);
+        return new InsetDrawable(circle, dpToPx(11));
+    }
+
+    private int dpToPx(int dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 }

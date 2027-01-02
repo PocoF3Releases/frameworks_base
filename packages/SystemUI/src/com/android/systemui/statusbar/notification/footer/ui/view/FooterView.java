@@ -16,18 +16,15 @@
 
 package com.android.systemui.statusbar.notification.footer.ui.view;
 
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.view.Gravity;
 import androidx.constraintlayout.widget.ConstraintLayout;
-import com.android.settingslib.Utils;
 import com.android.systemui.qs.shared.style.LiquidGlassShade;
 import static android.graphics.PorterDuff.Mode.SRC_ATOP;
 
 import static com.android.systemui.Flags.notificationFooterBackgroundTintOptimization;
 import static com.android.systemui.Flags.notificationShadeBlur;
 import static com.android.systemui.util.ColorUtilKt.hexColorString;
+
+import static androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK;
 
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
@@ -39,14 +36,18 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.Insets;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
+import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.IndentingPrintWriter;
 import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 
 import com.android.internal.graphics.ColorUtils;
 import com.android.systemui.common.shared.colors.SurfaceEffectColors;
@@ -61,12 +62,20 @@ import com.android.systemui.statusbar.notification.stack.AnimationProperties;
 import com.android.systemui.statusbar.notification.stack.ExpandableViewState;
 import com.android.systemui.statusbar.notification.stack.ViewState;
 import com.android.systemui.style.NotificationCardStyle;
+import com.android.systemui.style.ShadeFrame;
+import com.android.systemui.style.ShadeLabel;
+import com.android.systemui.style.ShadeLabelView;
 import com.android.systemui.util.DrawableDumpKt;
 
 import java.io.PrintWriter;
 import java.util.function.Consumer;
 
 public class FooterView extends StackScrollerDecorView {
+    /** The texts of One UI. */
+    private static final ShadeLabel BUTTON_LABEL =
+            new ShadeLabel(/* size= */ 13f, /* weight= */ 400, /* alpha= */ 1f,
+                    /* height= */ 0, /* start= */ 0);
+
     private FooterViewButton mClearAllButton;
     private FooterViewButton mSettingsButton;
     private FooterViewButton mHistoryButton;
@@ -83,18 +92,22 @@ public class FooterView extends StackScrollerDecorView {
 
     private OnClickListener mClearAllButtonClickListener;
 
-    /**
-     * Whether the ColorOS shade is up, where the footer is a round X under the notifications that
-     * clears them, as on ColorOS, with the settings and history buttons left out.
-     */
-    private boolean mColorOSClearAll;
+    /** What a system style makes of the footer, null for the stock one. */
+    @Nullable private FooterFrame mFrame;
+    /** Whether a card scrolls below the footer. */
+    private boolean mIsOverCards;
+    @Nullable private OnClickListener mSettingsClickListener;
+    @Nullable private OnClickListener mHistoryClickListener;
     private boolean mSettingsButtonVisible = true;
     private boolean mHistoryButtonVisible = true;
-    /** The layout params of the stock Clear all button, back when the ColorOS shade goes. */
+    /** What the stock buttons have, for when a style goes. */
     private ConstraintLayout.LayoutParams mClearAllParams;
-
-    /** How much of the text color the ColorOS clear all button fills with. */
-    private static final int COLOROS_CLEAR_ALL_FILL_ALPHA = 0x24;
+    private ConstraintLayout.LayoutParams mSettingsParams;
+    private Drawable[] mSettingsIcon;
+    private Insets mClearAllPadding;
+    private Insets mSettingsPadding;
+    private ShadeLabelView mClearAllLabel;
+    private ShadeLabelView mSettingsLabel;
 
     public FooterView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -141,51 +154,94 @@ public class FooterView extends StackScrollerDecorView {
     }
 
     private void updateButtonVisibility() {
+        final boolean hasSettings = mFrame == null || !mFrame.getHasRoundClear();
         mSettingsButton.setVisibility(
-                mSettingsButtonVisible && !mColorOSClearAll ? View.VISIBLE : View.GONE);
+                mSettingsButtonVisible && hasSettings ? View.VISIBLE : View.GONE);
         mHistoryButton.setVisibility(
-                mHistoryButtonVisible && !mColorOSClearAll ? View.VISIBLE : View.GONE);
+                mHistoryButtonVisible && mFrame == null ? View.VISIBLE : View.GONE);
+    }
+
+    /** Lays the buttons out as the style of the shade has them, or back as the stock ones. */
+    private void updateFrame() {
+        final ShadeFrame frame = LiquidGlassShade.isColorOsShade(mContext)
+                ? ShadeFrame.COLOR_OS : ShadeFrame.of(NotificationCardStyle.getShade());
+        if (frame == (mFrame == null ? null : mFrame.getFrame())) return;
+        mFrame = frame == null ? null : new FooterFrame(mContext, frame);
+        final boolean hasTexts = mFrame != null && !mFrame.getHasRoundClear();
+
+        mClearAllButton.setLayoutParams(mFrame != null ? mFrame.clearParams()
+                : new ConstraintLayout.LayoutParams(mClearAllParams));
+        mSettingsButton.setLayoutParams(hasTexts ? mFrame.settingsParams()
+                : new ConstraintLayout.LayoutParams(mSettingsParams));
+        if (hasTexts) {
+            mSettingsButton.setText(R.string.notification_settings_button_description);
+            mSettingsButton.setMaxLines(1);
+            mSettingsButton.setEllipsize(TextUtils.TruncateAt.END);
+            mSettingsButton.setCompoundDrawablesRelative(null, null, null, null);
+        } else {
+            mSettingsButton.setText(null);
+            mSettingsButton.setCompoundDrawablesRelative(
+                    mSettingsIcon[0], mSettingsIcon[1], mSettingsIcon[2], mSettingsIcon[3]);
+        }
+        if (mFrame == null) {
+            setPadding(mClearAllButton, mClearAllPadding);
+            setPadding(mSettingsButton, mSettingsPadding);
+        }
+        mClearAllLabel.update(hasTexts ? frame : null, hasTexts ? BUTTON_LABEL : null);
+        mSettingsLabel.update(hasTexts ? frame : null, hasTexts ? BUTTON_LABEL : null);
+
+        updateButtonVisibility();
+        updateClearAllButtonText();
+        updateLongClicks();
+    }
+
+    /** The padding of a button, with its start at the left. */
+    private static Insets paddingOf(View button) {
+        return Insets.of(button.getPaddingStart(), button.getPaddingTop(),
+                button.getPaddingEnd(), button.getPaddingBottom());
+    }
+
+    private static void setPadding(View button, Insets padding) {
+        button.setPaddingRelative(padding.left, padding.top, padding.right, padding.bottom);
     }
 
     /**
-     * Lays the Clear all button out as the round X of the ColorOS shade, centered under the
-     * notifications, or back as the stock button between the history and settings buttons.
+     * A style has no button for the history, and some have none for the settings. A long press on
+     * the button that is there opens them.
      */
-    private void updateColorOSStyle() {
-        final boolean colorOS = LiquidGlassShade.isColorOsShade(mContext);
-        if (colorOS == mColorOSClearAll) return;
-        mColorOSClearAll = colorOS;
-        if (colorOS) {
-            final Resources res = getResources();
-            final ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(
-                    res.getDimensionPixelSize(R.dimen.coloros_footer_clear_all_width),
-                    res.getDimensionPixelSize(R.dimen.coloros_footer_clear_all_height));
-            params.startToStart = ConstraintLayout.LayoutParams.PARENT_ID;
-            params.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID;
-            params.topToTop = ConstraintLayout.LayoutParams.PARENT_ID;
-            mClearAllButton.setLayoutParams(params);
-        } else {
-            mClearAllButton.setLayoutParams(new ConstraintLayout.LayoutParams(mClearAllParams));
-        }
-        updateButtonVisibility();
-        updateClearAllButtonText();
+    private void updateLongClicks() {
+        final boolean hasRoundClear = mFrame != null && mFrame.getHasRoundClear();
+        setLongClick(mClearAllButton, hasRoundClear ? mSettingsClickListener : null,
+                R.string.notification_settings_button_description);
+        setLongClick(mSettingsButton,
+                mFrame != null && !hasRoundClear ? mHistoryClickListener : null,
+                R.string.notification_history_button_description);
     }
 
-    /** The round X of the ColorOS shade: a faint pill of the text color with the X on it. */
-    private Drawable colorOSClearAllBackground(Context colors, @ColorInt int onSurface) {
-        final Resources res = getResources();
-        final GradientDrawable pill = new GradientDrawable();
-        pill.setShape(GradientDrawable.RECTANGLE);
-        pill.setCornerRadius(res.getDimension(R.dimen.coloros_footer_clear_all_height) / 2f);
-        pill.setColor(ColorUtils.setAlphaComponent(onSurface, COLOROS_CLEAR_ALL_FILL_ALPHA));
-        final Drawable icon = mContext.getDrawable(R.drawable.ic_close).mutate();
-        icon.setTint(onSurface);
-        final LayerDrawable layers = new LayerDrawable(new Drawable[] {pill, icon});
-        final int iconSize = res.getDimensionPixelSize(R.dimen.coloros_footer_clear_all_icon);
-        layers.setLayerSize(1, iconSize, iconSize);
-        layers.setLayerGravity(1, Gravity.CENTER);
-        return new RippleDrawable(
-                Utils.getColorAttr(colors, android.R.attr.colorControlHighlight), layers, null);
+    private void setLongClick(View button, @Nullable OnClickListener listener,
+            @StringRes int label) {
+        if (listener == null) {
+            if (!button.isLongClickable()) return;
+            button.setOnLongClickListener(null);
+            button.setLongClickable(false);
+            ViewCompat.removeAccessibilityAction(button, ACTION_LONG_CLICK.getId());
+            return;
+        }
+        button.setOnLongClickListener(v -> {
+            // The button to clear everything still gets touches while it is faded out.
+            if (v == mClearAllButton && !isClearAllButtonVisible()) return false;
+            listener.onClick(v);
+            return true;
+        });
+        ViewCompat.replaceAccessibilityAction(button, ACTION_LONG_CLICK,
+                getContext().getString(label), /* command= */ null);
+    }
+
+    /** Sets whether a card scrolls below the footer, whose buttons cover it then. */
+    private void setOverCards(boolean isOverCards) {
+        if (mIsOverCards == isOverCards) return;
+        mIsOverCards = isOverCards;
+        if (mFrame != null) updateColors();
     }
 
     /**
@@ -252,9 +308,9 @@ public class FooterView extends StackScrollerDecorView {
         if (mClearAllButtonTextId == 0) {
             return; // not initialized yet
         }
-        // The ColorOS X has no text, its description still says what it does.
-        mClearAllButton.setText(
-                mColorOSClearAll ? "" : getContext().getString(mClearAllButtonTextId));
+        // The round X has no text, its description still says what it does.
+        mClearAllButton.setText(mFrame != null && mFrame.getHasRoundClear()
+                ? "" : getContext().getString(mClearAllButtonTextId));
     }
 
     /** Set the accessibility content description for the "Clear all" button. */
@@ -328,6 +384,13 @@ public class FooterView extends StackScrollerDecorView {
         mClearAllParams = new ConstraintLayout.LayoutParams(
                 (ConstraintLayout.LayoutParams) mClearAllButton.getLayoutParams());
         mSettingsButton = findViewById(R.id.settings_button);
+        mSettingsParams = new ConstraintLayout.LayoutParams(
+                (ConstraintLayout.LayoutParams) mSettingsButton.getLayoutParams());
+        mSettingsIcon = mSettingsButton.getCompoundDrawablesRelative();
+        mClearAllPadding = paddingOf(mClearAllButton);
+        mSettingsPadding = paddingOf(mSettingsButton);
+        mClearAllLabel = new ShadeLabelView(mClearAllButton);
+        mSettingsLabel = new ShadeLabelView(mSettingsButton);
         mHistoryButton = findViewById(R.id.history_button);
         mSeenNotifsFooterTextView = findViewById(R.id.unlock_prompt_footer);
         updateContent();
@@ -347,11 +410,15 @@ public class FooterView extends StackScrollerDecorView {
     /** Set onClickListener for the notification settings button. */
     public void setSettingsButtonClickListener(OnClickListener listener) {
         mSettingsButton.setOnClickListener(listener);
+        mSettingsClickListener = listener;
+        updateLongClicks();
     }
 
     /** Set onClickListener for the notification history button. */
     public void setHistoryButtonClickListener(OnClickListener listener) {
         mHistoryButton.setOnClickListener(listener);
+        mHistoryClickListener = listener;
+        updateLongClicks();
     }
 
     /** Set onClickListener for the clear all (end) button. */
@@ -396,7 +463,7 @@ public class FooterView extends StackScrollerDecorView {
     public void updateColors() {
         final Context colors = NotificationGlass.cardContext(mContext);
         Resources.Theme theme = colors.getTheme();
-        updateColorOSStyle();
+        updateFrame();
         // The buttons lie on the glass of the shade, not on a card.
         final boolean onGlass = mIsBlurSupported && NotificationGlass.isShadeOnGlass(mContext);
         final @ColorInt int onSurface = colors.getColor(
@@ -444,10 +511,17 @@ public class FooterView extends StackScrollerDecorView {
         }
 
         mClearAllButton.setBackground(
-                mColorOSClearAll ? colorOSClearAllBackground(colors, onSurface) : clearAllBg);
-        mClearAllButton.setTextColor(onSurface);
+                mFrame != null ? mFrame.background(onSurface, mIsOverCards) : clearAllBg);
+        mClearAllButton.setTextColor(mFrame != null ? Color.WHITE : onSurface);
 
-        mSettingsButton.setBackground(settingsBg);
+        mSettingsButton.setBackground(
+                mFrame != null ? mFrame.background(onSurface, mIsOverCards) : settingsBg);
+        if (mFrame != null) {
+            final int padding = mFrame.getHasRoundClear() ? 0 : mFrame.getTextPadding();
+            mClearAllButton.setPaddingRelative(padding, 0, padding, 0);
+            mSettingsButton.setPaddingRelative(padding, 0, padding, 0);
+            mSettingsButton.setTextColor(Color.WHITE);
+        }
         mSettingsButton.setCompoundDrawableTintList(ColorStateList.valueOf(onSurface));
 
         mHistoryButton.setBackground(historyBg);
@@ -494,11 +568,15 @@ public class FooterView extends StackScrollerDecorView {
          */
         public boolean resetY = false;
 
+        /** Whether a card is below the footer, which a style keeps at the bottom. */
+        public boolean overCards;
+
         @Override
         public void copyFrom(ViewState viewState) {
             super.copyFrom(viewState);
             if (viewState instanceof FooterViewState) {
                 hideContent = ((FooterViewState) viewState).hideContent;
+                overCards = ((FooterViewState) viewState).overCards;
             }
         }
 
@@ -508,6 +586,7 @@ public class FooterView extends StackScrollerDecorView {
             if (view instanceof FooterView) {
                 FooterView footerView = (FooterView) view;
                 footerView.setContentVisibleAnimated(!hideContent);
+                footerView.setOverCards(overCards);
             }
         }
 
@@ -519,6 +598,7 @@ public class FooterView extends StackScrollerDecorView {
                     properties.getAnimationFilter().animateY = false;
                     resetY = false;
                 }
+                ((FooterView) child).setOverCards(overCards);
             }
             super.animateTo(child, properties);
         }

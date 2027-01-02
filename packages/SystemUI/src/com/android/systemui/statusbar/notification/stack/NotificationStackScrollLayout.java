@@ -5824,9 +5824,15 @@ public class NotificationStackScrollLayout
         post(this::updateDismissBehavior);
     }
 
-    /** New views come with the colors of the theme, which dark glass does not follow. */
+    /**
+     * New views come with the colors of the theme, which dark glass does not follow, and with the
+     * stock look, which the shade of a system style does not have.
+     */
     private void updateDecorViewsOnDarkGlass() {
-        if (NotificationGlass.cardContext(mContext) != mContext) updateDecorViews();
+        if (NotificationGlass.cardContext(mContext) != mContext
+                || NotificationCardStyle.isAlwaysDark(mContext)) {
+            updateDecorViews();
+        }
     }
 
     /**
@@ -6464,6 +6470,13 @@ public class NotificationStackScrollLayout
     public void setCollapsedCards(int cards) {
         if (mAmbientState.getCollapsedCards() == cards) return;
         mAmbientState.setCollapsedCards(cards);
+        requestChildrenUpdate();
+    }
+
+    @Override
+    public void setFooterPinned(boolean isPinned) {
+        if (mAmbientState.isFooterPinned() == isPinned) return;
+        mAmbientState.setFooterPinned(isPinned);
         requestChildrenUpdate();
     }
 

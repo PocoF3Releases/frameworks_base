@@ -44,7 +44,7 @@ enum class ShadeFrame(
         headerMargin = 24,
         cardsTop = 9,
         footerBottom = 32,
-        section = ShadeLabel(size = 24f, weight = 600),
+        section = ShadeLabel(size = 24f, weight = 600, start = 4),
         empty = ShadeLabel(size = 16f, weight = 500, alpha = .3f),
         lightBackdrop = 0x00000000,
         darkBackdrop = 0x00000000,
@@ -59,7 +59,7 @@ enum class ShadeFrame(
         // The header has the rest, as its button is larger than it looks.
         cardsTop = 1,
         footerBottom = 6,
-        section = ShadeLabel(size = 13f, weight = 600, height = 40),
+        section = ShadeLabel(size = 13f, weight = 600, height = 40, start = 14),
         empty = ShadeLabel(size = 17f, weight = 400, alpha = .7f),
         lightBackdrop = 0x3CAAAAAA,
         darkBackdrop = 0x33AAAAAA,
@@ -71,7 +71,7 @@ enum class ShadeFrame(
         headerMargin = 28,
         cardsTop = 16,
         footerBottom = 40,
-        section = ShadeLabel(size = 18f, weight = 400),
+        section = ShadeLabel(size = 18f, weight = 400, start = 12),
         empty = ShadeLabel(size = 15f, weight = 400, alpha = .4f),
         lightBackdrop = 0xAD262626,
         darkBackdrop = 0xAD262626,
@@ -107,12 +107,16 @@ enum class ShadeFrame(
     }
 }
 
-/** A light text. Its [size] is in sp, and [height] in dp, or 0 for that of the stock look. */
+/**
+ * A light text. Its [size] is in sp, and [height] in dp, or 0 for that of the stock look. The text
+ * begins [start] dp from the edge of the cards.
+ */
 class ShadeLabel(
     val size: Float,
     val weight: Int,
     val alpha: Float = 1f,
     val height: Int = 0,
+    val start: Int = 0,
 )
 
 /** The frame that the shade has now, null for the stock one. */

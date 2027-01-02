@@ -37,6 +37,9 @@ import com.android.systemui.statusbar.notification.emptyshade.ui.shared.flag.Sho
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView;
 import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose;
 import com.android.systemui.statusbar.notification.stack.ExpandableViewState;
+import com.android.systemui.style.NotificationCardStyle;
+import com.android.systemui.style.ShadeFrame;
+import com.android.systemui.style.ShadeLabelView;
 
 import kotlin.Unit;
 
@@ -47,6 +50,7 @@ public class EmptyShadeView extends StackScrollerDecorView implements Launchable
 
     private TextView mEmptyText;
     private TextView mEmptyFooterText;
+    private ShadeLabelView mStyledText;
 
     private String mTextString;
 
@@ -107,6 +111,9 @@ public class EmptyShadeView extends StackScrollerDecorView implements Launchable
         mEmptyText.setTextColor(onSurfaceVariant);
         mEmptyFooterText.setTextColor(onSurface);
         mEmptyFooterText.setCompoundDrawableTintList(ColorStateList.valueOf(onSurface));
+        final ShadeFrame frame = ShadeFrame.of(NotificationCardStyle.getShade());
+        if (mStyledText == null) mStyledText = new ShadeLabelView(mEmptyText);
+        mStyledText.update(frame, frame == null ? null : frame.getEmpty());
     }
 
     /** Set the string for the main text shown by the view. */

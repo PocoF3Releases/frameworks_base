@@ -1255,6 +1255,38 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertThat((footerView.viewState as FooterViewState).hideContent).isFalse()
     }
 
+    private fun pinnedFooter(stackBottom: Float): FooterView {
+        ambientState.isShadeExpanded = true
+        ambientState.isFooterPinned = true
+        ambientState.stackScrollTop = 0f
+        ambientState.stackBounds = YSpace(top = 0f, bottom = stackBottom)
+        val footerView = mockFooterView(height = 200)
+        hostView.removeAllViews()
+        hostView.addView(footerView)
+        stackScrollAlgorithm.resetViewStates(ambientState)
+        return footerView
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun resetViewStates_pinnedFooter_isAtTheBottomOfTheStack() {
+        val viewState = pinnedFooter(stackBottom = 1000f).viewState as FooterViewState
+
+        assertThat(viewState.yTranslation).isEqualTo(800f)
+        assertThat(viewState.overCards).isFalse()
+        assertThat(viewState.hideContent).isFalse()
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun resetViewStates_pinnedFooter_staysWhileTheListIsLonger() {
+        val viewState = pinnedFooter(stackBottom = 100f).viewState as FooterViewState
+
+        assertThat(viewState.yTranslation).isEqualTo(-100f)
+        assertThat(viewState.overCards).isTrue()
+        assertThat(viewState.hideContent).isFalse()
+    }
+
     @Test
     fun resetViewStates_clearAllInProgress_hasNonClearableRow_footerVisible() {
         whenever(notificationRow.canViewBeCleared()).thenReturn(false)
