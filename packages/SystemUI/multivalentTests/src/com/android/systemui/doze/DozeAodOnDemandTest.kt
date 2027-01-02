@@ -8,6 +8,7 @@ package com.android.systemui.doze
 import android.app.AlarmManager
 import android.hardware.display.AmbientDisplayConfiguration
 import android.os.Handler
+import android.os.SystemClock
 import androidx.test.annotation.UiThreadTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -18,6 +19,7 @@ import com.android.systemui.keyguard.WakefulnessLifecycle
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.util.settings.FakeSettings
 import com.android.systemui.util.wakelock.WakeLockFake
+import com.google.common.collect.Range
 import com.google.common.truth.Truth.assertThat
 import java.util.Optional
 import org.junit.Before
@@ -234,6 +236,29 @@ class DozeAodOnDemandTest : SysuiTestCase() {
     }
 
     @Test
+    fun time_isTenSecondsUntilChosen() {
+        start(AodShowMode.TAP)
+        assertThat(lastDelay()).isIn(Range.closed(9_000L, 10_000L))
+
+        fireAlarm()
+        secureSettings.putIntForUser(DozeAodOnDemand.SHOW_TIME, 30, USER)
+        underTest.show()
+        assertThat(lastDelay()).isIn(Range.closed(29_000L, 30_000L))
+    }
+
+    @Test
+    fun time_hasLimits() {
+        secureSettings.putIntForUser(DozeAodOnDemand.SHOW_TIME, 0, USER)
+        start(AodShowMode.TAP)
+        assertThat(lastDelay()).isAtLeast(4_000L)
+
+        fireAlarm()
+        secureSettings.putIntForUser(DozeAodOnDemand.SHOW_TIME, 100_000, USER)
+        underTest.show()
+        assertThat(lastDelay()).isAtMost(60_000L)
+    }
+
+    @Test
     fun docked_staysOn() {
         whenever(dockManager.isDocked).thenReturn(true)
         start(AodShowMode.TAP)
@@ -277,6 +302,19 @@ class DozeAodOnDemandTest : SysuiTestCase() {
         verify(alarmManager, atLeastOnce())
             .setExact(any(), any(), anyOrNull(), captor.capture(), anyOrNull())
         return captor.lastValue
+    }
+
+    private fun lastDelay(): Long {
+        val captor = argumentCaptor<Long>()
+        verify(alarmManager, atLeastOnce())
+            .setExact(
+                any(),
+                captor.capture(),
+                anyOrNull(),
+                any<AlarmManager.OnAlarmListener>(),
+                anyOrNull(),
+            )
+        return captor.lastValue - SystemClock.elapsedRealtime()
     }
 
     private fun fireAlarm() = lastAlarm().onAlarm()

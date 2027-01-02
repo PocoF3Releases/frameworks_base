@@ -8,6 +8,7 @@ package com.android.systemui.doze
 import android.app.AlarmManager
 import android.hardware.display.AmbientDisplayConfiguration
 import android.os.Handler
+import android.text.format.DateUtils
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.doze.DozeMachine.State
 import com.android.systemui.doze.dagger.DozeScope
@@ -70,7 +71,7 @@ constructor(
                     val wasShown =
                         oldState == State.DOZE_AOD_PAUSING || oldState == State.DOZE_AOD_PAUSED
                     timeout.schedule(
-                        SHOW_MS,
+                        showMillis(),
                         if (wasShown) AlarmTimeout.MODE_IGNORE_IF_SCHEDULED
                         else AlarmTimeout.MODE_RESCHEDULE_IF_SCHEDULED,
                     )
@@ -116,6 +117,11 @@ constructor(
         }
     }
 
+    private fun showMillis(): Long =
+        secureSettings
+            .getIntForUser(SHOW_TIME, DEFAULT_SHOW_SECONDS, userTracker.userId)
+            .coerceIn(SHOW_SECONDS) * DateUtils.SECOND_IN_MILLIS
+
     private fun mode(): AodShowMode =
         AodShowMode.of(
             secureSettings.getIntForUser(
@@ -132,7 +138,9 @@ constructor(
     companion object {
         private const val TAG = "DozeAodOnDemand"
 
-        /** How long it stays. */
-        const val SHOW_MS = 10_000L
+        /** The setting for how long it stays, in seconds. */
+        const val SHOW_TIME = "doze_always_on_show_time"
+        private const val DEFAULT_SHOW_SECONDS = 10
+        private val SHOW_SECONDS = 5..60
     }
 }
