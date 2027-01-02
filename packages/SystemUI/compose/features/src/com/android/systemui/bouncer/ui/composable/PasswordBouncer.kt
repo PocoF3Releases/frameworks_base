@@ -20,7 +20,11 @@ package com.android.systemui.bouncer.ui.composable
 
 import android.os.Flags
 import android.view.View
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,6 +74,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.content.state.TransitionState
@@ -130,8 +135,16 @@ internal fun ContentScope.PasswordBouncer(
         }
     }
 
+    val look = LocalBouncerLook.current?.field
     val textColor = MaterialTheme.colorScheme.onSurface
-    val textFieldBackground = LocalAndroidColorScheme.current.surfaceEffect1
+    val textFieldBackground = look?.fill ?: LocalAndroidColorScheme.current.surfaceEffect1
+    val textFieldSize =
+        when {
+            look == null ->
+                Modifier.width(dimensionResource(id = R.dimen.keyguard_password_field_width))
+            look.size.width.isSpecified -> Modifier.size(look.size.width, look.size.height)
+            else -> Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(look.size.height)
+        }
     val accessibilityLabel = stringResource(R.string.keyguard_accessibility_password)
     val initialTranslationPx = with(LocalDensity.current) { BOUNCER_INITIAL_TRANSLATION.toPx() }
     val imeProgressCalculator =
@@ -145,6 +158,7 @@ internal fun ContentScope.PasswordBouncer(
                     enabled = viewModel.isInputEnabled(),
                     textStyle =
                         LocalTextStyle.current.copy(
+                            fontSize = look?.textSize ?: LocalTextStyle.current.fontSize,
                             textAlign =
                                 if (hasAnyTrailingIcons(viewModel, isImeSwitcherButtonVisible))
                                     TextAlign.Start
@@ -160,7 +174,7 @@ internal fun ContentScope.PasswordBouncer(
                     textObfuscationMode = viewModel.textObfuscationMode,
                     modifier =
                         modifier
-                            .width(dimensionResource(id = R.dimen.keyguard_password_field_width))
+                            .then(textFieldSize)
                             // The tag is relevant for tests and some a11y tools.
                             .sysuiResTag("passwordEntry")
                             .focusRequester(focusRequester)
@@ -211,7 +225,10 @@ internal fun ContentScope.PasswordBouncer(
                                 )
                             }
                         } else null,
-                    shape = RoundedCornerShape(28.dp),
+                    shape = RoundedCornerShape(look?.corner ?: 28.dp),
+                    contentPadding =
+                        if (look != null) PaddingValues(horizontal = 20.dp)
+                        else OutlinedTextFieldDefaults.contentPadding(),
                     colors =
                         OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = textFieldBackground,
@@ -219,7 +236,9 @@ internal fun ContentScope.PasswordBouncer(
                             disabledContainerColor = textFieldBackground,
                             focusedTextColor = textColor,
                             unfocusedTextColor = textColor,
-                            focusedBorderColor = MaterialTheme.colorScheme.secondary,
+                            focusedBorderColor =
+                                if (look != null) Color.Transparent
+                                else MaterialTheme.colorScheme.secondary,
                             unfocusedBorderColor = Color.Transparent,
                             disabledBorderColor = Color.Transparent,
                             cursorColor = textColor,
@@ -249,7 +268,9 @@ private fun TrailingIcons(
     subtype: InputMethodModel.Subtype?,
 ) {
     val iconColor = MaterialTheme.colorScheme.onSecondaryContainer
-    val iconBackground = MaterialTheme.colorScheme.secondaryContainer
+    val iconBackground =
+        if (LocalBouncerLook.current != null) Color.Transparent
+        else MaterialTheme.colorScheme.secondaryContainer
 
     if (!viewModel.isMoreIndicatorsAndButtonsEnabled) {
         if (isImeSwitcherButtonVisible) {

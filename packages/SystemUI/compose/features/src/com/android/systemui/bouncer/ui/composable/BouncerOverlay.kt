@@ -210,6 +210,15 @@ private fun ContentScope.BouncerOverlay(
     val colorOsGlass = colorOsShade && shadeBlur && isBlurSupported && !isOverShade
     val cosGlass = liquidGlass && cosStyle && shadeBlur && isBlurSupported
 
+    val look = rememberBouncerLook(viewModel)
+    val contentBackground =
+        when {
+            colorOsGlass && !isContainerized -> ColorOsBouncerScrim
+            look == null -> backgroundColor
+            isBlurSupported -> Color.Black.copy(alpha = look.dim)
+            else -> StyledBouncerBackground
+        }
+
     DisposableEffect(Unit) { onDispose { viewModel.onUiDestroyed() } }
     val insets =
         if (viewModel.authMethodViewModel is PasswordBouncerViewModel) {
@@ -254,8 +263,7 @@ private fun ContentScope.BouncerOverlay(
             // animate it differently.
             Background(
                 Modifier.testTag(Bouncer.Elements.Background.testTag),
-                color =
-                    if (colorOsGlass && !isContainerized) ColorOsBouncerScrim else backgroundColor,
+                color = contentBackground,
                 isContainerized = isContainerized,
                 addShadow = viewModel.addShadow,
             )
@@ -364,6 +372,8 @@ internal fun ContentScope.rememberBouncerVisibility(): () -> Float =
         }
     }
 
+/** Behind a style where nothing can be blurred. All of them are dark in both themes. */
+private val StyledBouncerBackground = Color(0xFF1B1B1D)
 private val ColorOsBouncerScrim = Color.Black.copy(alpha = 0.2f)
 private val ColorOsBouncerBlurRadius = 18.dp
 

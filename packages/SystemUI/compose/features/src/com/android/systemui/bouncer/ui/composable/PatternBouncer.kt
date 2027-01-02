@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -98,11 +99,13 @@ fun PatternBouncer(
     val colCount = patternSize
     val rowCount = patternSize
 
-    val idleDotColor = MaterialTheme.colorScheme.onSurface
-    val activeDotColor = MaterialTheme.colorScheme.onPrimary
-    val dotRadius = with(density) { (DOT_DIAMETER_DP / 2).dp.toPx() }
-    val lineColor = MaterialTheme.colorScheme.primary
-    val lineStrokeWidth = with(density) { LINE_STROKE_WIDTH_DP.dp.toPx() }
+    val look = LocalBouncerLook.current?.pattern
+    val idleDotColor = look?.dotColor ?: MaterialTheme.colorScheme.onSurface
+    val activeDotColor = if (look != null) Color.White else MaterialTheme.colorScheme.onPrimary
+    val dotRadius =
+        with(density) { look?.let { it.dotSize.toPx() / 2 } ?: (DOT_DIAMETER_DP / 2).dp.toPx() }
+    val lineColor = if (look != null) Color.White else MaterialTheme.colorScheme.primary
+    val lineStrokeWidth = with(density) { (look?.line ?: LINE_STROKE_WIDTH_DP.dp).toPx() }
 
     // All dots that should be rendered on the grid.
     val dots: List<PatternDotViewModel> = viewModel.dots
@@ -216,11 +219,11 @@ fun PatternBouncer(
 
     var gridCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
 
-    val maxWidth: Dp = dimensionResource(biometric_auth_pattern_view_size)
-    val maxHeight: Dp = dimensionResource(biometric_auth_pattern_view_size)
+    val maxWidth: Dp = look?.size ?: dimensionResource(biometric_auth_pattern_view_size)
+    val maxHeight: Dp = maxWidth
     // This is the size of the drawing area, in dips.
     val dotDrawingArea =
-        remember(colCount, rowCount) { DpSize(width = maxWidth, height = maxHeight) }
+        remember(colCount, rowCount, maxWidth) { DpSize(width = maxWidth, height = maxHeight) }
 
     // Consume pointer events on the sides of the pattern area to avoid the bouncer from being
     // dismissed.
@@ -427,7 +430,10 @@ fun PatternBouncer(
                                 } else {
                                     idleDotColor
                                 }
-                                .copy(alpha = checkNotNull(dotAppearFadeInAnimatables[dot]).value),
+                                .let {
+                                    val appeared = checkNotNull(dotAppearFadeInAnimatables[dot])
+                                    it.copy(alpha = it.alpha * appeared.value)
+                                },
                         radius = dotRadius * checkNotNull(dotScalingAnimatables[dot]).value,
                     )
                 }

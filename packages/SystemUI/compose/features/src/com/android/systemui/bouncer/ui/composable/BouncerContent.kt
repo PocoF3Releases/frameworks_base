@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessibilityNew
@@ -151,8 +152,15 @@ fun ContentScope.BouncerContent(
     val isOneHandedModeSupported by viewModel.isOneHandedModeSupported.collectAsStateWithLifecycle()
     val layout = calculateLayout(isOneHandedModeSupported = isOneHandedModeSupported)
 
+    val look = rememberBouncerLook(viewModel)
     val liquidGlass = liquidGlassEnabled()
-    if (viewModel.isBlurCurrentlySupported && liquidGlass) {
+    if (look != null) {
+        CompositionLocalProvider(LocalBouncerLook provides look) {
+            GlassTheme(isDark = true) {
+                BouncerContentLayout(layout, viewModel, dialogFactory, modifier = modifier)
+            }
+        }
+    } else if (viewModel.isBlurCurrentlySupported && liquidGlass) {
         GlassBouncer {
             BouncerContentLayout(layout, viewModel, dialogFactory, modifier = modifier)
         }
@@ -211,7 +219,11 @@ fun ContentScope.BouncerContentLayout(
     ) {
         Box(modifier = Modifier.element(Bouncer.Elements.Content).fillMaxSize()) {
             when (layout) {
-                BouncerOverlayLayout.STANDARD_BOUNCER -> StandardLayout(viewModel = viewModel)
+                BouncerOverlayLayout.STANDARD_BOUNCER -> {
+                    val look = LocalBouncerLook.current
+                    if (look != null) StyledStandardLayout(viewModel, look)
+                    else StandardLayout(viewModel = viewModel)
+                }
                 BouncerOverlayLayout.BESIDE_USER_SWITCHER ->
                     BesideUserSwitcherLayout(viewModel = viewModel)
 
@@ -762,7 +774,7 @@ private fun ContentScope.FoldableScene(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StatusMessage(viewModel: BouncerMessageViewModel, modifier: Modifier = Modifier) {
+internal fun StatusMessage(viewModel: BouncerMessageViewModel, modifier: Modifier = Modifier) {
     val message: MessageViewModel? by viewModel.message.collectAsStateWithLifecycle()
 
     DisposableEffect(Unit) {
@@ -770,7 +782,8 @@ private fun StatusMessage(viewModel: BouncerMessageViewModel, modifier: Modifier
         onDispose {}
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = modifier.fillMaxWidth()) {
+    val lineGap = if (LocalBouncerLook.current != null) 6.dp else 10.dp
+    Column(verticalArrangement = Arrangement.spacedBy(lineGap), modifier = modifier.fillMaxWidth()) {
         message?.let { msg ->
             if (msg.isUpdateAnimated) {
                 Crossfade(
@@ -799,10 +812,11 @@ private fun StatusMessage(viewModel: BouncerMessageViewModel, modifier: Modifier
 
 @Composable
 private fun StatusMessagePrimaryText(text: String, modifier: Modifier = Modifier) {
+    val look = LocalBouncerLook.current
     Text(
         text = text,
-        color = MaterialTheme.colorScheme.onSurface,
-        style = MaterialTheme.typography.titleLargeEmphasized,
+        color = look?.message?.color ?: MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.titleLargeEmphasized.merge(look?.message),
         overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center,
         modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
@@ -811,10 +825,11 @@ private fun StatusMessagePrimaryText(text: String, modifier: Modifier = Modifier
 
 @Composable
 private fun StatusMessageSecondaryText(text: String?, modifier: Modifier = Modifier) {
+    val look = LocalBouncerLook.current
     Text(
         text = text ?: "",
-        color = MaterialTheme.colorScheme.onSurface,
-        style = MaterialTheme.typography.titleMediumEmphasized,
+        color = look?.subMessage?.color ?: MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.titleMediumEmphasized.merge(look?.subMessage),
         overflow = TextOverflow.Ellipsis,
         maxLines = 2,
         textAlign = TextAlign.Center,
@@ -834,7 +849,7 @@ private fun StatusMessageSecondaryText(text: String?, modifier: Modifier = Modif
  * For example, this can be the PIN shapes or password text field.
  */
 @Composable
-private fun ContentScope.OutputArea(
+internal fun ContentScope.OutputArea(
     viewModel: BouncerOverlayContentViewModel,
     modifier: Modifier = Modifier,
 ) {
@@ -860,11 +875,13 @@ private fun ContentScope.OutputArea(
  * For example, this can be the pattern input area or the PIN pad.
  */
 @Composable
-private fun InputArea(
+internal fun InputArea(
     viewModel: BouncerOverlayContentViewModel,
     pinButtonRowVerticalSpacing: Dp,
     centerPatternDotsVertically: Boolean,
     modifier: Modifier = Modifier,
+    /** Whether the button to delete a digit is not among the ones of the PIN pad. */
+    isDeleteElsewhere: Boolean = false,
 ) {
     when (val nonNullViewModel = viewModel.authMethodViewModel) {
         is PinBouncerViewModel -> {
@@ -872,6 +889,7 @@ private fun InputArea(
                 viewModel = nonNullViewModel,
                 verticalSpacing = pinButtonRowVerticalSpacing,
                 modifier = modifier,
+                isDeleteElsewhere = isDeleteElsewhere,
             )
         }
         is PatternBouncerViewModel -> {
@@ -886,7 +904,7 @@ private fun InputArea(
 }
 
 @Composable
-private fun ActionArea(viewModel: BouncerOverlayContentViewModel, modifier: Modifier = Modifier) {
+internal fun ActionArea(viewModel: BouncerOverlayContentViewModel, modifier: Modifier = Modifier) {
     val appearFadeInAnimatable = remember { Animatable(0f) }
     val appearMoveAnimatable = remember { Animatable(0f) }
     val appearAnimationInitialOffset = with(LocalDensity.current) { 80.dp.toPx() }
@@ -897,6 +915,7 @@ private fun ActionArea(viewModel: BouncerOverlayContentViewModel, modifier: Modi
 
     val actionButtonModel = viewModel.actionButton
 
+    val look = LocalBouncerLook.current
     if (actionButtonModel != null) {
         LaunchedEffect(Unit) {
             appearFadeInAnimatable.animateTo(
@@ -938,7 +957,11 @@ private fun ActionArea(viewModel: BouncerOverlayContentViewModel, modifier: Modi
                     }
                     .heightIn(min = 48.dp)
                     .clip(ButtonDefaults.shape)
-                    .background(color = MaterialTheme.colorScheme.secondaryContainer)
+                    .background(
+                        color =
+                            if (look != null) Color.Transparent
+                            else MaterialTheme.colorScheme.secondaryContainer
+                    )
                     .semantics { role = Role.Button }
                     .combinedClickable(
                         onClick = { viewModel.onActionButtonClicked(actionButtonModel) },
@@ -947,9 +970,19 @@ private fun ActionArea(viewModel: BouncerOverlayContentViewModel, modifier: Modi
         ) {
             Text(
                 text = stringResource(id = actionButtonModel.labelResId),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.align(Alignment.Center).padding(ButtonDefaults.ContentPadding),
+                style = MaterialTheme.typography.titleMedium.merge(look?.action?.text),
+                color = look?.action?.text?.color ?: MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier =
+                    Modifier.align(Alignment.Center)
+                        .then(
+                            if (look != null) {
+                                // The button is as high as a finger, but what is seen is not.
+                                Modifier.background(look.action.fill, CircleShape)
+                                    .padding(horizontal = 14.dp, vertical = 4.dp)
+                            } else {
+                                Modifier.padding(ButtonDefaults.ContentPadding)
+                            }
+                        ),
             )
         }
     }

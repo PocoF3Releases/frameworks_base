@@ -27,6 +27,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.indication
@@ -35,8 +37,13 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -70,8 +77,10 @@ import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -86,6 +95,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.semantics.textEntryKey
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -122,7 +132,14 @@ import kotlinx.coroutines.launch
 
 /** Renders the PIN button pad. */
 @Composable
-fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifier = Modifier) {
+fun PinPad(
+    viewModel: PinBouncerViewModel,
+    verticalSpacing: Dp,
+    modifier: Modifier = Modifier,
+    /** Whether the button to delete a digit is not among these. */
+    isDeleteElsewhere: Boolean = false,
+) {
+    val look = LocalBouncerLook.current
     val isDigitButtonAnimationEnabled: Boolean by
         viewModel.isDigitButtonAnimationEnabled.collectAsStateWithLifecycle()
 
@@ -148,13 +165,70 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
 
     val actionButtonBg = PinBouncerColors.actionButtonBg
     val scrambledDigits by viewModel.scrambledDigits.collectAsStateWithLifecycle()
+    val backspace: @Composable () -> Unit = {
+        ActionButton(
+            icon =
+                Icon.Resource(
+                    resId =
+                        if (viewModel.backspaceButtonAppearance == ActionButtonAppearance.Shown) {
+                            R.drawable.pin_bouncer_delete_outline
+                        } else {
+                            R.drawable.pin_bouncer_delete_filled
+                        },
+                    contentDescription =
+                        ContentDescription.Resource(R.string.keyboardview_keycode_delete),
+                ),
+            isInputEnabled = viewModel.isInputEnabled(),
+            onClicked = { deleteDigit(viewModel, view, accessibilityManager) },
+            onPointerDown = viewModel::onBackspaceButtonPressed,
+            onLongPressed = { deleteAllDigits(viewModel, view, accessibilityManager) },
+            onClickLabel = stringResource(R.string.keyguard_accessibility_pin_delete_click),
+            onLongClickLabel =
+                stringResource(R.string.keyguard_accessibility_pin_delete_long_click),
+            appearance = viewModel.backspaceButtonAppearance,
+            scaling = buttonScaleAnimatables[9]::value,
+            elementId = "delete_button",
+            backgroundColor = actionButtonBg,
+            modifier =
+                if (focusAnythingOnBouncer2())
+                    Modifier.onFocusChanged {
+                        viewModel.onButtonFocusChanged(PinBouncerButton.Backspace(), it.isFocused)
+                    }
+                else Modifier,
+        )
+    }
+    val confirm: @Composable () -> Unit = {
+        ActionButton(
+            icon =
+                Icon.Resource(
+                    resId = R.drawable.pin_bouncer_confirm,
+                    contentDescription =
+                        ContentDescription.Resource(R.string.keyboardview_keycode_enter),
+                ),
+            isInputEnabled = viewModel.isInputEnabled(),
+            onClicked = viewModel::onAuthenticateButtonClicked,
+            onPointerDown = { viewModel.onDown() },
+            appearance = viewModel.confirmButtonAppearance,
+            scaling = buttonScaleAnimatables[11]::value,
+            elementId = "key_enter",
+            backgroundColor = actionButtonBg,
+            modifier =
+                if (focusAnythingOnBouncer2())
+                    Modifier.onFocusChanged {
+                        viewModel.onButtonFocusChanged(PinBouncerButton.Confirm(), it.isFocused)
+                    }
+                else Modifier,
+        )
+    }
     VerticalGrid(
         columns = columns,
         verticalSpacing = verticalSpacing,
-        horizontalSpacing = calculateHorizontalSpacingBetweenColumns(gridWidth = 300.dp),
+        horizontalSpacing =
+            look?.pad?.columnGap ?: calculateHorizontalSpacingBetweenColumns(gridWidth = 300.dp),
         placeRelative = false,
         modifier =
             modifier
+                .thenIf(look != null) { Modifier.widthIn(max = look!!.pad.width) }
                 .thenIf(!focusAnythingOnBouncer2()) {
                     Modifier.onFocusChanged { viewModel.onLegacyFocusChanged(it.isFocused) }
                         .focusRequester(legacyFocusRequester)
@@ -197,60 +271,13 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
             )
         }
 
-        ActionButton(
-            icon =
-                Icon.Resource(
-                    resId =
-                        if (viewModel.backspaceButtonAppearance == ActionButtonAppearance.Shown) {
-                            R.drawable.pin_bouncer_delete_outline
-                        } else {
-                            R.drawable.pin_bouncer_delete_filled
-                        },
-                    contentDescription =
-                        ContentDescription.Resource(R.string.keyboardview_keycode_delete),
-                ),
-            isInputEnabled = viewModel.isInputEnabled(),
-            onClicked = {
-                if (viewModel.enteredPinLength > 0) {
-                    sendAccessibilityEvent(
-                        view = view,
-                        accessibilityManager = accessibilityManager,
-                    ) {
-                        PinAccessibilityEvent.CharacterDeleted(
-                            pinLengthBeforeChange = viewModel.enteredPinLength
-                        )
-                    }
-                    viewModel.onBackspaceButtonClicked()
-                }
-            },
-            onPointerDown = viewModel::onBackspaceButtonPressed,
-            onLongPressed = {
-                if (viewModel.enteredPinLength > 0) {
-                    sendAccessibilityEvent(
-                        view = view,
-                        accessibilityManager = accessibilityManager,
-                    ) {
-                        PinAccessibilityEvent.TextCleared(
-                            pinLengthBeforeChange = viewModel.enteredPinLength
-                        )
-                    }
-                    viewModel.onBackspaceButtonLongPressed()
-                }
-            },
-            onClickLabel = stringResource(R.string.keyguard_accessibility_pin_delete_click),
-            onLongClickLabel =
-                stringResource(R.string.keyguard_accessibility_pin_delete_long_click),
-            appearance = viewModel.backspaceButtonAppearance,
-            scaling = buttonScaleAnimatables[9]::value,
-            elementId = "delete_button",
-            backgroundColor = actionButtonBg,
-            modifier =
-                if (focusAnythingOnBouncer2())
-                    Modifier.onFocusChanged {
-                        viewModel.onButtonFocusChanged(PinBouncerButton.Backspace(), it.isFocused)
-                    }
-                else Modifier,
-        )
+        if (look == null || !look.pad.isDeleteLast) {
+            backspace()
+        } else if (isDeleteElsewhere) {
+            Spacer(Modifier)
+        } else {
+            confirm()
+        }
 
         DigitButton(
             digit = scrambledDigits[9],
@@ -276,27 +303,112 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
                 else Modifier,
         )
 
-        ActionButton(
-            icon =
-                Icon.Resource(
-                    resId = R.drawable.pin_bouncer_confirm,
-                    contentDescription =
-                        ContentDescription.Resource(R.string.keyboardview_keycode_enter),
+        if (look != null && look.pad.isDeleteLast && !isDeleteElsewhere) backspace() else confirm()
+    }
+}
+
+/** The word that deletes a digit, and all of them with a long press, where that is not a key. */
+@Composable
+internal fun PinDeleteText(
+    viewModel: PinBouncerViewModel,
+    look: BouncerLook,
+    modifier: Modifier = Modifier,
+) {
+    val isShown = viewModel.backspaceButtonAppearance != ActionButtonAppearance.Hidden
+    val isEnabled = isShown && viewModel.isInputEnabled()
+    val alpha by animateFloatAsState(if (isShown) 1f else 0f, label = "Delete text alpha")
+    val view = LocalView.current
+    val context = LocalContext.current
+    val accessibilityManager = remember(context) { AccessibilityManager.getInstance(context) }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            modifier
+                .graphicsLayer { this.alpha = alpha }
+                .heightIn(min = 48.dp)
+                .clip(CircleShape)
+                .sysuiResTag("delete_button")
+                .combinedClickable(
+                    enabled = isEnabled,
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.keyguard_accessibility_pin_delete_click),
+                    onLongClickLabel =
+                        stringResource(R.string.keyguard_accessibility_pin_delete_long_click),
+                    onLongClick = { deleteAllDigits(viewModel, view, accessibilityManager) },
+                    onClick = {
+                        viewModel.onBackspaceButtonPressed()
+                        deleteDigit(viewModel, view, accessibilityManager)
+                    },
                 ),
-            isInputEnabled = viewModel.isInputEnabled(),
-            onClicked = viewModel::onAuthenticateButtonClicked,
-            onPointerDown = { viewModel.onDown() },
-            appearance = viewModel.confirmButtonAppearance,
-            scaling = buttonScaleAnimatables[11]::value,
-            elementId = "key_enter",
-            backgroundColor = actionButtonBg,
-            modifier =
-                if (focusAnythingOnBouncer2())
-                    Modifier.onFocusChanged {
-                        viewModel.onButtonFocusChanged(PinBouncerButton.Confirm(), it.isFocused)
-                    }
-                else Modifier,
+    ) {
+        BasicText(
+            text = stringResource(R.string.delete),
+            style = look.action.text,
+            modifier = Modifier.padding(horizontal = 14.dp),
         )
+    }
+}
+
+private fun deleteDigit(
+    viewModel: PinBouncerViewModel,
+    view: View,
+    accessibilityManager: AccessibilityManager,
+) {
+    if (viewModel.enteredPinLength > 0) {
+        sendAccessibilityEvent(view = view, accessibilityManager = accessibilityManager) {
+            PinAccessibilityEvent.CharacterDeleted(
+                pinLengthBeforeChange = viewModel.enteredPinLength
+            )
+        }
+        viewModel.onBackspaceButtonClicked()
+    }
+}
+
+private fun deleteAllDigits(
+    viewModel: PinBouncerViewModel,
+    view: View,
+    accessibilityManager: AccessibilityManager,
+) {
+    if (viewModel.enteredPinLength > 0) {
+        sendAccessibilityEvent(view = view, accessibilityManager = accessibilityManager) {
+            PinAccessibilityEvent.TextCleared(pinLengthBeforeChange = viewModel.enteredPinLength)
+        }
+        viewModel.onBackspaceButtonLongPressed()
+    }
+}
+
+/** A digit of a style, with its letters below it where the style has them. */
+@Composable
+private fun StyledDigit(pad: BouncerLook.Pad, digit: Int, color: () -> Color) {
+    val density = LocalDensity.current
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        BasicText(
+            text = digit.toString(),
+            style =
+                TextStyle(
+                    // It has to fit into its key with any size of the font.
+                    fontSize = with(density) { pad.digitSize.toSp() },
+                    lineHeight = with(density) { (pad.digitSize * 1.15f).toSp() },
+                    fontWeight = pad.digitWeight,
+                    fontFamily = pad.digitFont,
+                ),
+            color = { color() },
+        )
+        // The 1 keeps the room, so that it is in line with the keys beside it.
+        if (pad.letterSize > 0.dp && digit != 0) {
+            val letters = stringArrayResource(R.array.lockscreen_num_pad_klondike)
+            val size = with(density) { pad.letterSize.toSp() }
+            BasicText(
+                text = letters.getOrElse(digit) { "" },
+                style =
+                    TextStyle(
+                        color = pad.letterColor,
+                        fontSize = size,
+                        lineHeight = size * 1.15f,
+                        fontFamily = pad.digitFont,
+                    ),
+            )
+        }
     }
 }
 
@@ -339,6 +451,11 @@ fun DigitButton(
                 scaleY = scale
             },
     ) { contentColor ->
+        val look = LocalBouncerLook.current
+        if (look != null) {
+            StyledDigit(look.pad, digit, contentColor)
+            return@PinPadButton
+        }
         BasicText(
             text = digit.toString(),
             style = MaterialTheme.typography.labelSmallEmphasized.merge(fontSize = 32.sp),
@@ -416,14 +533,17 @@ private fun PinPadButton(
     content: @Composable (contentColor: () -> Color) -> Unit,
 ) {
     val isPressed by interactionSource.collectIsPressedAsState()
+    val pad = LocalBouncerLook.current?.pad
+    // The round keys of a style have a light of their own for a press.
+    val isKey = pad != null && buttonText != null
     // A hidden action button has no background, so it gets no glass either.
-    val glass = LocalBouncerGlass.current && backgroundColor.alpha > 0f
+    val glass = pad == null && LocalBouncerGlass.current && backgroundColor.alpha > 0f
 
     val indication =
         if (composeFocusRingsOnLockScreen()) {
             ripple(focusRingShape = CircleShape, enablePressIndication = false)
         } else {
-            LocalIndication.current.takeUnless { isPressed || glass }
+            LocalIndication.current.takeUnless { isPressed || glass || pad != null }
         }
 
     // Pin button animation specification is asymmetric: fast animation to the pressed state, and a
@@ -440,7 +560,7 @@ private fun PinPadButton(
     // into a square with rounded corners.
     val cornerRadiusFraction: Float by
         animateFloatAsState(
-            if (isAnimationEnabled && isPressed && !glass) 0.25f else 0.5f,
+            if (isAnimationEnabled && isPressed && !glass && pad == null) 0.25f else 0.5f,
             label = "PinButton round corners",
             animationSpec = tween(animDurationMillis, easing = animEasing),
         )
@@ -448,6 +568,14 @@ private fun PinPadButton(
     val containerColor: Color by
         animateColorAsState(
             when {
+                // Without the animation nobody can see which digit was pressed.
+                pad != null ->
+                    when {
+                        isPressed && isAnimationEnabled -> pad.pressedFill
+                        !isKey -> Color.Transparent
+                        !isEnabled -> pad.fill.copy(alpha = pad.fill.alpha * 0.4f)
+                        else -> pad.fill
+                    }
                 glass && isPressed -> Color.White.copy(alpha = 0.45f)
                 glass && !isEnabled ->
                     LiquidGlassControl.copy(alpha = LiquidGlassControl.alpha * 0.4f)
@@ -463,6 +591,10 @@ private fun PinPadButton(
     val contentColor =
         animateColorAsState(
             when {
+                pad != null ->
+                    pad.digitColor.copy(
+                        alpha = pad.digitColor.alpha * if (isEnabled) 1f else 0.38f
+                    )
                 glass -> Color.White.copy(alpha = if (isEnabled) 1f else 0.38f)
                 isAnimationEnabled && isPressed ->
                     colorResource(PinBouncerConstants.Color.digitPressed)
@@ -484,7 +616,10 @@ private fun PinPadButton(
                         Modifier.focusRequester(FocusRequester.Default).focusable()
                     }
                 }
-                .sizeIn(maxWidth = pinButtonMaxSize, maxHeight = pinButtonMaxSize)
+                .sizeIn(
+                    maxWidth = pad?.keySize ?: pinButtonMaxSize,
+                    maxHeight = pad?.keySize ?: pinButtonMaxSize,
+                )
                 .aspectRatio(1f)
                 .then(if (glass) Modifier.glassPress().glassRim(CircleShape) else Modifier)
                 .drawBehind {
@@ -493,6 +628,10 @@ private fun PinPadButton(
                         cornerRadius = CornerRadius(cornerRadiusFraction * size.height),
                     )
                 }
+                .then(
+                    if (isKey && pad?.rim != null) Modifier.border(0.8.dp, pad.rim, CircleShape)
+                    else Modifier
+                )
                 .clip(CircleShape)
                 .hoverable(interactionSource = interactionSource, enabled = isEnabled)
                 .thenIf(elementId != null) { Modifier.sysuiResTag(elementId!!) }
