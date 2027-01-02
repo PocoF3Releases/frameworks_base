@@ -26,7 +26,13 @@ class AodSettings @Inject constructor(private val repository: SecureSettingsRepo
             .map(::wallpaperDimOf)
             .distinctUntilChanged()
 
+    /** Whether the date and the weather are there. */
+    val isDateShown: Flow<Boolean> = repository.boolSetting(SHOW_DATE, defaultValue = true)
+
     companion object {
+        /** ClockStyle reads it too, for the date of our clocks. */
+        const val SHOW_DATE = "aod_show_date"
+
         /** In percent. */
         const val WALLPAPER_DIM = "doze_always_on_wallpaper_dim"
         const val WALLPAPER_DIM_AUTO = -1

@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.compose.animation.scene.MovableElementContentScope
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.keyguard.domain.interactor.AodItemsInteractor
+import com.android.systemui.keyguard.ui.composable.modifier.fadeWhen
 import com.android.systemui.synkaeon.scene.SynkaeonLockscreenKeys
 import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement
 import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement.ElementSource
@@ -48,7 +50,10 @@ import javax.inject.Inject
 @SysUISingleton
 class LockscreenViewsElementProvider
 @Inject
-constructor(@param:ShadeDisplayAware private val context: Context) : LockscreenElementProvider {
+constructor(
+    @param:ShadeDisplayAware private val context: Context,
+    private val aodItemsInteractor: AodItemsInteractor,
+) : LockscreenElementProvider {
     override val elements: List<BaseLockscreenElement> by lazy {
         listOf(AodStyleElement(), WeatherElement(), InfoWidgetsElement(), WidgetsElement())
     }
@@ -78,7 +83,11 @@ constructor(@param:ShadeDisplayAware private val context: Context) : LockscreenE
                 factory = {
                     inflate(it, R.layout.keyguard_weather_area, R.id.keyguard_weather_area)
                 },
-                modifier = Modifier.fillMaxWidth().burnInAware(isClock = false).nonAuthUI(),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .burnInAware(isClock = false)
+                        .nonAuthUI()
+                        .fadeWhen(aodItemsInteractor.isDateHidden),
             )
         }
     }

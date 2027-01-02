@@ -49,6 +49,7 @@ import com.android.systemui.Dependency
 import com.android.systemui.media.MediaSessionManager
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.res.R
+import com.android.systemui.keyguard.domain.interactor.AodSettings
 import com.android.systemui.keyguard.ui.preview.LockscreenPreviewStyle
 import com.android.systemui.tuner.TunerService
 import kotlin.math.abs
@@ -84,6 +85,7 @@ class ClockStyle @JvmOverloads constructor(
     private var lockStyle = DEFAULT_STYLE
     private var aodStyle = AOD_STYLE_SAME
     private var aodHasColor = false
+    private var aodHasDate = true
     private var colorMode = COLOR_MODE_DEFAULT
     private var storedColorMode: String? = null
     private var customColor = DEFAULT_CUSTOM_COLOR
@@ -268,6 +270,7 @@ class ClockStyle @JvmOverloads constructor(
             CLOCK_GRADIENT_RADIUS_KEY,
             CLOCK_AOD_STYLE_KEY,
             CLOCK_AOD_COLOR_KEY,
+            AodSettings.SHOW_DATE,
         )
         if (previewStyle == null) statusBarStateController.addCallback(statusBarStateListener)
         if (albumArtColorEnabled) {
@@ -380,6 +383,10 @@ class ClockStyle @JvmOverloads constructor(
             CLOCK_AOD_COLOR_KEY -> {
                 aodHasColor = TunerService.parseInteger(newValue, 0) != 0
                 if (isDozing) applyClockColors()
+            }
+            AodSettings.SHOW_DATE -> {
+                aodHasDate = TunerService.parseInteger(newValue, 1) != 0
+                updateDateLines()
             }
             CLOCK_COLOR_MODE_KEY -> {
                 storedColorMode = newValue
@@ -588,6 +595,7 @@ class ClockStyle @JvmOverloads constructor(
     private fun applyDozing(dozing: Boolean) {
         isDozing = dozing
         showCurrentStyle(animate = true)
+        updateDateLines()
         animateAodTransition(dozing)
         applyClockAlpha()
         applyClockColors()
@@ -714,6 +722,17 @@ class ClockStyle @JvmOverloads constructor(
         }
     }
 
+    /** The always-on display can be without them. They keep their room, so nothing moves. */
+    private fun updateDateLines() {
+        val isHidden = isDozing && !aodHasDate
+        for (i in textClocks.indices) {
+            val view = textClocks[i]
+            val pattern = if (view.is24HourModeEnabled) view.format24Hour else view.format12Hour
+            if (!ClockPattern.isDate(pattern)) continue
+            view.alpha = if (isHidden) 0f else view.getTag(R.id.original_alpha) as? Float ?: 1f
+        }
+    }
+
     private fun updateClockView() {
         removeClockLayoutListener()
         currentClockView?.let { (it.parent as? ViewGroup)?.removeView(it) }
@@ -758,6 +777,7 @@ class ClockStyle @JvmOverloads constructor(
             currentClockView?.let { view ->
                 cacheClockViews(view)
                 updateSizeVariant(animate = false)
+                updateDateLines()
                 disableClippingOnParents(view)
 
                 updateUserInfo(view)

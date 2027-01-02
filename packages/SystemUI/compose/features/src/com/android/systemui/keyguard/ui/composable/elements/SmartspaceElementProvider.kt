@@ -56,8 +56,10 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.keyguard.KeyguardUnlockAnimationController
+import com.android.systemui.keyguard.domain.interactor.AodItemsInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.ui.binder.KeyguardSliceViewBinder
+import com.android.systemui.keyguard.ui.composable.modifier.fadeWhen
 import com.android.systemui.keyguard.ui.viewmodel.AodBurnInViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardSmartspaceViewModel
 import com.android.systemui.plugins.ActivityStarter
@@ -93,6 +95,7 @@ constructor(
     private val keyguardInteractor: KeyguardInteractor,
     private val powerInteractor: PowerInteractor,
     private val aodBurnInViewModel: AodBurnInViewModel,
+    private val aodItemsInteractor: AodItemsInteractor,
 ) : LockscreenElementProvider {
     override val elements: List<MovableLockscreenElement> by lazy {
         listOf(
@@ -127,7 +130,10 @@ constructor(
 
             LookaheadAndroidView(
                 factory = { view },
-                modifier = Modifier.burnInAware(isClock = false).nonAuthUI(),
+                modifier =
+                    Modifier.burnInAware(isClock = false)
+                        .nonAuthUI()
+                        .fadeWhen(aodItemsInteractor.isDateHidden),
                 update = { view -> updateDWA(view as LinearLayout, isWeatherEnabled, isLargeClock) },
             )
         }
@@ -155,7 +161,10 @@ constructor(
 
             LookaheadAndroidView(
                 factory = { view },
-                modifier = Modifier.burnInAware(isClock = false).nonAuthUI(),
+                modifier =
+                    Modifier.burnInAware(isClock = false)
+                        .nonAuthUI()
+                        .fadeWhen(aodItemsInteractor.isDateHidden),
                 update = { view -> updateDWA(view as LinearLayout, isWeatherEnabled, isLargeClock) },
             )
         }
