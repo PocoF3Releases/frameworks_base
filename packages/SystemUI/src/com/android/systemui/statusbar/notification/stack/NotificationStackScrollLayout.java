@@ -7518,9 +7518,9 @@ public class NotificationStackScrollLayout
         return true;
     };
 
-    /** Hands the clip of the stack to the cards that are glass on the panel of the ColorOS shade. */
+    /** Hands the clip of the stack to the cards that are glass on the panel of a shade style. */
     private void updatePanelGlass() {
-        if (!mHeaderBlurEnabled) return;
+        if (!mHeaderBlurEnabled && !ColorOsPanelGlass.hasCards()) return;
         if (mShouldUseRoundedRectClipping) {
             getLocationInWindow(mPanelGlassLocation);
             mPanelGlassClip.set(mRoundedRectClippingLeft,

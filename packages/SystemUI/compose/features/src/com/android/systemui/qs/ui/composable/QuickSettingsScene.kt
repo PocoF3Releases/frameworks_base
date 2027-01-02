@@ -97,6 +97,7 @@ import com.android.systemui.qs.panels.ui.compose.glassAlpha
 import com.android.systemui.qs.shared.style.GlassClip
 import com.android.systemui.qs.shared.style.GlassFade
 import com.android.systemui.qs.shared.style.ShadeGlass
+import com.android.systemui.qs.shared.style.rememberFrameHasGlass
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.ui.composable.QuickSettingsScene.Companion.InternalScenes.Edit
 import com.android.systemui.qs.ui.composable.QuickSettingsScene.Companion.InternalScenes.QS
@@ -180,8 +181,14 @@ constructor(
 
         val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
         val shadeFrame = rememberShadeFrame()
+        val hasFrameGlass =
+            rememberFrameHasGlass(
+                modularPanel?.frame ?: shadeFrame,
+                viewModel.isTransparencyEnabled,
+            )
         ShadeGlass(
             viewModel.isTransparencyEnabled,
+            hasFrameGlass = hasFrameGlass,
             alpha = { contentAlpha },
             // With a frame it is one shade with the notifications, on the same backdrop.
             isDark = modularPanel?.frame != null || shadeFrame != null,

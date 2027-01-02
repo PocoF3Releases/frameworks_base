@@ -44,11 +44,19 @@ private val LocalShadeGlass = compositionLocalOf { false }
 
 private val LocalColorOsShade = compositionLocalOf { false }
 
+private val LocalFrameGlass = compositionLocalOf { false }
+
 /** Whether the content sits on the glass of the ColorOS shade, see [ColorOsPanelGlass]. */
 val colorOsGlassOn: Boolean
     @Composable
     @ReadOnlyComposable
     get() = LocalColorOsShade.current && ColorOsPanelGlass.isPresent
+
+/** Whether the content sits on the backdrop of HyperOS, see [ShadeFrameGlass]. */
+val hyperOsGlassOn: Boolean
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalFrameGlass.current && ColorOsPanelGlass.isHyperOs
 
 /** Whether the content sits on the Liquid Glass shade, see [ShadeGlass]. */
 val shadeGlassOn: Boolean
@@ -77,6 +85,8 @@ object ShadeGlassState {
  * clip of the content: [alpha] and [clipBottom] hand it both.
  *
  * @param isDark whether the content is dark in both themes without glass as well
+ * @param hasFrameGlass whether the content is on a backdrop with glass of its own, see
+ *   [rememberFrameHasGlass]
  */
 @Composable
 fun ShadeGlass(
@@ -84,6 +94,7 @@ fun ShadeGlass(
     alpha: () -> Float = { 1f },
     clipBottom: () -> Float = { Float.POSITIVE_INFINITY },
     isDark: Boolean = false,
+    hasFrameGlass: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val isFlat = ShadeColors.isNothingFlatPanel(LocalContext.current)
@@ -92,13 +103,14 @@ fun ShadeGlass(
     val shadeBlur = rememberShadeBlur()
     val onGlass = blurSupported && !isFlat
     GlassTheme(onGlass, isDark) {
-        if (!onGlass || (!liquidGlass && !colorOsShade)) {
+        if (!onGlass || (!liquidGlass && !colorOsShade && !hasFrameGlass)) {
             content()
         } else {
             CompositionLocalProvider(
                 // The ColorOS shade has its own glass.
-                LocalShadeGlass provides !colorOsShade,
+                LocalShadeGlass provides (liquidGlass && !colorOsShade),
                 LocalColorOsShade provides (colorOsShade && shadeBlur),
+                LocalFrameGlass provides hasFrameGlass,
                 LocalGlassClipBottom provides clipBottom,
             ) {
                 GlassFade(alpha, content)

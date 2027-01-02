@@ -26,8 +26,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.android.compose.animation.scene.ContentScope
+import com.android.systemui.qs.shared.style.frameGlassBehind
 import com.android.systemui.qs.shared.style.rememberCosShadeGlass
 import com.android.systemui.shade.ui.ShadeColors
+import com.android.systemui.style.ShadeFrame
 import com.android.systemui.style.rememberShadeFrame
 
 /** Scrim for QS/Shade, this will fill the max size, so it should be inside a Box like layout. */

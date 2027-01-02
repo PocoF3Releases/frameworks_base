@@ -104,7 +104,7 @@ data class ModularQsPalette(
     val rim: Brush? = null,
     val rimWidth: Dp = 1.dp,
     /**
-     * The color of [surface] without glass while the surfaces are glass on the ColorOS panel, for
+     * The color of [surface] without glass while the surfaces are glass on a [ColorOsPanelGlass], for
      * what has none behind it. Null while they are not.
      */
     val surfaceOffGlass: Color? = null,
@@ -547,6 +547,7 @@ fun Modifier.modularSurface(shape: Shape): Modifier {
             glassBlurRegion(
                 shape,
                 material = ColorOsPanelGlass.tileMaterial,
+                blurRadius = ColorOsPanelGlass.hyperOsRadius,
                 panel = ColorOsPanelGlass::visibility,
             )
         palette.glass && shadeGlassOn -> glassRim(shape)

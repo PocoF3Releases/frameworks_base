@@ -97,6 +97,12 @@ public final class BackgroundBlurDrawable extends Drawable {
     public static final int MATERIAL_FACE_DARK = 16;
     /** A card on {@link #MATERIAL_PANEL_DARK}. On the light panel it is a tile. */
     public static final int MATERIAL_SHADE_CARD_DARK = 17;
+    /** The dark backdrop of HyperOS over a whole window. Drawn before the other materials. */
+    public static final int MATERIAL_HYPER_OS_PANEL = 18;
+    /** Glass of a tile or a card on {@link #MATERIAL_HYPER_OS_PANEL}, which it brings along. */
+    public static final int MATERIAL_HYPER_OS_GLASS = 19;
+    /** The backdrop of One UI over a whole window. Drawn before the other materials. */
+    public static final int MATERIAL_ONE_UI_PANEL = 20;
 
     private final Aggregator mAggregator;
     private final RenderNode mRenderNode;

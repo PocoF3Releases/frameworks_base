@@ -392,7 +392,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
 
     /** Whether the style of the cards makes this one see-through glass, without Liquid Glass. */
     private boolean hasStyledGlass() {
-        return hasShadeGlass() && !mShouldBlurBehind && !mHeadsUpCard
+        return !mGlassCard && hasShadeGlass() && !mShouldBlurBehind && !mHeadsUpCard
                 && NotificationCardStyle.hasGlassInShade();
     }
 
@@ -450,16 +450,17 @@ public class NotificationBackgroundView extends View implements Dumpable,
     }
 
     /**
-     * Puts the card on the glass of the ColorOS shade, or takes it off. While it is drawn into a
+     * Puts the card on the glass of the ColorOS or the HyperOS shade, or takes it off. While it is drawn into a
      * layer, grows into an app, moves into the shelf or is cut out around its dismiss button it
      * only has its fill, as a blur region follows none of that.
      */
     private void updatePanelGlass() {
-        final boolean panelGlass = mGlassCard && !mHeadsUpGlass && !mShouldBlurBehind
+        final boolean panelGlass = !mHeadsUpGlass && !mShouldBlurBehind
                 && !mAppearing && !mExpandAnimationRunning && !mDrawDismissButtonCutout
                 && !mBlurHiddenInShelf
                 && isAttachedToWindow()
-                && LiquidGlassShade.isColorOsShade(getContext());
+                && (mGlassCard ? LiquidGlassShade.isColorOsShade(getContext())
+                        : hasStyledGlass());
         if (mPanelGlass == panelGlass) return;
         mPanelGlass = panelGlass;
         if (panelGlass) {
@@ -951,7 +952,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
                         mHeadsUpGlass || mShouldBlurBehind);
             }
             mFill = color;
-            if (mPanelGlass) mPanelTint = NotificationGlass.materialTint(getContext(), color);
+            if (mPanelGlass) mPanelTint = panelTint(color);
             updateFill();
             updateBlurMaterial();
         } else {
@@ -1006,6 +1007,12 @@ public class NotificationBackgroundView extends View implements Dumpable,
         mEdgeColor = color;
         ((GradientDrawable) getBaseBackgroundLayer().mutate())
                 .setStroke(color == Color.TRANSPARENT ? 0 : 1, color);
+    }
+
+    /** What is left of the fill on the glass. That of HyperOS is dark, so light cards keep theirs. */
+    private int panelTint(int fill) {
+        if (mGlassCard) return NotificationGlass.materialTint(getContext(), fill);
+        return isCardNight() ? Color.TRANSPARENT : fill;
     }
 
     /** The glass takes the place of the fill as the panel comes in, but for the tint set. */

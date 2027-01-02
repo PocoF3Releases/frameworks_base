@@ -45,6 +45,7 @@ import com.android.systemui.cos.cosPress
 import com.android.systemui.cos.cosSpring
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.TileColors
 import com.android.systemui.qs.panels.ui.viewmodel.TileUiState
+import com.android.systemui.qs.shared.style.hyperOsGlassOn
 import com.android.systemui.qs.shared.style.isLightGlass
 import com.android.systemui.qs.shared.style.shadeGlassOn
 import com.android.systemui.res.R
@@ -148,15 +149,18 @@ internal fun hyperOsPalette(inEditor: Boolean): ModularQsPalette {
     val orange = accent(HyperOsOrange)
     val violet = accent(HyperOsViolet)
     val unavailable = content.copy(alpha = .3f)
+    // The glass brings its own fill and its rim in the color of what is behind it.
+    val fill = if (hyperOsGlassOn) Color.Transparent else surface
     return ModularQsPalette(
-        surface = surface,
-        unavailableSurface = surface.copy(alpha = surface.alpha * .95f),
+        surface = fill,
+        unavailableSurface = fill.copy(alpha = fill.alpha * .95f),
+        surfaceOffGlass = surface.takeIf { hyperOsGlassOn },
         chip = content.copy(alpha = .16f),
         active = default.active,
         content = content,
         contentOnActive = default.content,
         unavailableIcon = unavailable,
-        sliderTrack = surface,
+        sliderTrack = fill,
         sliderFill = HyperOsOn,
         sliderIconOnFill = HyperOsOrange,
         volumeIconOnFill = HyperOsBlue,
@@ -377,7 +381,7 @@ private val HyperOsViolet = Color(0xFF7767F9)
 private val HyperOsRed = Color(0xFFFA382E)
 private val HyperOsSliderIcon = Color(0xFF959595)
 
-// The light is on the upper and the lower edge, the sides are fainter.
+// For surfaces without glass. The light is on the upper and the lower edge, the sides are fainter.
 private val HyperOsRim =
     Brush.verticalGradient(
         0f to Color.White.copy(alpha = .28f),

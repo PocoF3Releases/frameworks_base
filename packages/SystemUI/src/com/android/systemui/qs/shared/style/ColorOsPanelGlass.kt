@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
+import com.android.systemui.statusbar.BlurUtils
 
 /**
  * The glass behind the whole ColorOS shade, for the glass that lies on it. That has the radius of
@@ -34,11 +35,29 @@ object ColorOsPanelGlass {
         )
     }
 
-    class Panel(val isDark: Boolean, val visibility: () -> Float)
+    /** A panel of ColorOS, or the backdrop of HyperOS, whose glass works the same way. */
+    class Panel(
+        val isDark: Boolean,
+        val visibility: () -> Float,
+        val isHyperOs: Boolean = false,
+    )
 
     /** Whether there is a panel, which may be faded out. */
     val isPresent: Boolean
         get() = panel != null
+
+    /** Whether there is the backdrop of HyperOS. */
+    val isHyperOs: Boolean
+        get() = panel?.isHyperOs == true
+
+    /**
+     * The blur radius of the tiles on the backdrop of HyperOS, null for that of ColorOS. It is the
+     * one of the window, so that they share its blur.
+     */
+    val hyperOsRadius: Int?
+        get() = if (isHyperOs) (BlurUtils.shadeBlurRadius ?: DEFAULT_RADIUS).toInt() else null
+
+    private const val DEFAULT_RADIUS = 90f
 
     fun attach(panel: Panel) {
         this.panel = panel
@@ -61,7 +80,9 @@ object ColorOsPanelGlass {
     /** The blur radius of the panel while [shown] of it is there. */
     @JvmStatic
     fun blurRadius(shown: Float): Int =
-        (LiquidGlassTune.f("cos_panel_blur", 250f).toInt() * shown).toInt().coerceAtLeast(1)
+        ((hyperOsRadius ?: LiquidGlassTune.f("cos_panel_blur", 250f).toInt()) * shown)
+            .toInt()
+            .coerceAtLeast(1)
 
     @JvmStatic
     fun addCard(card: Card) {
@@ -72,6 +93,9 @@ object ColorOsPanelGlass {
     fun removeCard(card: Card) {
         cards.remove(card)
     }
+
+    /** Whether any card is glass on the panel. */
+    @JvmStatic fun hasCards(): Boolean = cards.isNotEmpty()
 
     /** Finds out where the stack cuts off a card, null for nowhere. */
     fun interface CardClip {
@@ -91,12 +115,14 @@ object ColorOsPanelGlass {
     @JvmStatic
     val cardMaterial: Int
         get() =
-            if (panel?.isDark == false) BackgroundBlurDrawable.MATERIAL_TILE_LIGHT
+            if (isHyperOs) BackgroundBlurDrawable.MATERIAL_HYPER_OS_GLASS
+            else if (panel?.isDark == false) BackgroundBlurDrawable.MATERIAL_TILE_LIGHT
             else BackgroundBlurDrawable.MATERIAL_SHADE_CARD_DARK
 
     /** The glass of a tile, slider or card of Quick Settings. */
     val tileMaterial: Int
         get() =
-            if (panel?.isDark == false) BackgroundBlurDrawable.MATERIAL_TILE_LIGHT
+            if (isHyperOs) BackgroundBlurDrawable.MATERIAL_HYPER_OS_GLASS
+            else if (panel?.isDark == false) BackgroundBlurDrawable.MATERIAL_TILE_LIGHT
             else BackgroundBlurDrawable.MATERIAL_TILE_DARK
 }

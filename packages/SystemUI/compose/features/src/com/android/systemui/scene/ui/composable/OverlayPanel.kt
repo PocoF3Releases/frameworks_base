@@ -67,6 +67,7 @@ import com.android.mechanics.compose.modifier.motionDriver
 import com.android.mechanics.compose.modifier.rememberMotionDriverState
 import com.android.systemui.qs.shared.style.ShadeGlass
 import com.android.systemui.qs.shared.style.rememberCosShadeGlass
+import com.android.systemui.qs.shared.style.rememberFrameHasGlass
 import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.OverlayPanel.Colors
@@ -134,6 +135,7 @@ fun ContentScope.OverlayPanel(
         alpha = { glassAlpha() * (panelElement.currentAlpha() ?: 1f) },
         clipBottom = { panelBottom.floatValue },
         isDark = frame != null,
+        hasFrameGlass = rememberFrameHasGlass(frame, enableTransparency),
     ) {
         Box(modifier) {
             // Colors that the user picked come with the scrim.

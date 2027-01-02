@@ -145,6 +145,7 @@ import com.android.systemui.qs.panels.ui.compose.remixPlayerInQqs
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.shared.style.GlassFade
 import com.android.systemui.qs.shared.style.ShadeGlass
+import com.android.systemui.qs.shared.style.rememberFrameHasGlass
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickSettings
 import com.android.systemui.qs.ui.composable.LocalInSplitShade
@@ -248,7 +249,12 @@ constructor(
             }
         val animatedBlurRadiusPxState: Float by
             animateFloatAsState(targetValue = targetBlur, label = "Shade-blurRadius")
-        ShadeGlass(viewModel.isTransparencyEnabled, isDark = rememberShadeFrame() != null) {
+        val frame = rememberShadeFrame()
+        ShadeGlass(
+            viewModel.isTransparencyEnabled,
+            isDark = frame != null,
+            hasFrameGlass = rememberFrameHasGlass(frame, viewModel.isTransparencyEnabled),
+        ) {
             // The blur regions of the glass do not follow the blur the content gets under the
             // bouncer.
             GlassFade({ if (targetBlur > 0f || animatedBlurRadiusPxState > 0f) 0f else 1f }) {

@@ -82,6 +82,7 @@ import com.android.systemui.scene.ui.viewmodel.SceneContainerSwipeDetector
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.shade.ui.composable.CosShadeGlass
+import com.android.systemui.shade.ui.composable.ShadeFrameBackdrops
 import com.android.systemui.statusbar.notification.stack.ui.viewbinder.SharedNotificationContainerBinderNotifier
 import com.android.systemui.style.rememberQsPanelFrame
 import com.android.systemui.style.rememberShadeFrame
@@ -433,6 +434,7 @@ private fun InternalSceneContainer(
             state = state,
             isSplitShade = viewModel.preloadedResourcesViewModel.shadeMode == ShadeMode.Split,
         )
+        ShadeFrameBackdrops(state, viewModel.blurViewModel.isBrightnessMirrorShowing)
 
         SceneTransitionLayout(
             state = state,
