@@ -28,4 +28,9 @@
     <dimen name="presentation_clock_text_size">50dp</dimen>
     <dimen name="large_clock_text_size">150dp</dimen>
     <dimen name="small_clock_text_size">86dp</dimen>
+
+    <!-- Dialogs in the look of another system: the whole width of a phone that is upright. The
+         space at the sides is part of the background. -->
+    <dimen name="dialog_style_width">400dp</dimen>
+    <item type="dimen" name="dialog_style_width_portrait">100%</item>
 </resources>

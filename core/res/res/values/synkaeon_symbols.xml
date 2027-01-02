@@ -125,4 +125,14 @@
     <java-symbol type="string" name="keybox_alert_expired_title" />
     <java-symbol type="string" name="keybox_alert_expired_text_official" />
     <java-symbol type="string" name="keybox_alert_expired_text_user" />
+
+    <!-- Dialogs in the look of another system -->
+    <java-symbol type="dimen" name="config_dialogCornerRadius" />
+    <java-symbol type="drawable" name="dialog_background_material" />
+    <java-symbol type="drawable" name="dialog_style_background_coloros" />
+    <java-symbol type="drawable" name="dialog_style_background_hyperos" />
+    <java-symbol type="drawable" name="dialog_style_background_oneui" />
+    <java-symbol type="style" name="ThemeOverlay.DialogStyle.ColorOs" />
+    <java-symbol type="style" name="ThemeOverlay.DialogStyle.HyperOs" />
+    <java-symbol type="style" name="ThemeOverlay.DialogStyle.OneUi" />
 </resources>

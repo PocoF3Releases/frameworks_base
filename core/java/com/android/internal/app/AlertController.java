@@ -141,6 +141,10 @@ public class AlertController {
 
     private Handler mHandler;
 
+    /** The look that the user chose for the dialogs of the system, or null for the stock one. */
+    @Nullable
+    private final AlertDialogStyle mStyle;
+
     private final View.OnClickListener mButtonHandler = new View.OnClickListener() {
         @Override
         public void onClick(View v) {
@@ -218,6 +222,10 @@ public class AlertController {
         mDialogInterface = di;
         mWindow = window;
         mHandler = new ButtonHandler(di);
+        mStyle = AlertDialogStyle.of(context);
+        if (mStyle != null) {
+            mStyle.applyTheme(context);
+        }
 
         final TypedArray a = context.obtainStyledAttributes(null,
                 R.styleable.AlertDialog, getAlertDialogDefStyleAttr(context),
@@ -665,6 +673,13 @@ public class AlertController {
         setBackground(a, topPanel, contentPanel, customPanel, buttonPanel,
                 hasTopPanel, hasCustomPanel, hasButtonPanel);
         a.recycle();
+
+        if (mStyle != null) {
+            final boolean hasIcon = mIconView != null && mIconView.getVisibility() == View.VISIBLE;
+            mStyle.setUpViews(mTitleView, hasIcon, mMessageView,
+                    mButtonPositive, mButtonNegative, mButtonNeutral);
+            mStyle.place(mWindow);
+        }
     }
 
     private boolean requestFocusForContent(View content) {

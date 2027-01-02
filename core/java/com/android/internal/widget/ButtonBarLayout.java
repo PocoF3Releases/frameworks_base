@@ -22,6 +22,7 @@ import android.content.res.TypedArray;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.Button;
 import android.widget.LinearLayout;
 
 import com.android.internal.R;
@@ -40,6 +41,11 @@ public class ButtonBarLayout extends LinearLayout {
     private int mLastWidthSize = -1;
 
     private int mMinimumHeight = 0;
+
+    /** The space between buttons that share the bar, or -1 if each is as wide as its text. */
+    private int mEqualButtonSpacing = -1;
+
+    private int mMaxEqualButtonsInRow;
 
     @UnsupportedAppUsage
     public ButtonBarLayout(Context context, AttributeSet attrs) {
@@ -60,8 +66,27 @@ public class ButtonBarLayout extends LinearLayout {
         }
     }
 
+    /**
+     * Gives all buttons the same width, so that together they fill the bar. They are stacked if
+     * there are more than {@code maxInRow} or if the text of one does not fit.
+     *
+     * @param spacing the space between two buttons in pixels
+     */
+    public void setEqualButtons(int spacing, int maxInRow) {
+        mEqualButtonSpacing = spacing;
+        mMaxEqualButtonsInRow = maxInRow;
+        requestLayout();
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (mEqualButtonSpacing >= 0) {
+            arrangeEqualButtons(widthMeasureSpec);
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            updateMinimumHeight();
+            return;
+        }
+
         final int widthSize = MeasureSpec.getSize(widthMeasureSpec);
 
         if (mAllowStacking) {
@@ -105,6 +130,58 @@ public class ButtonBarLayout extends LinearLayout {
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         }
 
+        updateMinimumHeight();
+    }
+
+    private void arrangeEqualButtons(int widthMeasureSpec) {
+        final int unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+        final int childCount = getChildCount();
+        int buttonCount = 0;
+        int widest = 0;
+        for (int i = 0; i < childCount; i++) {
+            final View child = getChildAt(i);
+            if (!isVisibleButton(child)) continue;
+            child.measure(unspecified, unspecified);
+            widest = Math.max(widest, child.getMeasuredWidth());
+            buttonCount++;
+        }
+
+        final int room = MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft()
+                - getPaddingRight() - mEqualButtonSpacing * (buttonCount - 1);
+        final boolean fits = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
+                || widest * buttonCount <= room;
+        final boolean stacked =
+                buttonCount > 1 && (buttonCount > mMaxEqualButtonsInRow || !fits);
+        if (stacked != isStacked()) {
+            setStacked(stacked);
+        }
+        final View spacer = findViewById(R.id.spacer);
+        if (spacer != null) {
+            spacer.setVisibility(View.GONE);
+        }
+
+        boolean first = true;
+        for (int i = 0; i < childCount; i++) {
+            final View child = getChildAt(i);
+            if (!isVisibleButton(child)) continue;
+            final int space = first ? 0 : mEqualButtonSpacing;
+            final LayoutParams lp = (LayoutParams) child.getLayoutParams();
+            lp.width = stacked ? LayoutParams.MATCH_PARENT : 0;
+            lp.weight = stacked ? 0 : 1;
+            lp.topMargin = stacked ? space : 0;
+            lp.bottomMargin = 0;
+            lp.setMarginStart(stacked ? 0 : space);
+            lp.setMarginEnd(0);
+            lp.resolveLayoutDirection(getLayoutDirection());
+            first = false;
+        }
+    }
+
+    private static boolean isVisibleButton(View child) {
+        return child instanceof Button && child.getVisibility() != View.GONE;
+    }
+
+    private void updateMinimumHeight() {
         // Compute minimum height such that, when stacked, some portion of the
         // second button is visible.
         int minHeight = 0;

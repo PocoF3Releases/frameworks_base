@@ -22,4 +22,52 @@
         <item name="android:textColor">@android:color/white</item>
         <item name="android:alpha">0.5</item>
     </style>
+
+    <!-- Put over the theme of an alert dialog when the user chose one of these looks, see
+         AlertDialogStyle. The colors stay those of the wallpaper. -->
+    <style name="ThemeOverlay.DialogStyle" parent="">
+        <item name="windowMinWidthMajor">@dimen/dialog_style_width</item>
+        <item name="windowMinWidthMinor">@dimen/dialog_style_width_portrait</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.DialogStyle.Button.Primary</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.DialogStyle.Button</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.DialogStyle.Button</item>
+    </style>
+
+    <!-- ColorOS 17 -->
+    <style name="ThemeOverlay.DialogStyle.ColorOs">
+        <item name="dialogCornerRadius">22dp</item>
+        <item name="windowBackground">@drawable/dialog_style_background_coloros</item>
+        <item name="buttonCornerRadius">25dp</item>
+    </style>
+
+    <!-- One UI 9 -->
+    <style name="ThemeOverlay.DialogStyle.OneUi">
+        <item name="dialogCornerRadius">26dp</item>
+        <item name="windowBackground">@drawable/dialog_style_background_oneui</item>
+        <item name="buttonCornerRadius">25dp</item>
+    </style>
+
+    <!-- HyperOS 4 -->
+    <style name="ThemeOverlay.DialogStyle.HyperOs">
+        <item name="dialogCornerRadius">36dp</item>
+        <item name="windowBackground">@drawable/dialog_style_background_hyperos</item>
+        <item name="buttonCornerRadius">16dp</item>
+    </style>
+
+    <style name="Widget.DialogStyle.Button" parent="Widget.DeviceDefault.Button">
+        <item name="background">@drawable/dialog_style_button_tonal</item>
+        <item name="textColor">@color/dialog_style_button_tonal_text</item>
+        <item name="minWidth">0dp</item>
+        <item name="minHeight">50dp</item>
+        <item name="paddingStart">12dp</item>
+        <item name="paddingEnd">12dp</item>
+        <item name="paddingTop">4dp</item>
+        <item name="paddingBottom">4dp</item>
+        <item name="stateListAnimator">@null</item>
+    </style>
+
+    <style name="Widget.DialogStyle.Button.Primary">
+        <item name="background">@drawable/dialog_style_button_primary</item>
+        <item name="textColor">@color/dialog_style_button_primary_text</item>
+    </style>
 </resources>
