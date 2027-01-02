@@ -52,6 +52,7 @@ internal fun TwoTargetPreference(
     widget: @Composable () -> Unit,
 ) {
     val look = LocalSettingsLook.current
+    val start = look?.rowPadding ?: SettingsDimension.itemPaddingStart
     Row(
         modifier =
             Modifier.fillMaxWidth()
@@ -62,8 +63,8 @@ internal fun TwoTargetPreference(
                 )
                 .rowDivider(
                     start =
-                        if (icon == null) SettingsDimension.itemPaddingStart
-                        else SettingsDimension.itemPaddingStart + (look?.iconSpace ?: IconSpace),
+                        if (icon == null) look?.dividerInset ?: start
+                        else start + (look?.iconSpace ?: IconSpace),
                     end = SettingsDimension.itemPaddingEnd,
                 )
                 .padding(end = SettingsDimension.itemPaddingEnd),
@@ -87,12 +88,16 @@ internal fun TwoTargetPreference(
                         modifier = modifier,
                         paddingEnd = 0.dp,
                     ) {
-                        val alphaModifier = Modifier.alphaForEnabled(primaryEnabled())
-                        Icon(
-                            imageVector = Icons.Filled.ChevronRight,
-                            contentDescription = null,
-                            modifier = alphaModifier.size(18.dp),
-                        )
+                        if (look != null) {
+                            RowArrow(look, enabled = primaryEnabled)
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.ChevronRight,
+                                contentDescription = null,
+                                modifier =
+                                    Modifier.alphaForEnabled(primaryEnabled()).size(18.dp),
+                            )
+                        }
                     }
                 }
             }

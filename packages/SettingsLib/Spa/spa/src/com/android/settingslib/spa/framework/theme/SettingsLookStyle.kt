@@ -109,6 +109,9 @@ class SettingsLookStyle private constructor(context: Context) {
     private val arrowTint = color(context, LookR.attr.settingsLookArrowColor)
     private val divider = color(context, LookR.attr.settingsLookDividerColor)
 
+    val buttonShape = RoundedCornerShape(dimension(context, LookR.attr.settingsLookButtonCorner))
+    val buttonHeight = dimension(context, LookR.attr.settingsLookButtonHeight)
+
     /** The card of the main switch while it is on, and its text. */
     val mainSwitchOnColor = color(context, LookR.attr.settingsLookMainSwitchOnColor)
     val mainSwitchOnTextColor = color(context, LookR.attr.settingsLookMainSwitchOnTextColor)

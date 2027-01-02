@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.android.settingslib.spa.framework.theme.LocalSettingsLook
 import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsSpace
@@ -79,8 +80,8 @@ fun Radio2(
                             )
                             .background(surfaceBright)
                             .rowDivider(
-                                start = SettingsDimension.itemPaddingStart,
-                                end = SettingsDimension.itemPaddingEnd,
+                                start = look?.dividerInset ?: SettingsDimension.itemPaddingStart,
+                                end = look?.dividerInset ?: SettingsDimension.itemPaddingEnd,
                             )
                     else Modifier
                 )
@@ -92,12 +93,21 @@ fun Radio2(
                     role = Role.RadioButton,
                 )
                 .then(
-                    if (isSpaExpressiveEnabled) Modifier.padding(SettingsDimension.itemPadding)
+                    if (look != null)
+                        Modifier.padding(look.rowPadding, look.rowPaddingVertical)
+                    else if (isSpaExpressiveEnabled)
+                        Modifier.padding(SettingsDimension.itemPadding)
                     else Modifier.padding(SettingsDimension.dialogItemPadding)
                 ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = null, enabled = enabled)
+        RadioButton(
+            selected = selected,
+            onClick = null,
+            // A radio button of a View has this space around it.
+            modifier = if (look == null) Modifier else Modifier.padding(horizontal = 4.dp),
+            enabled = enabled,
+        )
         Spacer(
             modifier =
                 Modifier.width(
