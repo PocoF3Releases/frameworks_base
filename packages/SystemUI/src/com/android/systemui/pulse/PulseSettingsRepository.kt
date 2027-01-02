@@ -26,6 +26,7 @@ import android.os.UserHandle
 import android.os.Looper
 import android.provider.Settings
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.qs.shared.style.LiquidGlassUser
 
 import javax.inject.Inject
 
@@ -62,6 +63,12 @@ class PulseSettingsRepository @Inject constructor(
     }
 
     private val handler = Handler(Looper.getMainLooper())
+
+    init {
+        // Stays registered, and does nothing after stopObserving()
+        LiquidGlassUser.onSwitch { if (settingsObserver != null) invalidateCache() }
+    }
+
     private var settingsObserver: SettingsObserver? = null
     private var onSettingsChangedListener: (() -> Unit)? = null
 

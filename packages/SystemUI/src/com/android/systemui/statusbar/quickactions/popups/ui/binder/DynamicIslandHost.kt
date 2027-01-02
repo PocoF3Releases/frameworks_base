@@ -43,8 +43,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.android.keyguard.AlphaOptimizedLinearLayout
+import com.android.systemui.Dependency
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.settings.UserTracker
 import com.android.systemui.statusbar.layout.ui.viewmodel.AppHandlesViewModel
 import com.android.systemui.statusbar.phone.PhoneStatusBarView
 import com.android.systemui.statusbar.phone.StatusIconContainer
@@ -471,6 +473,13 @@ class DynamicIslandHost(
                     schedulePlaceIsland()
                 }
             }
+        // Each user has an own place for the island
+        val userCallback =
+            object : UserTracker.Callback {
+                override fun onUserChanged(newUser: Int, userContext: Context) {
+                    schedulePlaceIsland()
+                }
+            }
         val windowStateListener = StatusBarWindowStateListener { updateStatusBarShowing() }
         phoneStatusBarView.addOnAttachStateChangeListener(
             object : View.OnAttachStateChangeListener {
@@ -490,12 +499,15 @@ class DynamicIslandHost(
                                 android.os.UserHandle.USER_ALL,
                             )
                         }
+                    Dependency.get(UserTracker::class.java)
+                        .addCallback(userCallback, context.mainExecutor)
                     schedulePlaceIsland()
                 }
 
                 override fun onViewDetachedFromWindow(v: View) {
                     statusBarWindowStateController.removeListener(windowStateListener)
                     islandResolver.unregisterContentObserver(islandOffsetObserver)
+                    Dependency.get(UserTracker::class.java).removeCallback(userCallback)
                     sideEdgeHost.hide()
                 }
             }
