@@ -45,6 +45,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.plugins.ActivityStarter
+import com.android.systemui.qs.submenu.StyledSubmenus
 import com.android.systemui.qs.tiles.dialog.QSEnableDndDialogMetricsLogger
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
@@ -54,6 +55,7 @@ import com.android.systemui.statusbar.phone.create
 import com.android.systemui.statusbar.policy.ui.dialog.composable.ModeTileGrid
 import com.android.systemui.statusbar.policy.ui.dialog.viewmodel.ModesDialogViewModel
 import com.android.systemui.util.Assert
+import dagger.Lazy
 import javax.inject.Inject
 import javax.inject.Provider
 import kotlin.coroutines.CoroutineContext
@@ -77,6 +79,7 @@ constructor(
     @Background private val bgContext: CoroutineContext,
     private val shadeDisplayContextRepository: ShadeDialogContextInteractor,
     private val dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
+    private val styledSubmenus: Lazy<StyledSubmenus>,
 ) : SystemUIDialog.Delegate {
     // NOTE: This should only be accessed/written from the main thread.
     @VisibleForTesting var currentDialog: SystemUIDialog? = null
@@ -154,6 +157,19 @@ constructor(
         // Dialogs shown by the DialogTransitionAnimator must be created and shown on the main
         // thread, so we post it to the UI handler.
         withContext(mainCoroutineContext) {
+            if (currentDialog == null) {
+                currentDialog =
+                    styledSubmenus
+                        .get()
+                        .showModes(
+                            viewModel.get(),
+                            expandable,
+                            onMoreSettings = ::openSettings,
+                            onStopped = { currentDialog = null },
+                        )
+                if (currentDialog != null) return@withContext
+            }
+
             // Create the dialog if necessary
             if (currentDialog == null) {
                 createDialog()

@@ -30,6 +30,7 @@ import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.mainCoroutineContext
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.activityStarter
+import com.android.systemui.qs.submenu.mockStyledSubmenus
 import com.android.systemui.shade.data.repository.shadeDialogContextInteractor
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
@@ -84,6 +85,7 @@ class ModesDialogDelegateTest : SysuiTestCase() {
                 kosmos.backgroundCoroutineContext,
                 kosmos.shadeDialogContextInteractor,
                 kosmos.systemUIDialogDismissReceiverFactory,
+                { kosmos.mockStyledSubmenus },
             )
     }
 
