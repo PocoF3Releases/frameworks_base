@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -382,12 +383,14 @@ private fun InternalSceneContainer(
         }
     }
 
-    // Overlays use the offset overscroll effect when shown on large screens, otherwise they
-    // stretch. All scenes use the OffsetOverscrollEffect.
+    // Overlays use the offset overscroll effect when shown on large screens or when the stretch is
+    // disabled, otherwise they stretch. All scenes use the OffsetOverscrollEffect.
     val offsetOverscrollEffectFactory = rememberOffsetOverscrollEffectFactory()
     val stretchOverscrollEffectFactory = checkNotNull(LocalOverscrollFactory.current)
     val overlayEffectFactory =
-        if (isFullWidthShade) {
+        if (
+            isFullWidthShade && booleanResource(R.bool.config_shadeOverlayStretchOverscroll)
+        ) {
             stretchOverscrollEffectFactory
         } else {
             offsetOverscrollEffectFactory

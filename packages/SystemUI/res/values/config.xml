@@ -1255,6 +1255,10 @@
     -->
     <bool name="config_useBrightnessMirrorInOverlay">true</bool>
 
+    <!-- Whether full width shade overlays stretch on overscroll. The stretch draws the overlay into
+         an offscreen layer larger than the window. If false, the overlay is offset instead. -->
+    <bool name="config_shadeOverlayStretchOverscroll">true</bool>
+
     <!-- List of allowed tiles for headless system user's quick settings.
 
          Some example values are 'alarm', 'internet', 'bt' (bluetooth),
