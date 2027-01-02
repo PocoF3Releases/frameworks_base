@@ -99,6 +99,7 @@ data class ModularQsPalette(
     val glass: Boolean = false,
     /** A light edge around the surfaces while they aren't Liquid Glass. */
     val rim: Brush? = null,
+    val rimWidth: Dp = 1.dp,
     /**
      * The color of [surface] without glass while the surfaces are glass on the ColorOS panel, for
      * what has none behind it. Null while they are not.
@@ -113,6 +114,9 @@ data class ModularQsPalette(
     val soundAccents: Pair<ModularQsAccent, ModularQsAccent>? = null,
     /** The text of wide tiles that are lit as a whole while they are on, null for the others. */
     val litTileText: ModularQsLitTileText? = null,
+    /** The marks in the editor that take a tile away and add one, null for the active color. */
+    val removeMark: ModularQsAccent? = null,
+    val addMark: ModularQsAccent? = null,
 )
 
 data class ModularQsAccent(val active: Color, val content: Color)
@@ -129,6 +133,8 @@ enum class ModularQsToolbarLook {
     TITLE,
     /** The time and date where the panel has them, then edit, power, settings and user. */
     CLOCK,
+    /** No row above the tiles, and a button for the editor in words below them. */
+    BOTTOM,
 }
 
 /** Sizes and shapes of a style, as they are on a phone that is 412dp wide. */
@@ -223,6 +229,17 @@ data class ModularQsLook(
     /** The names in the media card with the art in its corner, null for the usual ones. */
     val mediaTitleStyle: TextStyle? = null,
     val mediaSubtitleStyle: TextStyle? = null,
+    /**
+     * Whether that card has only words in its middle while nothing plays, and larger buttons, of
+     * which those that do nothing then are faint.
+     */
+    val mediaPlainWhenIdle: Boolean = false,
+    /** Whether a wide tile has the name of the Wi-Fi network as its title, and always a state. */
+    val networkAsTitle: Boolean = false,
+    /** Whether the card of the devices has their icons at its end where it is long enough. */
+    val deviceIconsAtEnd: Boolean = false,
+    /** Whether the editor has the tiles first, with their names, and the cards after them. */
+    val tilesFirstInEditor: Boolean = false,
 ) {
     val pillShape: RoundedCornerShape =
         when {
@@ -510,7 +527,7 @@ fun Modifier.modularSurface(shape: Shape): Modifier {
                 panel = ColorOsPanelGlass::visibility,
             )
         palette.glass && shadeGlassOn -> glassRim(shape)
-        palette.rim != null -> border(1.dp, palette.rim, shape)
+        palette.rim != null -> border(palette.rimWidth, palette.rim, shape)
         else -> this
     }
 }

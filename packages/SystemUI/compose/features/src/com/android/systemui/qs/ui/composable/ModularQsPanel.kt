@@ -131,11 +131,24 @@ internal constructor(
     @ReadOnlyComposable
     fun hasClock(): Boolean = axQsViewModel.style.collapsedPanel && isPhoneInPortrait()
 
-    internal fun openDisplaySettings() =
-        activityStarter.postStartActivityDismissingKeyguard(
-            Intent(Settings.ACTION_DISPLAY_SETTINGS),
-            /* delay= */ 0,
-        )
+    /**
+     * Whether the panel is a dark backdrop over the whole screen in both themes, as on HyperOS,
+     * instead of a surface of its own.
+     */
+    val isFullScreen: Boolean
+        get() = axQsViewModel.style == ModularQsStyle.HYPER_OS
+
+    /** Whether the panel has the date and the status icons in a header of its own. */
+    @Composable
+    @ReadOnlyComposable
+    fun hasOwnHeader(): Boolean = isFullScreen && isPhoneInPortrait()
+
+    internal fun openDisplaySettings() = openSettings(Settings.ACTION_DISPLAY_SETTINGS)
+
+    internal fun openBluetoothSettings() = openSettings(Settings.ACTION_BLUETOOTH_SETTINGS)
+
+    private fun openSettings(action: String) =
+        activityStarter.postStartActivityDismissingKeyguard(Intent(action), /* delay= */ 0)
 }
 
 /** Creates the modular panel. Nothing of it is created while the AOSP panel is used. */
@@ -307,6 +320,7 @@ fun ContentScope.ModularQsGrid(
                         compact = compact,
                         listening = { listening },
                         inset = gridInset,
+                        openBluetoothSettings = panel::openBluetoothSettings,
                         smallCells = smallCells,
                         clock = clock.takeIf { showClock },
                         modifier =

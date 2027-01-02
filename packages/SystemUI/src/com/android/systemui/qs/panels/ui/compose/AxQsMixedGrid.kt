@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -88,6 +89,7 @@ import kotlin.math.roundToInt
  * @param inset the space that the host already leaves at each side
  * @param smallCells whether to limit the size of the cells, for a host with little height
  * @param clock the time and date for the row above the tiles, null where the panel has none
+ * @param openBluetoothSettings what the card of the devices opens without a Bluetooth tile
  */
 @Composable
 internal fun ContentScope.AxQsMixedGrid(
@@ -103,6 +105,7 @@ internal fun ContentScope.AxQsMixedGrid(
     compact: Boolean,
     listening: () -> Boolean,
     inset: Dp,
+    openBluetoothSettings: () -> Unit,
     modifier: Modifier = Modifier,
     smallCells: Boolean = false,
     clock: (@Composable (Modifier) -> Unit)? = null,
@@ -137,6 +140,10 @@ internal fun ContentScope.AxQsMixedGrid(
                 defaultIds = tileSpecs,
             )
             .filterNot(controlIds.toSet()::contains)
+            // Not every user has the settings.
+            .filterNot {
+                it == AxQsControl.SETTINGS.id && toolbarViewModel.settingsButtonViewModel == null
+            }
             .takeIf { !compact || hasTilesCard }
             .orEmpty()
     val allControlItems: List<AxQsGridItem<AxQsGridValue>> =
@@ -230,7 +237,11 @@ internal fun ContentScope.AxQsMixedGrid(
                             volumeSliderViewModel = volumeSliderViewModel,
                             verticalSliderStyle = axQsViewModel.verticalSliderStyle(value.control),
                             connectivityTiles = connectivityTiles,
-                            onDevicesClick = { bluetoothTile?.mainClick(null) },
+                            onDevicesClick = {
+                                if (bluetoothTile != null) bluetoothTile.mainClick(null)
+                                else openBluetoothSettings()
+                            },
+                            toolbarViewModel = toolbarViewModel,
                             tilesCard = {
                                 area?.let {
                                     TileArea(
@@ -370,7 +381,9 @@ internal fun ContentScope.AxQsMixedGrid(
         }
         var tileRows = axQsViewModel.style.tileRows
         var headerHeight by remember { mutableIntStateOf(0) }
-        val hasHeader = !compact && LocalQsSideToolbar.current == null
+        val hasOwnToolbar = !compact && LocalQsSideToolbar.current == null
+        val hasEditBelow = hasOwnToolbar && look.toolbar == ModularQsToolbarLook.BOTTOM
+        val hasHeader = hasOwnToolbar && !hasEditBelow
         val viewportHeight = LocalQsViewport.current?.height ?: 0
         val styleTileRows = tileRows
         // A style that has its tiles in pages fits them to the height, where others scroll.
@@ -475,12 +488,11 @@ internal fun ContentScope.AxQsMixedGrid(
                     circleCells = circleCells,
                     modifier = Modifier.fillMaxWidth(),
                     content = { itemContent(it, null) },
-                    label = { item ->
-                        (item.value as? AxQsGridValue.Tile)?.let {
-                            AxTileGridLabel(it.viewModel)
-                        }
-                    },
+                    label = { AxGridItemLabel(it.value) },
                 )
+            }
+            if (hasEditBelow) {
+                HyperOsEditButton(toolbarViewModel, Modifier.align(Alignment.CenterHorizontally))
             }
         }
     }
@@ -681,11 +693,7 @@ private fun AxQsWideGrid(
             circleCells = true,
             modifier = Modifier.fillMaxWidth(),
             content = { content(it, null) },
-            label = { item ->
-                (item.value as? AxQsGridValue.Tile)?.let {
-                    AxTileGridLabel(it.viewModel)
-                }
-            },
+            label = { AxGridItemLabel(it.value) },
         )
     }
     QsEdgeToolbarRow(toolbar) {
@@ -810,11 +818,7 @@ private fun AxQsPanesGrid(
                             circleCells = circleCells,
                             modifier = Modifier.fillMaxWidth(),
                             content = { content(it, null) },
-                            label = { item ->
-                                (item.value as? AxQsGridValue.Tile)?.let {
-                                    AxTileGridLabel(it.viewModel)
-                                }
-                            },
+                            label = { AxGridItemLabel(it.value) },
                         )
                     }
                 }
@@ -894,11 +898,7 @@ private fun AxQsColumnPages(
                                     circleCells = cells.circleCells,
                                     modifier = Modifier.fillMaxWidth(),
                                     content = { content(it) },
-                                    label = { item ->
-                                        (item.value as? AxQsGridValue.Tile)?.let {
-                                            AxTileGridLabel(it.viewModel)
-                                        }
-                                    },
+                                    label = { AxGridItemLabel(it.value) },
                                 )
                             else -> media()
                         }
@@ -1363,6 +1363,7 @@ private fun AxLiveControl(
     verticalSliderStyle: AxQsVerticalSliderStyle,
     connectivityTiles: List<TileViewModel>,
     onDevicesClick: () -> Unit,
+    toolbarViewModel: ToolbarViewModel,
     tilesCard: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1401,6 +1402,9 @@ private fun AxLiveControl(
                 )
             AxQsControl.DARK_MODE -> AxQsDarkModeButton(modifier = Modifier.fillMaxSize())
             AxQsControl.SOUND_MODE -> AxQsSoundModeButton(modifier = Modifier.fillMaxSize())
+            AxQsControl.SETTINGS ->
+                ModularQsActionTile(control, toolbarViewModel.settingsButtonViewModel)
+            AxQsControl.POWER -> ModularQsActionTile(control, toolbarViewModel.powerButtonViewModel)
             AxQsControl.CONNECTIVITY ->
                 ModularConnectivityCard(connectivityTiles, Modifier.fillMaxSize())
             AxQsControl.DEVICES ->
@@ -1421,6 +1425,16 @@ private fun AxLiveControl(
                     showPlaceholder = true,
                 )
         }
+    }
+}
+
+/** The name below a tile, or below a control that is a button like a tile. */
+@Composable
+private fun AxGridItemLabel(value: AxQsGridValue) {
+    when (value) {
+        is AxQsGridValue.Tile -> AxTileGridLabel(value.viewModel)
+        is AxQsGridValue.Control ->
+            value.control.actionLabel?.let { AxTileGridLabelText(stringResource(it)) }
     }
 }
 

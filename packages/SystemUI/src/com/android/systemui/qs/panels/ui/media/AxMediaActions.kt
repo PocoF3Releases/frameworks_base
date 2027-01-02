@@ -100,6 +100,8 @@ internal fun MediaControls(
     arrangement: Arrangement.Horizontal? = null,
     /** The size of every icon, null for what goes with [actionSize]. */
     actionIconSize: Dp? = null,
+    /** The color of the previous and the next button without a session, null for the usual one. */
+    idleSideTint: Color? = null,
     modifier: Modifier = Modifier,
 ) {
     val spacing = dimensionResource(R.dimen.qs_media_action_spacing)
@@ -205,7 +207,7 @@ internal fun MediaControls(
                             descriptionRes = R.string.controls_media_button_prev,
                             width = actionSize,
                             iconSize = navigationIconSize,
-                            tint = colors.foreground,
+                            tint = idleSideTint ?: colors.foreground,
                         )
                     }
                     CoreMediaAction(
@@ -225,7 +227,7 @@ internal fun MediaControls(
                             descriptionRes = R.string.controls_media_button_next,
                             width = actionSize,
                             iconSize = navigationIconSize,
-                            tint = colors.foreground,
+                            tint = idleSideTint ?: colors.foreground,
                         )
                     }
                 }

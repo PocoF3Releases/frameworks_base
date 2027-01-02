@@ -162,7 +162,7 @@ private fun ConnectedBluetoothDevice.statusText(): String =
         ?: stringResource(R.string.quick_settings_connected)
 
 @DrawableRes
-private fun BluetoothDeviceCategory.iconRes(): Int? =
+internal fun BluetoothDeviceCategory.iconRes(): Int? =
     when (this) {
         BluetoothDeviceCategory.WATCH -> R.drawable.ic_watch
         BluetoothDeviceCategory.EARBUDS ->

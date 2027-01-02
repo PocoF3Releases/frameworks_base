@@ -65,15 +65,22 @@ internal fun ThumbnailMediaContent(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val cardHeight = maxHeight
         val fullScale = thumbnailScale()
+        val plainWhenIdle = LocalModularQsLook.current.mediaPlainWhenIdle
+        val isPlain = plainWhenIdle && session == null
+        val faint = colors.foreground.copy(alpha = IdleAlpha)
         // The card of other styles keeps the font of the system.
         val family =
             if (LocalModularQsLook.current.mediaThumbnailScale == null) null
             else MaterialTheme.typography.titleSmall.fontFamily
         val sizes =
-            remember(fullScale, wide, cardHeight, family) {
+            remember(fullScale, wide, cardHeight, family, plainWhenIdle) {
                 // Everything is larger only as far as it fits in the height.
                 val fitting = cardHeight / if (wide) WideContentHeight else ContentHeight
-                ThumbnailSizes(minOf(fullScale, maxOf(fitting, 1f)), family)
+                ThumbnailSizes(
+                    scale = minOf(fullScale, maxOf(fitting, 1f)),
+                    family = family,
+                    largeButtons = plainWhenIdle,
+                )
             }
         // The seek bar needs its height more than the art does in a low card.
         val artSize =
@@ -83,28 +90,40 @@ internal fun ThumbnailMediaContent(
             } else {
                 sizes.art
             }
-        MediaThumbnail(
-            session = session,
-            // Art that fills the card is not in its corner as well.
-            appIcon = LocalModularQsLook.current.mediaArtFill,
-            tint = colors.foreground,
-            sizes = sizes,
-            modifier = Modifier.padding(start = sizes.edge, top = sizes.edge).size(artSize),
-        )
+        if (!isPlain) {
+            MediaThumbnail(
+                session = session,
+                // Art that fills the card is not in its corner as well.
+                appIcon = LocalModularQsLook.current.mediaArtFill,
+                tint = colors.foreground,
+                sizes = sizes,
+                modifier = Modifier.padding(start = sizes.edge, top = sizes.edge).size(artSize),
+            )
+        }
         MediaOutputChip(
             session = session,
             viewModel = viewModel,
-            colors = colors,
+            colors = if (isPlain) colors.copy(foreground = faint) else colors,
             interactive = interactive,
             showLabel = false,
             compact = false,
             plain = true,
-            plainIconSize = sizes.icon,
+            plainIconSize = sizes.outputIcon,
             modifier =
                 Modifier.align(Alignment.TopEnd)
                     .padding(top = sizes.touchInset, end = sizes.touchInset),
         )
-        if (wide) {
+        if (isPlain) {
+            Box(
+                contentAlignment = Alignment.Center,
+                // A little above the middle, as the buttons are below it.
+                modifier =
+                    Modifier.fillMaxSize()
+                        .padding(start = sizes.edge, end = sizes.edge, bottom = sizes.edge),
+            ) {
+                MediaNames(session, colors, sizes, TextAlign.Center)
+            }
+        } else if (wide) {
             Box(
                 contentAlignment = Alignment.CenterStart,
                 modifier =
@@ -143,23 +162,25 @@ internal fun ThumbnailMediaContent(
         }
         val canPlay = session != null
         // Less than the touch target where three do not fit side by side.
-        val actionWidth = (maxWidth - sizes.touchInset * 2) / maxActions
+        val actionWidth = (maxWidth - sizes.actionsSide * 2) / maxActions
         CompositionLocalProvider(LocalMediaActionMinWidth provides minOf(48.dp, actionWidth)) {
             MediaControls(
                 session = session,
                 viewModel = viewModel,
                 colors =
-                    if (canPlay) colors
+                    // The play button starts what played last.
+                    if (canPlay || (isPlain && viewModel.resumeAction != null)) colors
                     else colors.copy(foreground = colors.foreground.copy(alpha = SecondaryAlpha)),
                 interactive = interactive,
                 actionSize = minOf(40.dp, actionWidth),
                 maxActions = maxActions,
                 arrangement = if (wide) Arrangement.SpaceEvenly else Arrangement.SpaceBetween,
                 actionIconSize = sizes.actionIcon,
+                idleSideTint = faint.takeIf { isPlain },
                 modifier =
                     Modifier.align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = sizes.touchInset)
+                        .padding(horizontal = sizes.actionsSide)
                         .padding(bottom = sizes.actionsInset),
             )
         }
@@ -171,6 +192,7 @@ private fun MediaNames(
     session: MediaSessionModel?,
     colors: AxMediaColors,
     sizes: ThumbnailSizes,
+    textAlign: TextAlign = TextAlign.Start,
 ) {
     val title = session?.title?.takeIf { it.isNotBlank() }
     val subtitle = session?.subtitle.orEmpty()
@@ -182,7 +204,7 @@ private fun MediaNames(
             text = title ?: stringResource(R.string.qs_media_tile_idle),
             color = if (session != null) colors.foreground else secondary,
             style = look.mediaTitleStyle ?: sizes.titleStyle,
-            textAlign = TextAlign.Start,
+            textAlign = textAlign,
             marquee = false,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -191,7 +213,7 @@ private fun MediaNames(
                 text = subtitle,
                 color = secondary,
                 style = look.mediaSubtitleStyle ?: sizes.subtitleStyle,
-                textAlign = TextAlign.Start,
+                textAlign = textAlign,
                 marquee = false,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -267,19 +289,25 @@ private fun MediaThumbnail(
     }
 }
 
-/** The sizes of what is in the card, [scale] times as large as it is made. */
+/**
+ * The sizes of what is in the card, [scale] times as large as it is made.
+ *
+ * @param largeButtons whether the output and the actions are as large as on HyperOS
+ */
 @Immutable
-private class ThumbnailSizes(scale: Float, family: FontFamily?) {
+private class ThumbnailSizes(scale: Float, family: FontFamily?, largeButtons: Boolean) {
     val edge = 14.dp * scale
     val art = 42.dp * scale
     val artShape = RoundedCornerShape(13.dp * scale)
     val icon = 24.dp * scale
     val nameGap = 4.dp * scale
-    val actionsHeight = 36.dp * scale
+    val outputIcon = if (largeButtons) 30.dp * scale else icon
+    val actionsHeight = (if (largeButtons) 43.dp else 36.dp) * scale
     /** The icons of the actions, null for what goes with their touch targets. */
-    val actionIcon = icon.takeIf { scale != 1f }
+    val actionIcon = if (largeButtons) 32.dp * scale else icon.takeIf { scale != 1f }
     /** The icons are as far from the edges as the art, in the middle of touch targets of 48dp. */
     val touchInset = (edge - (TouchTarget - icon) / 2).coerceAtLeast(0.dp)
+    val actionsSide = if (largeButtons) 5.dp * scale else touchInset
     val actionsInset = (actionsHeight - icon - (TouchTarget - icon) / 2).coerceAtLeast(0.dp)
     val titleStyle =
         TextStyle(fontSize = 14.sp * scale, lineHeight = 19.sp * scale, fontFamily = family)
@@ -312,3 +340,5 @@ private val ContentHeight = 136.dp
 private val WideContentHeight = 124.dp
 
 private const val SecondaryAlpha = 0.55f
+/** What does nothing while there is nothing to play. */
+private const val IdleAlpha = 0.35f

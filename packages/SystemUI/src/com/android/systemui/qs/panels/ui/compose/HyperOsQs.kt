@@ -5,6 +5,7 @@
 
 package com.android.systemui.qs.panels.ui.compose
 
+import android.content.res.Resources
 import android.graphics.Typeface
 import android.service.quicksettings.Tile.STATE_ACTIVE
 import android.service.quicksettings.Tile.STATE_INACTIVE
@@ -25,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -42,8 +44,10 @@ import androidx.compose.ui.unit.sp
 import com.android.systemui.cos.cosPress
 import com.android.systemui.cos.cosSpring
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.TileColors
+import com.android.systemui.qs.panels.ui.viewmodel.TileUiState
 import com.android.systemui.qs.shared.style.isLightGlass
 import com.android.systemui.qs.shared.style.shadeGlassOn
+import com.android.systemui.res.R
 import kotlinx.coroutines.launch
 
 /**
@@ -69,13 +73,13 @@ private val HyperOsFont =
 @Immutable data class ModularQsLitTileText(val label: Color, val secondaryLabel: Color)
 
 /**
- * The control center of HyperOS 4. Its sizes are for a screen that is 393dp wide, those that grow
+ * The control center of HyperOS 4. Its sizes are for a screen that is 400dp wide, those that grow
  * with the cells are larger here by what the panel scales them down there.
  */
 private val HyperOsLook =
     ModularQsLook(
-        spacing = 15.dp,
-        sidePaddingFraction = 0.082f,
+        spacing = 14.7.dp,
+        sidePaddingFraction = HYPER_OS_SIDE_FRACTION,
         cardCorner = 24.dp,
         pillCorner = 24.dp,
         roundCells = true,
@@ -93,9 +97,10 @@ private val HyperOsLook =
         tileLabelStyle =
             TextStyle(fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Normal),
         labelRowGap = 14.dp,
-        toolbar = ModularQsToolbarLook.END,
+        toolbar = ModularQsToolbarLook.BOTTOM,
         sliderIcons = ModularSliderIcons.HYPER_OS,
         sliderIconSize = 34.dp,
+        sliderIconCenter = 0.43f,
         sliderIconLitLevel = 0.12f,
         mediaThumbnail = true,
         hyperOsTouch = true,
@@ -103,6 +108,10 @@ private val HyperOsLook =
             TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
         mediaSubtitleStyle =
             TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal),
+        mediaPlainWhenIdle = true,
+        networkAsTitle = true,
+        deviceIconsAtEnd = true,
+        tilesFirstInEditor = true,
     )
 
 /** The same with text that looks like the one of HyperOS. */
@@ -128,9 +137,9 @@ internal fun hyperOsPalette(inEditor: Boolean): ModularQsPalette {
     val surface =
         when {
             isOnLight -> Color.White.copy(alpha = .55f)
-            // The shade is not dimmed in the light theme, which HyperOS does behind its tiles.
+            // The rows over the notifications, which are not on the dark backdrop of the panel.
             light -> Color.Black.copy(alpha = .5f)
-            else -> Color.Black.copy(alpha = .4f)
+            else -> Color.White.copy(alpha = .13f)
         }
     fun accent(color: Color) =
         if (isOnLight) ModularQsAccent(color, Color.White) else ModularQsAccent(HyperOsOn, color)
@@ -152,6 +161,8 @@ internal fun hyperOsPalette(inEditor: Boolean): ModularQsPalette {
         volumeIconOnFill = HyperOsBlue,
         sliderIconOnTrack = HyperOsSliderIcon,
         glass = true,
+        rim = HyperOsRim,
+        rimWidth = 1.5.dp,
         tileAccents =
             mapOf(
                 "cell" to accent(HyperOsGreen),
@@ -164,7 +175,37 @@ internal fun hyperOsPalette(inEditor: Boolean): ModularQsPalette {
         litTileText =
             if (isOnLight) ModularQsLitTileText(Color.White, Color.White.copy(alpha = .7f))
             else ModularQsLitTileText(Color.Black, Color.Black.copy(alpha = .5f)),
+        removeMark = ModularQsAccent(HyperOsRed, Color.White),
+        addMark = ModularQsAccent(HyperOsBlue, Color.White),
     )
+}
+
+/** The title of a wide tile and the line under it. */
+internal data class HyperOsTileText(val title: String, val state: String)
+
+/**
+ * The text of a wide tile as in HyperOS: the network that is connected is the title, and every tile
+ * that can be toggled says whether it is on.
+ *
+ * @param isWifi whether the tile shows the Wi-Fi network, which the internet tile does at times
+ */
+internal fun hyperOsTileText(
+    state: TileUiState,
+    isWifi: Boolean,
+    isMobileData: Boolean,
+    resources: Resources,
+): HyperOsTileText {
+    val isOn = state.visualState == STATE_ACTIVE
+    val details = state.secondaryLabel
+    return when {
+        isOn && isWifi && details.isNotBlank() ->
+            HyperOsTileText(details, resources.getString(R.string.quick_settings_connected))
+        isOn && state.isToggleable && (isMobileData || details.isBlank()) ->
+            HyperOsTileText(state.label, resources.getString(R.string.switch_bar_on))
+        state.visualState == STATE_INACTIVE && state.isToggleable && details.isBlank() ->
+            HyperOsTileText(state.label, resources.getString(R.string.switch_bar_off))
+        else -> HyperOsTileText(state.label, details)
+    }
 }
 
 /** The colors of a wide tile without a circle behind its icon. */
@@ -309,6 +350,9 @@ internal fun hyperOsPull(level: Float): Float {
     return if (over < 0f) -resisted else resisted
 }
 
+/** The space at each side of the cards, as a part of the width of the screen. */
+internal const val HYPER_OS_SIDE_FRACTION = 0.0917f
+
 private const val TEXT_FONT = "google-sans-flex"
 private const val TEXT_WIDTH = 105f
 private const val TEXT_SCALE = 1.03f
@@ -329,4 +373,14 @@ private val HyperOsBlue = Color(0xFF3482FF)
 private val HyperOsGreen = Color(0xFF1DCD3A)
 private val HyperOsOrange = Color(0xFFFF9F05)
 private val HyperOsViolet = Color(0xFF7767F9)
+private val HyperOsRed = Color(0xFFFA382E)
 private val HyperOsSliderIcon = Color(0xFF959595)
+
+// The light is on the upper and the lower edge, the sides are fainter.
+private val HyperOsRim =
+    Brush.verticalGradient(
+        0f to Color.White.copy(alpha = .28f),
+        .3f to Color.White.copy(alpha = .1f),
+        .7f to Color.White.copy(alpha = .1f),
+        1f to Color.White.copy(alpha = .2f),
+    )

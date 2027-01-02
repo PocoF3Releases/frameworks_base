@@ -136,6 +136,20 @@ enum class AxQsControl(
         minSpan = AxQsSpan.TileDefault,
         maxSpan = AxQsSpan.TileDefault,
     ),
+    /** Opens the settings, for a style without a button for them in the open panel. */
+    SETTINGS(
+        id = "control:settings",
+        defaultSpan = AxQsSpan.TileDefault,
+        minSpan = AxQsSpan.TileDefault,
+        maxSpan = AxQsSpan.TileDefault,
+    ),
+    /** Opens the power menu, for the same styles. */
+    POWER(
+        id = "control:power",
+        defaultSpan = AxQsSpan.TileDefault,
+        minSpan = AxQsSpan.TileDefault,
+        maxSpan = AxQsSpan.TileDefault,
+    ),
     /** A card with a row for each of the network and Bluetooth tiles. */
     CONNECTIVITY(
         id = "control:connectivity",

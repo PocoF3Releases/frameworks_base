@@ -18,6 +18,11 @@ package com.android.systemui.qs.panels.shared.model
  *   header of the open panel, one row of its tiles and a slim brightness slider
  * @property spans the default sizes of the controls that take more than one cell
  * @property tileRows the rows of a page of the tile grid, null to show all tiles at once
+ * @property tileControls the controls after the tiles by default, as small as those
+ * @property standIns the tiles that are a default control only on a device without another one,
+ *   with the tile that they stand in for
+ * @property editedTileLabels whether a layout that was changed has names under its tiles where it
+ *   does not say so, as layouts did not before the default of the style changed
  */
 enum class ModularQsStyle(
     val settingValue: Int,
@@ -29,6 +34,9 @@ enum class ModularQsStyle(
     val showTileLabels: Boolean,
     val tileRows: Int? = null,
     val collapsedPanel: Boolean = false,
+    val tileControls: List<String> = emptyList(),
+    val standIns: Map<String, String> = emptyMap(),
+    val editedTileLabels: Boolean = showTileLabels,
 ) {
     NOTHING_OS(
         settingValue = 3,
@@ -177,21 +185,29 @@ enum class ModularQsStyle(
             listOf(
                 "wifi",
                 "internet",
+                "cell",
                 "bt",
                 AxQsControl.MEDIA.id,
                 AxQsControl.BRIGHTNESS.id,
                 AxQsControl.VOLUME.id,
+                AxQsControl.DEVICES.id,
             ),
         compactControls =
-            listOf("wifi", "internet", "bt", "flashlight", "rotation", "dnd", "airplane"),
+            listOf("wifi", "internet", "cell", "bt", "flashlight", "rotation", "dnd", "airplane"),
         spans =
             mapOf(
                 "wifi" to AxQsSpan(2, 1),
                 "internet" to AxQsSpan(2, 1),
+                "cell" to AxQsSpan(2, 1),
                 "bt" to AxQsSpan(2, 1),
+                AxQsControl.DEVICES.id to AxQsSpan(4, 1),
             ),
         sliderStyle = AxQsVerticalSliderStyle.FLAT,
-        showTileLabels = true,
+        showTileLabels = false,
+        tileControls = listOf(AxQsControl.SETTINGS.id, AxQsControl.POWER.id),
+        // The internet tile has the mobile data in it, so there is no tile for that beside it.
+        standIns = mapOf("bt" to "cell"),
+        editedTileLabels = true,
     );
 
     companion object {

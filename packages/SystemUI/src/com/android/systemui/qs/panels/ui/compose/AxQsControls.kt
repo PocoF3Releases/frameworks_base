@@ -249,6 +249,8 @@ fun AxQsControlPreview(
             AxQsDarkModeButton(interactive = false, modifier = modifier.fillMaxSize())
         AxQsControl.SOUND_MODE ->
             AxQsSoundModeButton(interactive = false, modifier = modifier.fillMaxSize())
+        AxQsControl.SETTINGS,
+        AxQsControl.POWER -> ModularQsActionTile(control, model = null, modifier = modifier)
         AxQsControl.CONNECTIVITY ->
             ModularControlLabel(
                 Icons.Rounded.Wifi,

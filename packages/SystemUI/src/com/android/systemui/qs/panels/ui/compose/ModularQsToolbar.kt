@@ -5,14 +5,19 @@
 
 package com.android.systemui.qs.panels.ui.compose
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -42,6 +47,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -60,6 +66,7 @@ import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.cos.cosSpotLight
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.qs.footer.ui.viewmodel.FooterActionsButtonViewModel
+import com.android.systemui.qs.panels.shared.model.AxQsControl
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
 import com.android.systemui.res.R
 import kotlin.math.roundToInt
@@ -151,7 +158,8 @@ private fun ModularQsToolbar(
                     modifier = Modifier.weight(1f),
                 )
             ModularQsToolbarLook.CLOCK -> clock?.invoke(Modifier.weight(1f))
-            ModularQsToolbarLook.END -> Unit
+            ModularQsToolbarLook.END,
+            ModularQsToolbarLook.BOTTOM -> Unit
         }
         // ColorOS shows the new state of a toggled round tile between the buttons.
         val tileStatus = LocalColorOSTileStatus.current.takeIf { isRound }
@@ -398,6 +406,68 @@ private fun ToolbarAction(
                     tint = ModularQsColors.onPanel(),
                     modifier = Modifier.size(iconSize),
                 )
+        }
+    }
+}
+
+/** The icon and the name of a control that opens something, which the other ones don't have. */
+@get:DrawableRes
+internal val AxQsControl.actionIcon: Int?
+    get() =
+        when (this) {
+            AxQsControl.SETTINGS -> R.drawable.ic_qs_footer_settings
+            AxQsControl.POWER -> R.drawable.ic_qs_footer_power
+            else -> null
+        }
+
+@get:StringRes
+internal val AxQsControl.actionLabel: Int?
+    get() =
+        when (this) {
+            AxQsControl.SETTINGS -> R.string.qs_edit_settings
+            AxQsControl.POWER -> R.string.accessibility_quick_settings_power_menu
+            else -> null
+        }
+
+/** The button of [control] as a tile of one cell. It does nothing without [model]. */
+@Composable
+internal fun ModularQsActionTile(
+    control: AxQsControl,
+    model: FooterActionsButtonViewModel?,
+    modifier: Modifier = Modifier,
+) {
+    val look = LocalModularQsLook.current
+    val interaction = remember { MutableInteractionSource() }
+    val press = if (look.hyperOsTouch) Modifier.hyperOsPress(interaction) else Modifier
+    BoxWithConstraints(
+        modifier
+            .fillMaxSize()
+            .then(press)
+            .modularSurface(look.pillShape)
+            .clip(look.pillShape)
+            .background(ModularQsColors.surface())
+    ) {
+        val iconSize = look.tileIconSize(minOf(maxWidth, maxHeight))
+        Expandable(
+            color = Color.Transparent,
+            shape = look.pillShape,
+            onClick = model?.onClick,
+            onLongClick = model?.onLongClick,
+            interactionSource = interaction,
+            modifier = Modifier.fillMaxSize(),
+            useModifierBasedImplementation = true,
+            defaultMinSize = false,
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                control.actionIcon?.let { icon ->
+                    Icon(
+                        painter = painterResource(icon),
+                        contentDescription = control.actionLabel?.let { stringResource(it) },
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(iconSize),
+                    )
+                }
+            }
         }
     }
 }

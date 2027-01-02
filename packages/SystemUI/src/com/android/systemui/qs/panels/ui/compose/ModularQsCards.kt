@@ -39,6 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toIconProvider
 import com.android.systemui.qs.panels.ui.viewmodel.toUiState
@@ -87,6 +88,10 @@ internal fun ModularDevicesPill(
     val look = LocalModularQsLook.current
     BoxWithConstraints(modifier) {
         val pillScale = pillContentScale(maxHeight)
+        if (look.deviceIconsAtEnd && maxWidth >= maxHeight * LONG_CARD_ASPECT) {
+            DevicesCard(onClick, pillScale, Modifier.fillMaxSize())
+            return@BoxWithConstraints
+        }
         Row(
             modifier =
                 Modifier.fillMaxSize()
@@ -119,6 +124,60 @@ internal fun ModularDevicesPill(
         }
     }
 }
+
+/** The same as a long card, with the devices that are connected at its end. */
+@Composable
+private fun DevicesCard(onClick: (() -> Unit)?, scale: Float, modifier: Modifier = Modifier) {
+    val connected by LocalConnectedBluetoothDevices.current.collectAsStateWithLifecycle()
+    val icons =
+        connected
+            .mapNotNull { it.category.iconRes() }
+            .distinct()
+            .take(MAX_DEVICE_ICONS)
+            .ifEmpty { listOf(R.drawable.ic_coloros_my_devices) }
+    val open = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+    Row(
+        modifier =
+            modifier
+                .modularCard(LocalModularQsLook.current.cardShape)
+                .then(open)
+                .padding(horizontal = DevicesCardPadding * scale),
+        horizontalArrangement = Arrangement.spacedBy(DeviceIconGap * scale),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.modular_qs_devices),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        icons.forEach { icon ->
+            Box(
+                modifier =
+                    Modifier.size(DeviceIconCircle * scale)
+                        .background(ModularQsColors.chip(), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(DeviceIconSize * scale),
+                )
+            }
+        }
+    }
+}
+
+/** How much wider than high a card is that has room for the icons of several devices. */
+private const val LONG_CARD_ASPECT = 3f
+private const val MAX_DEVICE_ICONS = 3
+private val DevicesCardPadding = 20.dp
+private val DeviceIconCircle = 32.dp
+private val DeviceIconSize = 19.dp
+private val DeviceIconGap = 8.dp
 
 /** A card with one row for every one of [tiles]. */
 @Composable

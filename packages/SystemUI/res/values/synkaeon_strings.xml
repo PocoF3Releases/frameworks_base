@@ -384,6 +384,12 @@
     <string name="modular_qs_tile_columns">Tile columns</string>
     <string name="modular_qs_rearrange">Hold &amp; drag to rearrange</string>
     <string name="modular_qs_reset_message">Tiles, controls and columns will reset to their defaults</string>
+    <!-- The editor of the HyperOS style of Quick Settings: its title, the switch for the names
+         below the tiles, and the titles of the tiles that can be added [CHAR LIMIT=30] -->
+    <string name="hyperos_qs_edit_title">Edit and sort</string>
+    <string name="hyperos_qs_show_labels">Show icon labels in Quick Settings</string>
+    <string name="hyperos_qs_system_tiles">System toggles</string>
+    <string name="hyperos_qs_app_tiles">App toggles</string>
     <!-- Spoken for the media card without a session, a tap opens the app that played last -->
     <string name="modular_qs_open_last_media_app">Open last media app</string>
     <string name="harmony_control_centre">Control Centre</string>

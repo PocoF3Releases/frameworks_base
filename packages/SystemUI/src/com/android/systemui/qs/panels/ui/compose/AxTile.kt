@@ -64,6 +64,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoundEffect
 import androidx.compose.ui.semantics.Role
@@ -88,6 +89,7 @@ import com.android.mechanics.compose.modifier.verticalTactileSurfaceReveal
 import com.android.systemui.Flags
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.cos.CosSpotLightMedium
+import com.android.systemui.cos.CosTileLottie
 import com.android.systemui.cos.cosPress
 import com.android.systemui.cos.cosSpotLight
 import com.android.systemui.haptics.msdl.qs.TileHapticsViewModel
@@ -430,10 +432,28 @@ fun ContentScope.AxTile(
                                     tile.toggleClick()
                                 }
                                 .takeIf { isDualTarget }
+                            val context = LocalContext.current
+                            val spec = tile.spec.spec
+                            val styleText =
+                                if (look.networkAsTitle) {
+                                    hyperOsTileText(
+                                        state = uiState,
+                                        isWifi =
+                                            spec == "wifi" ||
+                                                (spec == "internet" &&
+                                                    CosTileLottie.internetSpec(
+                                                        context.iconProvider()
+                                                    ) == "wifi"),
+                                        isMobileData = spec == "cell",
+                                        resources = res,
+                                    )
+                                } else {
+                                    null
+                                }
                             AxLargeTileContent(
-                                spec = tile.spec.spec,
-                                label = uiState.label,
-                                secondaryLabel = uiState.secondaryLabel,
+                                spec = spec,
+                                label = styleText?.title ?: uiState.label,
+                                secondaryLabel = styleText?.state ?: uiState.secondaryLabel,
                                 iconProvider = iconProvider,
                                 sideDrawable = uiState.sideDrawable,
                                 colors = colors,

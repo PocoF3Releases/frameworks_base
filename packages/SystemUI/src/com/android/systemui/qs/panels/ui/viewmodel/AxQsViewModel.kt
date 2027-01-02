@@ -107,7 +107,8 @@ constructor(
         if (layout.section == AxQsGridSection.CONTROLS) 2..4 else 3..5
 
     fun showTileLabels(config: ModularQsConfig = this.config): Boolean =
-        config.showTileLabels ?: style.showTileLabels
+        config.showTileLabels
+            ?: if (config == ModularQsConfig()) style.showTileLabels else style.editedTileLabels
 
     fun setTileLabels(show: Boolean) = editLayout { it.copy(showTileLabels = show) }
 
@@ -128,16 +129,22 @@ constructor(
             return order.filter(available::contains)
         }
         if (layout == AxQsLayout.QQS && section == AxQsGridSection.CONTROLS) {
-            return style.compactControls.available(available)
+            return style.compactControls.withoutStandIns(available).available(available)
         }
         // Everything that is not a control by default is a tile, also when only the tiles were
         // never changed.
-        val controls = config.controls ?: style.controls
+        val controls = config.controls ?: style.controls.withoutStandIns(available)
         if (section == AxQsGridSection.CONTROLS) return controls.available(available)
         val taken =
             if (AxQsControl.CONNECTIVITY.id in controls) controls + CONNECTIVITY_TILE_SPECS
             else controls
-        return (defaultIds + defaultTileIds).distinct().filter { it in available && it !in taken }
+        return (defaultIds + defaultTileIds + style.tileControls).distinct().filter {
+            it in available && it !in taken
+        }
+    }
+
+    private fun List<String>.withoutStandIns(ids: Set<String>): List<String> = filterNot {
+        style.standIns[it]?.let(ids::contains) == true
     }
 
     private fun List<String>.available(ids: Set<String>): List<String> {
@@ -245,7 +252,12 @@ constructor(
     }
 
     private fun editLayout(change: (ModularQsConfig) -> ModularQsConfig) = editDraft {
-        it.copy(config = change(it.config))
+        // A change must not turn the names under the tiles on, see ModularQsStyle.editedTileLabels.
+        val hasOwnDefault = style.editedTileLabels != style.showTileLabels
+        val start =
+            if (hasOwnDefault) it.config.copy(showTileLabels = showTileLabels(it.config))
+            else it.config
+        it.copy(config = change(start))
     }
 
     override suspend fun onActivated(): Nothing = hydrator.activate()
