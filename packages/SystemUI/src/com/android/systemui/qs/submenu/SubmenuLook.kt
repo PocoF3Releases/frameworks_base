@@ -21,8 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.systemui.cos.rememberCosFont
 import com.android.systemui.qs.panels.shared.model.ModularQsStyle
+import com.android.systemui.qs.panels.ui.compose.ModularTileIcons
 import com.android.systemui.qs.panels.ui.compose.hyperOsTypography
 import com.android.systemui.qs.panels.ui.compose.oneUiTypography
+import com.android.systemui.statusbar.pipeline.wifi.ui.compose.WifiShape
 
 /** The Quick Settings styles that have submenus of their own. */
 internal val ModularQsStyle.hasSubmenus: Boolean
@@ -62,6 +64,10 @@ internal data class SubmenuLook(
     val sectionTitle: TextStyle,
     val sectionTitleHeight: Dp,
     val sectionTitleInset: Dp,
+    val progress: Progress,
+    val wifi: WifiShape,
+    /** The icons that the tiles of the style have, null for the usual ones. */
+    val tileIcons: ModularTileIcons?,
     val switchSize: DpSize,
     val switchOff: Color,
     val button: Button,
@@ -69,6 +75,16 @@ internal data class SubmenuLook(
     val blurredDim: Float,
     val plainDim: Float,
 ) {
+    /** Where a small ring turns while something is searched for. */
+    enum class Progress {
+        /** Right after the title of the section. */
+        BESIDE_TITLE,
+        /** In the line of that title, at its end. */
+        END_OF_TITLE,
+        /** In the header, before the switch. */
+        HEADER,
+    }
+
     @Immutable
     data class Rows(
         /** From the edge of the card to the surface of a row, and from there to its content. */
@@ -176,6 +192,9 @@ private fun hyperOsSubmenu(font: FontFamily?): SubmenuLook {
         sectionTitle = TextStyle(fontFamily = font, fontSize = 13.sp),
         sectionTitleHeight = 38.dp,
         sectionTitleInset = 26.dp,
+        progress = SubmenuLook.Progress.BESIDE_TITLE,
+        wifi = WifiShape.HYPER_OS,
+        tileIcons = null,
         switchSize = DpSize(49.dp, 28.dp),
         switchOff = Color.White.copy(alpha = .2f),
         button =
@@ -235,6 +254,9 @@ private fun colorOsSubmenu(isDark: Boolean, font: FontFamily?): SubmenuLook {
             TextStyle(fontFamily = font, fontSize = 12.sp, fontWeight = FontWeight.Medium),
         sectionTitleHeight = 40.dp,
         sectionTitleInset = 20.dp,
+        progress = SubmenuLook.Progress.END_OF_TITLE,
+        wifi = WifiShape.COLOR_OS,
+        tileIcons = ModularTileIcons.COLOROS,
         switchSize = DpSize(44.dp, 26.dp),
         switchOff = ink.copy(alpha = .15f),
         button =
@@ -291,6 +313,9 @@ private fun oneUiSubmenu(font: FontFamily?): SubmenuLook {
             TextStyle(fontFamily = font, fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
         sectionTitleHeight = 42.dp,
         sectionTitleInset = 24.dp,
+        progress = SubmenuLook.Progress.HEADER,
+        wifi = WifiShape.ONE_UI,
+        tileIcons = ModularTileIcons.ONE_UI,
         switchSize = DpSize(46.dp, 26.dp),
         switchOff = Color.White.copy(alpha = .25f),
         button =

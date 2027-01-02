@@ -14,6 +14,7 @@ import com.android.systemui.qs.submenu.SubmenuRow
 import com.android.systemui.qs.submenu.SubmenuSection
 import com.android.systemui.qs.submenu.SubmenuTrailing
 import com.android.systemui.res.R
+import com.android.wifitrackerlib.R as WifiTrackerR
 
 /** What an internet submenu is about, and the settings that it leads to. */
 enum class InternetSubmenuPage(@StringRes val title: Int, val settings: String) {
@@ -37,12 +38,17 @@ internal data class InternetSubmenuState(
     val networks: List<WifiNetwork> = emptyList(),
     /** Why there are no networks. */
     val wifiStatus: String? = null,
+    val isScanning: Boolean = false,
+    /** What the help for Wi-Fi is called, null while there is nothing to help with. */
+    val wifiHelp: String? = null,
     val canShareWifi: Boolean = false,
     val hasEthernet: Boolean = false,
     val isAirplaneModeOn: Boolean = false,
     val canConfigMobileData: Boolean = true,
     val isMobileDataEnabled: Boolean = false,
     val mobileNetworks: List<MobileNetwork> = emptyList(),
+    /** The same as [wifiHelp] for mobile data. */
+    val mobileHelp: String? = null,
     /** Null where there is no 5G. */
     val isFiveGEnabled: Boolean? = null,
     /** Null where there is none. */
@@ -53,6 +59,8 @@ internal data class WifiNetwork(
     val key: String,
     val name: String,
     val summary: String? = null,
+    /** From 0 to 4, null for what has [icon] instead. */
+    val level: Int? = null,
     val icon: Icon? = null,
     /** Or about to be. */
     val isConnected: Boolean = false,
@@ -60,6 +68,8 @@ internal data class WifiNetwork(
     val isSecured: Boolean = false,
     val isEnabled: Boolean = true,
     val canShare: Boolean = false,
+    /** Whether its settings are known, which the help for it needs. */
+    val hasHelp: Boolean = false,
 )
 
 internal data class MobileNetwork(
@@ -77,10 +87,23 @@ internal data class Hotspot(
     val canChange: Boolean,
 )
 
-/** What stands in place of the networks, null while there are some or none are expected. */
-internal fun internetNotice(state: InternetSubmenuState, page: InternetSubmenuPage): String? =
+/** Why there are no networks, null while there are some. No page is left empty without a reason. */
+internal fun internetNotice(
+    state: InternetSubmenuState,
+    page: InternetSubmenuPage,
+    context: Context,
+): String? =
     when {
-        page == InternetSubmenuPage.MOBILE_DATA || !state.canConfigWifi -> null
+        page == InternetSubmenuPage.MOBILE_DATA ->
+            when {
+                state.mobileNetworks.isNotEmpty() -> null
+                state.isAirplaneModeOn -> context.getString(R.string.airplane_mode)
+                else -> context.getString(R.string.keyguard_missing_sim_message_short)
+            }
+        !state.canConfigWifi ->
+            context
+                .getString(WifiTrackerR.string.wifitrackerlib_admin_restricted_network)
+                .takeIf { page == InternetSubmenuPage.WIFI }
         state.networks.isEmpty() -> state.wifiStatus
         else -> null
     }
@@ -101,7 +124,7 @@ internal fun internetSections(
             if (hasWifi) addAll(networkSections(state, context))
             add(SubmenuSection("more", moreRows(state, hasWifi, context)))
         }
-        .filter { it.rows.isNotEmpty() }
+        .filter { it.isShown }
 }
 
 private fun mobileRows(
@@ -130,6 +153,9 @@ private fun mobileRows(
             )
         )
     }
+    if (state.mobileHelp != null && state.mobileNetworks.isNotEmpty()) {
+        add(helpRow(MOBILE_HELP_KEY, state.mobileHelp))
+    }
     if (state.isFiveGEnabled != null && state.mobileNetworks.any { !it.isSatellite }) {
         add(
             SubmenuRow(
@@ -155,10 +181,10 @@ private fun wifiSwitchRow(state: InternetSubmenuState, context: Context) =
                 null
             } else {
                 context.getString(
-                    com.android.wifitrackerlib.R.string.wifitrackerlib_admin_restricted_network
+                    WifiTrackerR.string.wifitrackerlib_admin_restricted_network
                 )
             },
-        icon = icon(R.drawable.ic_wifi_24),
+        wifiLevel = if (state.isWifiEnabled) MAX_LEVEL else 0,
         isClickable = false,
         trailing = SubmenuTrailing.Toggle(state.isWifiEnabled, state.canChangeWifi),
     )
@@ -172,13 +198,16 @@ private fun networkSections(
     val (connected, others) = networks.partition { it.isConnected }
     val (saved, nearby) = others.partition { it.isSaved }
     fun rows(networks: List<WifiNetwork>) = networks.map { it.toRow(context) }
+    val help =
+        state.wifiHelp?.takeIf { connected.any { it.hasHelp } }?.let { helpRow(WIFI_HELP_KEY, it) }
     return listOf(
-        SubmenuSection("connected", rows(connected)),
+        SubmenuSection("connected", rows(connected) + listOfNotNull(help)),
         SubmenuSection("saved", rows(saved), context.getString(R.string.qs_submenu_saved_networks)),
         SubmenuSection(
             "nearby",
             rows(nearby),
             context.getString(R.string.qs_submenu_nearby_networks),
+            isLoading = state.isScanning && state.isWifiEnabled && !state.isLocked,
         ),
     )
 }
@@ -189,6 +218,7 @@ private fun WifiNetwork.toRow(context: Context) =
         title = name,
         summary = summary,
         icon = icon,
+        wifiLevel = level,
         isActive = isConnected,
         isEnabled = isEnabled,
         trailing =
@@ -236,6 +266,7 @@ private fun moreRows(
                         if (it.isEnabled) R.drawable.ic_internet_hotspot
                         else R.drawable.ic_internet_hotspot_disabled
                     ),
+                tileSpec = "hotspot",
                 trailing = SubmenuTrailing.Toggle(it.isEnabled, it.canChange),
             )
         )
@@ -246,6 +277,7 @@ private fun moreRows(
                 key = AIRPLANE_KEY,
                 title = context.getString(R.string.turn_off_airplane_mode),
                 icon = icon(R.drawable.qs_airplane_icon_on),
+                tileSpec = "airplane",
             )
         )
     }
@@ -259,6 +291,10 @@ private fun moreRows(
         )
     }
 }
+
+/** Leads to what the system suggests against a problem with the connection. */
+private fun helpRow(key: String, title: String) =
+    SubmenuRow(key = key, title = title, icon = icon(R.drawable.ic_info_outline))
 
 private fun settingsButton(context: Context) =
     SubmenuTrailing.Button(
@@ -277,3 +313,7 @@ internal const val SHARE_KEY = "share"
 internal const val HOTSPOT_KEY = "hotspot"
 internal const val AIRPLANE_KEY = "airplane"
 internal const val SCANNING_KEY = "scanning"
+internal const val WIFI_HELP_KEY = "wifi_help"
+internal const val MOBILE_HELP_KEY = "mobile_help"
+
+private const val MAX_LEVEL = 4

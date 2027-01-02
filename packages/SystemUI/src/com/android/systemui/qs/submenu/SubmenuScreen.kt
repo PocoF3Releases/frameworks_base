@@ -73,7 +73,8 @@ internal fun SubmenuScreen(
             openness.animateTo(1f, OpenSpring)
         }
     }
-    BackHandler(onBack = close)
+    val goBack = { submenu.question?.onCancel?.invoke() ?: close() }
+    BackHandler(onBack = goBack)
 
     val isBlurred = remember { blurUtils.supportsBlursOnWindows() }
     Box(
@@ -88,7 +89,7 @@ internal fun SubmenuScreen(
                         }
                     }
                 }
-                .pointerInput(Unit) { detectTapGestures { close() } },
+                .pointerInput(Unit) { detectTapGestures { goBack() } },
         contentAlignment = Alignment.Center,
     ) {
         AndroidView(

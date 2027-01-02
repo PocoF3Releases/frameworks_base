@@ -20,6 +20,7 @@ import com.android.systemui.bluetooth.qsdialog.BluetoothDetailsContentManager.Co
 import com.android.systemui.bluetooth.qsdialog.BluetoothDetailsContentManager.Companion.ACTION_PAIR_NEW_DEVICE
 import com.android.systemui.bluetooth.qsdialog.BluetoothDetailsContentManager.Companion.ACTION_PREVIOUSLY_CONNECTED_DEVICE
 import com.android.systemui.bluetooth.qsdialog.BluetoothDetailsContentManager.Companion.EXTRA_SHOW_FRAGMENT_ARGUMENTS
+import com.android.systemui.bluetooth.qsdialog.BluetoothDetailsContentManager.Companion.PROGRESS_BAR_ANIMATION_DURATION_MS
 import com.android.systemui.bluetooth.qsdialog.BluetoothTileDialogUiEvent
 import com.android.systemui.bluetooth.qsdialog.DeviceItem
 import com.android.systemui.bluetooth.qsdialog.DeviceItemClick
@@ -30,10 +31,16 @@ import com.android.systemui.res.R
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
 /** The Bluetooth devices, with the data and the actions of the dialog of AOSP. */
@@ -124,7 +131,7 @@ constructor(
         deviceItemClick.tryEmit(DeviceItemClick(device, host.view, target))
     }
 
-    override fun onMoreSettings() = startSettings(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+    override fun onAction() = startSettings(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
 
     override fun startSettingsActivity(intent: Intent, view: View) = startSettings(intent)
 
@@ -142,7 +149,8 @@ constructor(
                     details.bluetoothState,
                     details.bluetoothAutoOn,
                     details.audioSharingButton,
-                ) { devices, bluetooth, autoOn, sharing ->
+                    isLoading(),
+                ) { devices, bluetooth, autoOn, sharing, isLoading ->
                     BluetoothSubmenuState(
                         isEnabled = bluetooth?.isEnabled,
                         devices = devices?.deviceItem,
@@ -154,6 +162,7 @@ constructor(
                                 bluetooth?.uiProperties?.autoOnToggleVisibility == View.VISIBLE
                             },
                         sharing = sharing?.takeIf { it.visibility == View.VISIBLE },
+                        isLoading = isLoading,
                     )
                 }
                 .collect {
@@ -162,6 +171,17 @@ constructor(
                 }
         }
     }
+
+    /** Stays a moment after the list is there, as in the dialog, so that it doesn't flicker. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun isLoading(): Flow<Boolean> =
+        details.shouldAnimateProgressBar
+            .transformLatest {
+                if (it != true) delay(PROGRESS_BAR_ANIMATION_DURATION_MS)
+                emit(it == true)
+            }
+            .onStart { emit(false) }
+            .distinctUntilChanged()
 
     @AssistedFactory
     interface Factory {
@@ -177,6 +197,7 @@ internal data class BluetoothSubmenuState(
     val canPair: Boolean = false,
     val autoOn: BluetoothDetailsContentViewModel.BluetoothAutoOn? = null,
     val sharing: BluetoothDetailsContentViewModel.AudioSharingButton? = null,
+    val isLoading: Boolean = false,
 )
 
 /** The connected devices, the other known ones, and what else the dialog of AOSP offers. */
@@ -242,10 +263,11 @@ internal fun bluetoothSections(
                 "saved",
                 savedRows,
                 context.getString(R.string.qs_submenu_paired_devices),
+                isLoading = state.isLoading || (state.isEnabled == true && state.devices == null),
             ),
             SubmenuSection("actions", actions),
         )
-        .filter { it.rows.isNotEmpty() }
+        .filter { it.isShown }
 }
 
 private fun DeviceItem.toRow(context: Context) =

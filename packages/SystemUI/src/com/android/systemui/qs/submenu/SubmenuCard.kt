@@ -10,8 +10,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -22,14 +24,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -53,7 +56,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.Icon
+import com.android.systemui.cos.inFamily
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.pipeline.wifi.ui.compose.StyledWifiIcon
+import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiSignal
 
 /**
  * The card of a submenu: its title with the switch, the list that scrolls and the button at the
@@ -79,30 +85,65 @@ internal fun SubmenuCard(
                 .then(if (look.rim != null) Modifier.border(1.dp, look.rim, shape) else Modifier)
                 .semantics { paneTitle = title }
         ) {
-            SubmenuHeader(title, submenu.toggle, submenu::onToggle, look)
+            val question = submenu.question
+            if (question != null) {
+                SubmenuQuestionContent(question, look)
+                return@Column
+            }
+            val notice = submenu.notice
+            val footer = submenu.footer
+            val content = submenu.content
+            val sections = submenu.sections.filter { it.isShown }
+            SubmenuHeader(
+                title = title,
+                toggle = submenu.toggle,
+                onToggle = submenu::onToggle,
+                isLoading =
+                    look.progress == SubmenuLook.Progress.HEADER && sections.any { it.isLoading },
+                look = look,
+            )
             val list =
                 Modifier.fillMaxWidth()
                     .weight(1f, fill = false)
                     .heightIn(min = look.minListHeight)
-            val content = submenu.content
             if (content != null) {
-                Box(list.verticalScroll(rememberScrollState())) {
-                    // The details of AOSP expect one around them.
-                    LookaheadScope { content() }
+                // Not lazy, as views would be made anew each time they scroll back in.
+                Column(list.verticalScroll(rememberScrollState())) {
+                    if (notice != null) SubmenuNotice(notice, look)
+                    SubmenuContent(look, content)
+                    sections.forEachIndexed { index, section ->
+                        SubmenuSectionStart(section, look, isFirst = index == 0)
+                        section.rows.indices.forEach { SubmenuRowItem(section, it, submenu, look) }
+                    }
+                    if (footer != null) SubmenuFooter(footer, look)
                 }
             } else {
-                val notice = submenu.notice
-                val sections = submenu.sections
                 LazyColumn(list) {
                     if (notice != null) {
                         item(key = NOTICE_KEY) { SubmenuNotice(notice, look) }
                     }
                     sections.forEachIndexed { index, section ->
-                        submenuSection(section, submenu, look, isFirst = index == 0)
+                        item(key = "$START_KEY${section.key}") {
+                            SubmenuSectionStart(section, look, isFirst = index == 0)
+                        }
+                        itemsIndexed(
+                            section.rows,
+                            key = { _, row -> "${section.key}/${row.key}" },
+                        ) { rowIndex, _ ->
+                            SubmenuRowItem(section, rowIndex, submenu, look)
+                        }
+                    }
+                    if (footer != null) {
+                        item(key = FOOTER_KEY) { SubmenuFooter(footer, look) }
                     }
                 }
             }
-            SubmenuButtons(submenu::onMoreSettings, onDone, look)
+            SubmenuButtons(
+                action = submenu.action ?: stringResource(R.string.notification_more_settings),
+                onAction = submenu::onAction,
+                onDone = onDone,
+                look = look,
+            )
         }
     }
 }
@@ -112,6 +153,7 @@ private fun SubmenuHeader(
     title: String,
     toggle: SubmenuTrailing.Toggle?,
     onToggle: (Boolean) -> Unit,
+    isLoading: Boolean,
     look: SubmenuLook,
 ) {
     Row(
@@ -144,6 +186,10 @@ private fun SubmenuHeader(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
+        if (isLoading) {
+            Spacer(Modifier.width(12.dp))
+            SubmenuProgress(look)
+        }
         if (toggle != null) {
             Spacer(Modifier.width(12.dp))
             SubmenuSwitch(toggle, look)
@@ -151,52 +197,63 @@ private fun SubmenuHeader(
     }
 }
 
-private fun LazyListScope.submenuSection(
-    section: SubmenuSection,
-    submenu: Submenu,
-    look: SubmenuLook,
-    isFirst: Boolean,
-) {
-    if (section.rows.isEmpty()) return
-    val title = section.title
-    if (title != null) {
-        item(key = "$TITLE_KEY${section.key}") { SubmenuSectionTitle(title, look) }
-    } else if (!isFirst) {
-        item(key = "$GAP_KEY${section.key}") { Spacer(Modifier.height(SectionGap)) }
-    }
-    itemsIndexed(section.rows, key = { _, row -> "${section.key}/${row.key}" }) { index, row ->
-        SubmenuRowItem(
-            row = row,
-            isFirst = section.rows.getOrNull(index - 1)?.isActive != row.isActive || row.isActive,
-            isLast = section.rows.getOrNull(index + 1)?.isActive != row.isActive || row.isActive,
-            look = look,
-            onClick = { submenu.onRowClick(row) },
-            onTrailingClick = { submenu.onRowTrailingClick(row) },
-        )
-        // What is connected has a surface of its own for each row.
-        if (row.isActive && index < section.rows.lastIndex && look.rows.corner > 0.dp) {
-            Spacer(Modifier.height(ActiveGap))
-        }
+/** Gives views and composables of AOSP the colors of the card. */
+@Composable
+private fun SubmenuContent(look: SubmenuLook, content: @Composable () -> Unit) {
+    val typography = MaterialTheme.typography
+    MaterialTheme(
+        colorScheme =
+            MaterialTheme.colorScheme.copy(
+                primary = look.accent,
+                onPrimary = Color.White,
+                onSurface = look.content,
+                onSurfaceVariant = look.secondaryContent,
+            ),
+        typography = look.title.fontFamily?.let { typography.inFamily(it) } ?: typography,
+    ) {
+        // The details of AOSP expect one around them.
+        LookaheadScope { content() }
     }
 }
 
+/** The title of a section, or the space that it has without one. */
 @Composable
-private fun SubmenuSectionTitle(title: String, look: SubmenuLook) {
-    Box(
+private fun SubmenuSectionStart(section: SubmenuSection, look: SubmenuLook, isFirst: Boolean) {
+    val title = section.title
+    if (title == null) {
+        if (!isFirst) Spacer(Modifier.height(SectionGap))
+        return
+    }
+    Row(
         modifier =
             Modifier.fillMaxWidth()
                 .heightIn(min = look.sectionTitleHeight)
                 .padding(horizontal = look.sectionTitleInset)
                 .padding(top = 4.dp),
-        contentAlignment = Alignment.CenterStart,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        val isAtEnd = look.progress == SubmenuLook.Progress.END_OF_TITLE
         Text(
             text = title,
             style = look.sectionTitle,
             color = look.secondaryContent,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.weight(1f, fill = isAtEnd).semantics { heading() },
         )
+        if (section.isLoading && look.progress != SubmenuLook.Progress.HEADER) {
+            Spacer(Modifier.width(8.dp))
+            SubmenuProgress(look)
+        }
     }
+}
+
+@Composable
+private fun SubmenuProgress(look: SubmenuLook) {
+    CircularProgressIndicator(
+        modifier = Modifier.size(ProgressSize),
+        color = look.secondaryContent,
+        trackColor = Color.Transparent,
+        strokeWidth = 1.5.dp,
+    )
 }
 
 @Composable
@@ -209,6 +266,39 @@ private fun SubmenuNotice(text: String, look: SubmenuLook) {
         modifier =
             Modifier.fillMaxWidth().padding(horizontal = look.sectionTitleInset, vertical = 16.dp),
     )
+}
+
+@Composable
+private fun SubmenuFooter(text: String, look: SubmenuLook) {
+    Text(
+        text = text,
+        style = look.rows.summary,
+        color = look.secondaryContent,
+        modifier =
+            Modifier.fillMaxWidth().padding(horizontal = look.sectionTitleInset, vertical = 12.dp),
+    )
+}
+
+/** The row at [index] of [section]. What is connected has a surface of its own for each row. */
+@Composable
+private fun SubmenuRowItem(
+    section: SubmenuSection,
+    index: Int,
+    submenu: Submenu,
+    look: SubmenuLook,
+) {
+    val row = section.rows[index]
+    SubmenuRowItem(
+        row = row,
+        isFirst = section.rows.getOrNull(index - 1)?.isActive != row.isActive || row.isActive,
+        isLast = section.rows.getOrNull(index + 1)?.isActive != row.isActive || row.isActive,
+        look = look,
+        onClick = { submenu.onRowClick(row) },
+        onTrailingClick = { submenu.onRowTrailingClick(row) },
+    )
+    if (row.isActive && index < section.rows.lastIndex && look.rows.corner > 0.dp) {
+        Spacer(Modifier.height(ActiveGap))
+    }
 }
 
 /** A row, with round corners where its group starts and ends. */
@@ -303,7 +393,20 @@ private fun SubmenuRowIcon(row: SubmenuRow, look: SubmenuLook) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        row.icon?.let { Icon(it, Modifier.size(look.rows.iconSize), tint) }
+        if (row.wifiLevel != null) {
+            CompositionLocalProvider(LocalContentColor provides tint) {
+                StyledWifiIcon(
+                    shape = look.wifi,
+                    signal = WifiSignal(row.wifiLevel, hasInternet = true),
+                    height = look.rows.iconSize * WIFI_HEIGHT_PART,
+                    contentDescription = null,
+                )
+            }
+        } else {
+            val own = row.tileSpec?.let { look.tileIcons?.tile(it, row.isActive) }
+            val icon = own?.let { Icon.Resource(it, contentDescription = null) } ?: row.icon
+            icon?.let { Icon(it, Modifier.size(look.rows.iconSize), tint) }
+        }
     }
 }
 
@@ -318,7 +421,7 @@ private fun SubmenuRowTrailing(
     when (trailing) {
         SubmenuTrailing.Lock ->
             Icon(
-                Icon.Resource(R.drawable.ic_friction_lock_closed, contentDescription = null),
+                Icon.Resource(R.drawable.ic_qs_submenu_lock, contentDescription = null),
                 Modifier.size(TrailingIconSize),
                 color,
             )
@@ -388,7 +491,12 @@ private fun SubmenuSwitch(toggle: SubmenuTrailing.Toggle, look: SubmenuLook) {
 }
 
 @Composable
-private fun SubmenuButtons(onMoreSettings: () -> Unit, onDone: () -> Unit, look: SubmenuLook) {
+private fun SubmenuButtons(
+    action: String,
+    onAction: () -> Unit,
+    onDone: () -> Unit,
+    look: SubmenuLook,
+) {
     val button = look.button
     val shape = button.corner?.let { RoundedCornerShape(it) } ?: RoundedCornerShape(percent = 50)
     Row(
@@ -399,10 +507,10 @@ private fun SubmenuButtons(onMoreSettings: () -> Unit, onDone: () -> Unit, look:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SubmenuButton(
-            text = stringResource(R.string.notification_more_settings),
+            text = action,
             shape = shape,
             look = look,
-            onClick = onMoreSettings,
+            onClick = onAction,
             modifier = Modifier.weight(1f),
         )
         if (button.hasDone) {
@@ -415,6 +523,45 @@ private fun SubmenuButtons(onMoreSettings: () -> Unit, onDone: () -> Unit, look:
                 modifier = Modifier.weight(1f),
             )
         }
+    }
+}
+
+/** A question of the submenu, which fills the card until it is answered. */
+@Composable
+private fun ColumnScope.SubmenuQuestionContent(question: SubmenuQuestion, look: SubmenuLook) {
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = look.inset)
+                .padding(top = look.inset)
+    ) {
+        Text(
+            text = question.title,
+            style = look.title,
+            color = look.content,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = question.message,
+            style = look.rows.title,
+            color = look.content,
+            modifier = Modifier.padding(vertical = 12.dp),
+        )
+    }
+    val button = look.button
+    val shape = button.corner?.let { RoundedCornerShape(it) } ?: RoundedCornerShape(percent = 50)
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = look.buttonInset)
+                .padding(top = button.top, bottom = button.bottom),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val half = Modifier.weight(1f)
+        SubmenuButton(question.cancel, shape, look, question.onCancel, half)
+        SubmenuButton(question.confirm, shape, look, question.onConfirm, half)
     }
 }
 
@@ -448,12 +595,15 @@ private fun SubmenuButton(
 }
 
 private const val NOTICE_KEY = "notice"
-private const val TITLE_KEY = "title/"
-private const val GAP_KEY = "gap/"
+private const val START_KEY = "start/"
+private const val FOOTER_KEY = "footer"
+/** An icon for Wi-Fi is wider than high, and as wide as the others. */
+private const val WIFI_HEIGHT_PART = .75f
 private const val DISABLED_ALPHA = .4f
 
 private val SectionGap = 12.dp
 private val ActiveGap = 8.dp
+private val ProgressSize = 14.dp
 private val TrailingIconSize = 22.dp
 private val TouchHeight = 48.dp
 private val ButtonTouchWidth = 40.dp

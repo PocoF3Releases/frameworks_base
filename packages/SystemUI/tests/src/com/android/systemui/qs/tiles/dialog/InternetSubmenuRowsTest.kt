@@ -10,6 +10,7 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.qs.submenu.SubmenuRow
 import com.android.systemui.qs.submenu.SubmenuTrailing
+import com.android.systemui.res.R
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -108,7 +109,7 @@ class InternetSubmenuRowsTest : SysuiTestCase() {
         assertThat(keys(locked, InternetSubmenuPage.INTERNET))
             .containsExactly(listOf(MOBILE_KEY, FIVE_G_KEY), listOf(HOTSPOT_KEY))
             .inOrder()
-        assertThat(internetNotice(locked, InternetSubmenuPage.INTERNET)).isNull()
+        assertThat(internetNotice(locked, InternetSubmenuPage.INTERNET, context)).isNull()
     }
 
     @Test
@@ -122,15 +123,65 @@ class InternetSubmenuRowsTest : SysuiTestCase() {
     fun notice_onlyWithoutNetworks() {
         val off = InternetSubmenuState(wifiStatus = "Wi-Fi is off")
 
-        assertThat(internetNotice(off, InternetSubmenuPage.WIFI)).isEqualTo("Wi-Fi is off")
-        assertThat(internetNotice(off, InternetSubmenuPage.MOBILE_DATA)).isNull()
+        assertThat(internetNotice(off, InternetSubmenuPage.WIFI, context))
+            .isEqualTo("Wi-Fi is off")
         assertThat(
                 internetNotice(
                     state.copy(wifiStatus = "Tap a network to connect"),
                     InternetSubmenuPage.WIFI,
+                    context,
                 )
             )
             .isNull()
+    }
+
+    @Test
+    fun notice_tellsWhyThereIsNoMobileData() {
+        val page = InternetSubmenuPage.MOBILE_DATA
+        assertThat(internetNotice(state, page, context)).isNull()
+        assertThat(internetNotice(InternetSubmenuState(), page, context))
+            .isEqualTo(context.getString(R.string.keyguard_missing_sim_message_short))
+        assertThat(internetNotice(InternetSubmenuState(isAirplaneModeOn = true), page, context))
+            .isEqualTo(context.getString(R.string.airplane_mode))
+    }
+
+    @Test
+    fun notice_wifiThatIsNotAllowed() {
+        val restricted = InternetSubmenuState(canConfigWifi = false)
+        assertThat(internetNotice(restricted, InternetSubmenuPage.WIFI, context)).isNotEmpty()
+    }
+
+    @Test
+    fun scanning_isShownBeforeThereAreNetworks() {
+        val scanning = InternetSubmenuState(isWifiEnabled = true, isScanning = true)
+
+        val sections = internetSections(scanning, InternetSubmenuPage.WIFI, context)
+        assertThat(sections.single().isLoading).isTrue()
+        assertThat(sections.single().rows).isEmpty()
+        val off = scanning.copy(isWifiEnabled = false)
+        val locked = scanning.copy(isLocked = true)
+        for (state in listOf(off, locked)) {
+            assertThat(internetSections(state, InternetSubmenuPage.WIFI, context)).isEmpty()
+        }
+    }
+
+    @Test
+    fun help_isBelowWhatItIsFor() {
+        val troubled =
+            state.copy(
+                networks = listOf(home.copy(hasHelp = true), office),
+                wifiHelp = "Fix it",
+                mobileHelp = "Fix that",
+            )
+
+        assertThat(keys(troubled, InternetSubmenuPage.WIFI).first())
+            .containsExactly("home", WIFI_HELP_KEY)
+            .inOrder()
+        assertThat(keys(troubled, InternetSubmenuPage.MOBILE_DATA).first())
+            .containsExactly(MOBILE_KEY, MOBILE_HELP_KEY, FIVE_G_KEY)
+            .inOrder()
+        assertThat(keys(troubled.copy(networks = listOf(home)), InternetSubmenuPage.WIFI).first())
+            .containsExactly("home")
     }
 
     @Test

@@ -21,5 +21,5 @@ internal class CastSubmenu(
 
     override val content: @Composable () -> Unit = { CastDetailsContent(details) }
 
-    override fun onMoreSettings() = host.startActivity(Intent(Settings.ACTION_CAST_SETTINGS))
+    override fun onAction() = host.startActivity(Intent(Settings.ACTION_CAST_SETTINGS))
 }

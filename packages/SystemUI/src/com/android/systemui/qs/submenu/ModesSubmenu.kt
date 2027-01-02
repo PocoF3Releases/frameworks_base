@@ -34,7 +34,7 @@ internal class ModesSubmenu(
         modes.find { it.id == row.key }?.onLongClick?.invoke()
     }
 
-    override fun onMoreSettings() = openSettings()
+    override fun onAction() = openSettings()
 
     override suspend fun activate() {
         viewModel.tiles.collect { modes = it }
