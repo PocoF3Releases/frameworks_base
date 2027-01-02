@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Synkaeon
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- A dialog in a look takes the whole width of a phone that is upright. The space at the sides
+         is part of its background. -->
+    <dimen name="settingslib_look_dialog_width">400dp</dimen>
+    <item type="dimen" name="settingslib_look_dialog_width_portrait">100%</item>
+</resources>

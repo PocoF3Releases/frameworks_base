@@ -119,6 +119,48 @@ class SettingsLookTest {
     }
 
     @Test
+    fun read_dialogsFollowTheSystemStyleAndNotThePages() {
+        settings["settings_look"] = 8
+        assertThat(read().dialogs).isEqualTo(SettingsLook.STOCK)
+
+        settings["system_style"] = 7
+        assertThat(read().dialogs).isEqualTo(SettingsLook.ONE_UI)
+
+        settings["dialog_style"] = 2
+        assertThat(read().dialogs).isEqualTo(SettingsLook.COLOR_OS)
+        assertThat(read().look).isEqualTo(SettingsLook.HYPER_OS)
+    }
+
+    @Test
+    fun applyTo_dialogsWithStockPages() {
+        val context = ContextThemeWrapper(stock, ThemeR.style.Theme_SettingsBase_Expressive)
+
+        SettingsLookChoice(SettingsLook.STOCK, false, SettingsLook.HYPER_OS)
+            .applyTo(
+                context.theme,
+                ThemeR.style.ThemeOverlay_SettingsLook_Widgets,
+                ThemeR.style.ThemeOverlay_SettingsLook_Dialogs,
+            )
+
+        assertThat(SettingsLook.of(context)).isEqualTo(SettingsLook.STOCK)
+        assertThat(SettingsLook.ofDialogs(context)).isEqualTo(SettingsLook.HYPER_OS)
+    }
+
+    @Test
+    fun applyTo_stockHasNoDialogs() {
+        val context = ContextThemeWrapper(stock, ThemeR.style.Theme_SettingsBase_Expressive)
+
+        SettingsLookChoice(SettingsLook.STOCK, false)
+            .applyTo(
+                context.theme,
+                ThemeR.style.ThemeOverlay_SettingsLook_Widgets,
+                ThemeR.style.ThemeOverlay_SettingsLook_Dialogs,
+            )
+
+        assertThat(SettingsLook.ofDialogs(context)).isEqualTo(SettingsLook.STOCK)
+    }
+
+    @Test
     fun of_isTheLookOfTheTheme() {
         assertThat(SettingsLook.of(stock)).isEqualTo(SettingsLook.STOCK)
         assertThat(SettingsLook.of(oneUi)).isEqualTo(SettingsLook.ONE_UI)

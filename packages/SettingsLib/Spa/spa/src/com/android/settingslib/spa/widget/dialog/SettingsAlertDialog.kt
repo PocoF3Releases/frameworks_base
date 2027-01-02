@@ -39,10 +39,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.android.settingslib.spa.framework.theme.LocalSettingsLookDialogs
 import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
 
 data class AlertDialogButton(
@@ -91,16 +93,24 @@ private fun AlertDialogPresenter.SettingsAlertDialog(
     title: String?,
     text: @Composable (() -> Unit)?,
 ) {
+    val look = LocalSettingsLookDialogs.current
     AlertDialog(
         onDismissRequest = ::close,
         modifier = Modifier.width(getDialogWidth()),
         shape = lookDialogShape(AlertDialogDefaults.shape),
         confirmButton = {
             PlaceLookDialog()
-            confirmButton?.let { if (isSpaExpressiveEnabled) ConfirmButton(it) else Button(it) }
+            if (look != null) {
+                LookDialogButtons(look, confirmButton, dismissButton) {
+                    close()
+                    it.onClick()
+                }
+            } else {
+                confirmButton?.let { if (isSpaExpressiveEnabled) ConfirmButton(it) else Button(it) }
+            }
         },
         dismissButton =
-            dismissButton?.let {
+            dismissButton?.takeIf { look == null }?.let {
                 { if (isSpaExpressiveEnabled) DismissButton(it) else Button(it) }
             },
         title = title?.let { { SettingsAlertDialogTitle(it) } },
@@ -123,6 +133,7 @@ internal fun CenterRow(content: @Composable (() -> Unit)) {
 @Composable
 fun getDialogWidth(): Dp {
     val configuration = LocalConfiguration.current
+    LocalSettingsLookDialogs.current?.let { return it.widthOn(configuration.screenWidthDp.dp) }
     return configuration.screenWidthDp.dp *
             when (configuration.orientation) {
                 Configuration.ORIENTATION_LANDSCAPE -> 0.65f
@@ -132,6 +143,16 @@ fun getDialogWidth(): Dp {
 
 @Composable
 internal fun SettingsAlertDialogTitle(title: String) {
+    val look = LocalSettingsLookDialogs.current
+    if (look != null) {
+        Text(
+            text = title,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = if (look.isCentered) TextAlign.Center else TextAlign.Start,
+            style = MaterialTheme.typography.headlineSmall.copy(fontSize = look.titleSize),
+        )
+        return
+    }
     Text(text = title, style = MaterialTheme.typography.headlineSmall)
 }
 

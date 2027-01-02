@@ -78,14 +78,6 @@ class SettingsLookStyle private constructor(context: Context) {
     val sliderHeight = dimension(context, LookR.attr.settingsLookSliderHeight)
     val sliderThumb = dimension(context, LookR.attr.settingsLookSliderThumb)
 
-    val dialogShape = RoundedCornerShape(dimension(context, LookR.attr.settingsLookDialogCorner))
-    val dialogMargin = dimension(context, LookR.attr.settingsLookDialogMargin)
-
-    /** Large screens have their dialogs in the middle in every look. */
-    val isDialogAtBottom =
-        (resolve(context, LookR.attr.settingsLookDialogAtBottom)?.data ?: 0) != 0 &&
-            context.resources.configuration.smallestScreenWidthDp < TABLET_WIDTH_DP
-
     // Without the widgets of SettingsLibSettingsTheme only the grays have colors.
     private val page = color(context, LookR.attr.settingsLookPageColor)
     private val card = color(context, LookR.attr.settingsLookCardColor)
@@ -127,40 +119,70 @@ class SettingsLookStyle private constructor(context: Context) {
             onSurfaceVariant = secondaryText ?: scheme.onSurfaceVariant,
         )
 
-    private fun dimension(context: Context, @AttrRes attr: Int): Dp {
-        val metrics = context.resources.displayMetrics
-        val value = resolve(context, attr) ?: return 0.dp
-        return (value.getDimension(metrics) / metrics.density).dp
-    }
-
-    /** All of them are in sp. */
-    private fun textSize(context: Context, @AttrRes attr: Int): TextUnit =
-        resolve(context, attr)?.let { TypedValue.complexToFloat(it.data).sp }
-            ?: TextUnit.Unspecified
-
-    private fun weight(context: Context, @AttrRes attr: Int): FontWeight =
-        FontWeight(SettingsLook.numberOf(context, attr, 400f).toInt())
-
-    private fun color(context: Context, @AttrRes attr: Int): Color? {
-        val value = resolve(context, attr) ?: return null
-        return Color(
-            if (value.resourceId != 0) context.getColor(value.resourceId) else value.data)
-    }
-
-    private fun resolve(context: Context, @AttrRes attr: Int): TypedValue? =
-        TypedValue().takeIf { context.theme.resolveAttribute(attr, it, true) }
-
     internal companion object {
-        private const val TABLET_WIDTH_DP = 600
-
         /** The style of [context], or null with the stock look. */
         fun of(context: Context): SettingsLookStyle? =
             if (SettingsLook.of(context) == SettingsLook.STOCK) null else SettingsLookStyle(context)
     }
 }
 
+/** The sizes of the dialogs, which can have another look than the pages. */
+@Immutable
+class SettingsLookDialogStyle private constructor(context: Context) {
+    val shape = RoundedCornerShape(dimension(context, LookR.attr.settingsLookDialogCorner))
+    val margin = dimension(context, LookR.attr.settingsLookDialogMargin)
+    val titleSize = textSize(context, LookR.attr.settingsLookDialogTitleSize)
+    val buttonSize = textSize(context, LookR.attr.settingsLookDialogButtonSize)
+    val buttonShape =
+        RoundedCornerShape(dimension(context, LookR.attr.settingsLookDialogButtonCorner))
+    val buttonSpacing = dimension(context, LookR.attr.settingsLookDialogButtonSpacing)
+    val isCentered = isTrue(context, LookR.attr.settingsLookDialogCentered)
+
+    /** Large screens have their dialogs in the middle in every look. */
+    val isAtBottom =
+        isTrue(context, LookR.attr.settingsLookDialogAtBottom) &&
+            context.resources.configuration.smallestScreenWidthDp < TABLET_WIDTH_DP
+
+    private fun isTrue(context: Context, @AttrRes attr: Int): Boolean =
+        (resolve(context, attr)?.data ?: 0) != 0
+
+    internal companion object {
+        private const val TABLET_WIDTH_DP = 600
+
+        /** The style of the dialogs of [context], or null with the stock look. */
+        fun of(context: Context): SettingsLookDialogStyle? =
+            if (SettingsLook.ofDialogs(context) == SettingsLook.STOCK) null
+            else SettingsLookDialogStyle(context)
+    }
+}
+
+private fun dimension(context: Context, @AttrRes attr: Int): Dp {
+    val metrics = context.resources.displayMetrics
+    val value = resolve(context, attr) ?: return 0.dp
+    return (value.getDimension(metrics) / metrics.density).dp
+}
+
+/** All of them are in sp. */
+private fun textSize(context: Context, @AttrRes attr: Int): TextUnit =
+    resolve(context, attr)?.let { TypedValue.complexToFloat(it.data).sp } ?: TextUnit.Unspecified
+
+private fun weight(context: Context, @AttrRes attr: Int): FontWeight =
+    FontWeight(SettingsLook.numberOf(context, attr, 400f).toInt())
+
+private fun color(context: Context, @AttrRes attr: Int): Color? {
+    val value = resolve(context, attr) ?: return null
+    return Color(
+        if (value.resourceId != 0) context.getColor(value.resourceId) else value.data)
+}
+
+private fun resolve(context: Context, @AttrRes attr: Int): TypedValue? =
+    TypedValue().takeIf { context.theme.resolveAttribute(attr, it, true) }
+
 /** The look that the user chose for Settings, or null with the stock look. */
 val LocalSettingsLook = staticCompositionLocalOf<SettingsLookStyle?> { null }
+
+/** The look that the user chose for dialogs, or null with the stock look. */
+val LocalSettingsLookDialogs = staticCompositionLocalOf<SettingsLookDialogStyle?> { null }
 
 /** Whether a row has a line below it in a look that has lines. */
 internal val LocalRowDivider = compositionLocalOf { false }
@@ -169,6 +191,12 @@ internal val LocalRowDivider = compositionLocalOf { false }
 internal fun rememberSettingsLook(): SettingsLookStyle? {
     val context = LocalContext.current
     return remember(context, LocalConfiguration.current) { SettingsLookStyle.of(context) }
+}
+
+@Composable
+internal fun rememberSettingsLookDialogs(): SettingsLookDialogStyle? {
+    val context = LocalContext.current
+    return remember(context, LocalConfiguration.current) { SettingsLookDialogStyle.of(context) }
 }
 
 /** The line between this row and the next one. It starts at [start], where the text is. */

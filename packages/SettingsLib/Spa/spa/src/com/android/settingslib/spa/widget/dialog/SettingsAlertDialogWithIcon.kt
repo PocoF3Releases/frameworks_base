@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.window.DialogProperties
+import com.android.settingslib.spa.framework.theme.LocalSettingsLookDialogs
 import com.android.settingslib.spa.framework.theme.SettingsSize
 
 @Composable
@@ -41,6 +42,7 @@ fun SettingsAlertDialogWithIcon(
     icon: ImageVector = Icons.Default.WarningAmber,
     text: @Composable (() -> Unit)?,
 ) {
+    val look = LocalSettingsLookDialogs.current
     AlertDialog(
         onDismissRequest = onDismissRequest,
         icon = {
@@ -54,9 +56,13 @@ fun SettingsAlertDialogWithIcon(
         shape = lookDialogShape(AlertDialogDefaults.shape),
         confirmButton = {
             PlaceLookDialog()
-            confirmButton?.let { Button(it) }
+            if (look != null) {
+                LookDialogButtons(look, confirmButton, dismissButton) { it.onClick() }
+            } else {
+                confirmButton?.let { Button(it) }
+            }
         },
-        dismissButton = dismissButton?.let { { OutlinedButton(it) } },
+        dismissButton = dismissButton?.takeIf { look == null }?.let { { OutlinedButton(it) } },
         title = title?.let { { CenterRow { SettingsAlertDialogTitle(it) } } },
         text = text?.let { { SettingsAlertDialogText(text) } },
         properties = DialogProperties(usePlatformDefaultWidth = false),

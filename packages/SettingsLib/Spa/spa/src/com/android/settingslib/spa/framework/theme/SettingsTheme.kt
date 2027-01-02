@@ -39,6 +39,7 @@ import com.android.settingslib.spa.framework.common.SpaEnvironmentFactory
 fun SettingsTheme(content: @Composable () -> Unit) {
     val isDarkTheme = isSystemInDarkTheme()
     val look = rememberSettingsLook()
+    val dialogs = rememberSettingsLookDialogs()
     val colorScheme = materialColorScheme(isDarkTheme)
     val typography = rememberSettingsTypography(look?.font)
 
@@ -50,6 +51,7 @@ fun SettingsTheme(content: @Composable () -> Unit) {
         val providers = buildList {
             add(LocalContentColor provides MaterialTheme.colorScheme.onSurface)
             add(LocalSettingsLook provides look)
+            add(LocalSettingsLookDialogs provides dialogs)
             if (Flags.enableFocusRingsReadOnly()) {
                 add(LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingRippleThemeConfiguration)
             }

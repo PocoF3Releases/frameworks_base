@@ -4,6 +4,6 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:alpha="0.6" android:color="?attr/settingsLookOnAccentColor" android:state_enabled="false" />
-    <item android:color="?attr/settingsLookOnAccentColor" />
+    <item android:alpha="0.3" android:color="?attr/settingsLookDialogAccentColor" android:state_enabled="false" />
+    <item android:color="?attr/settingsLookDialogAccentColor" />
 </selector>

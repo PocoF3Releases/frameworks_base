@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
+import com.android.settingslib.spa.framework.theme.LocalSettingsLookDialogs
 import com.android.settingslib.spa.framework.theme.SettingsShape
 import kotlin.math.max
 
@@ -64,14 +65,19 @@ fun SettingsAlertDialogContent(
     modifier: Modifier = Modifier.width(getDialogWidth()),
     text: @Composable (() -> Unit)?,
 ) {
+    val look = LocalSettingsLookDialogs.current
     SettingsAlertDialogContent(
         buttons = {
-            AlertDialogFlowRow(
-                mainAxisSpacing = ButtonsMainAxisSpacing,
-                crossAxisSpacing = ButtonsCrossAxisSpacing,
-            ) {
-                dismissButton?.let { OutlinedButton(onClick = it.onClick) { Text(it.text) } }
-                confirmButton?.let { Button(onClick = { it.onClick() }) { Text(it.text) } }
+            if (look != null) {
+                LookDialogButtons(look, confirmButton, dismissButton) { it.onClick() }
+            } else {
+                AlertDialogFlowRow(
+                    mainAxisSpacing = ButtonsMainAxisSpacing,
+                    crossAxisSpacing = ButtonsCrossAxisSpacing,
+                ) {
+                    dismissButton?.let { OutlinedButton(onClick = it.onClick) { Text(it.text) } }
+                    confirmButton?.let { Button(onClick = { it.onClick() }) { Text(it.text) } }
+                }
             }
         },
         icon = icon,

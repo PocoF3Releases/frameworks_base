@@ -7,8 +7,8 @@
     android:color="@color/settingslib_preference_ripple_color">
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="16dp" />
-            <solid android:color="?attr/settingsLookAccentColor" />
+            <corners android:radius="?attr/settingsLookDialogButtonCorner" />
+            <solid android:color="@color/settingslib_look_dialog_button_primary" />
         </shape>
     </item>
 </ripple>

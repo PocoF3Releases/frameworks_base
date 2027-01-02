@@ -13,13 +13,15 @@ import androidx.lifecycle.LifecycleOwner
 
 /**
  * Gives [activity] the look that the user chose. The setting is read once when the page is made,
- * and again when the user comes back to it. [widgets] is an overlay that all looks share.
+ * and again when the user comes back to it. [widgets] is an overlay that all looks share,
+ * and [dialogWidgets] one that all looks of dialogs share.
  */
 open class SettingsLookController
 @JvmOverloads
 constructor(
     private val activity: ComponentActivity,
     @StyleRes private val widgets: Int = 0,
+    @StyleRes private val dialogWidgets: Int = 0,
 ) : DefaultLifecycleObserver {
 
     private var choice: SettingsLookChoice? = null
@@ -37,7 +39,7 @@ constructor(
                     choice = it
                     if (it.isGray) SettingsLookColors.install(activity, it.look)
                 }
-        choice.applyTo(theme, widgets)
+        choice.applyTo(theme, widgets, dialogWidgets)
     }
 
     override fun onResume(owner: LifecycleOwner) {

@@ -43,11 +43,6 @@
         <item name="settingsLookSearchColor">?attr/settingsLookCardColor</item>
         <item name="settingsLookSliderHeight">20dp</item>
         <item name="settingsLookSliderThumb">12dp</item>
-        <item name="settingsLookDialogCentered">true</item>
-        <item name="settingsLookDialogButtonFilled">false</item>
-        <item name="settingsLookDialogCorner">22dp</item>
-        <item name="settingsLookDialogMargin">16dp</item>
-        <item name="settingsLookDialogAtBottom">false</item>
     </style>
 
     <style name="ThemeOverlay.SettingsLook.OneUi" parent="">
@@ -85,11 +80,6 @@
         <item name="settingsLookSearchColor">?attr/settingsLookCardColor</item>
         <item name="settingsLookSliderHeight">14dp</item>
         <item name="settingsLookSliderThumb">20dp</item>
-        <item name="settingsLookDialogCentered">false</item>
-        <item name="settingsLookDialogButtonFilled">false</item>
-        <item name="settingsLookDialogCorner">26dp</item>
-        <item name="settingsLookDialogMargin">10dp</item>
-        <item name="settingsLookDialogAtBottom">true</item>
     </style>
 
     <style name="ThemeOverlay.SettingsLook.HyperOs" parent="">
@@ -130,11 +120,50 @@
         <item name="settingsLookSearchColor">?attr/settingsLookCardColor</item>
         <item name="settingsLookSliderHeight">28dp</item>
         <item name="settingsLookSliderThumb">20dp</item>
+    </style>
+
+    <!-- The dialogs, which can have another look than the pages. Keep the sizes the same as those of
+         com.android.internal.app.AlertDialogStyle, which has the dialogs of the system. -->
+    <style name="ThemeOverlay.SettingsLook.Dialog.ColorOs" parent="">
+        <item name="settingsLookDialog">2</item>
+        <item name="settingsLookDialogCorner">22dp</item>
+        <item name="settingsLookDialogMargin">16dp</item>
+        <item name="settingsLookDialogAtBottom">true</item>
         <item name="settingsLookDialogCentered">true</item>
-        <item name="settingsLookDialogButtonFilled">true</item>
+        <item name="settingsLookDialogTitleSize">18sp</item>
+        <item name="settingsLookDialogMessageSize">13sp</item>
+        <item name="settingsLookDialogButtonSize">16sp</item>
+        <item name="settingsLookDialogButtonCorner">25dp</item>
+        <item name="settingsLookDialogButtonSpacing">8dp</item>
+        <item name="settingsLookDialogButtonsInRow">2</item>
+    </style>
+
+    <style name="ThemeOverlay.SettingsLook.Dialog.OneUi" parent="">
+        <item name="settingsLookDialog">7</item>
+        <item name="settingsLookDialogCorner">26dp</item>
+        <item name="settingsLookDialogMargin">10dp</item>
+        <item name="settingsLookDialogAtBottom">true</item>
+        <item name="settingsLookDialogCentered">false</item>
+        <item name="settingsLookDialogTitleSize">17sp</item>
+        <item name="settingsLookDialogMessageSize">14sp</item>
+        <item name="settingsLookDialogButtonSize">17sp</item>
+        <item name="settingsLookDialogButtonCorner">25dp</item>
+        <item name="settingsLookDialogButtonSpacing">8dp</item>
+        <item name="settingsLookDialogButtonsInRow">3</item>
+    </style>
+
+    <style name="ThemeOverlay.SettingsLook.Dialog.HyperOs" parent="">
+        <item name="settingsLookDialog">8</item>
         <item name="settingsLookDialogCorner">36dp</item>
         <item name="settingsLookDialogMargin">12dp</item>
         <item name="settingsLookDialogAtBottom">true</item>
+        <item name="settingsLookDialogCentered">true</item>
+        <item name="settingsLookDialogTitleSize">18sp</item>
+        <item name="settingsLookDialogMessageSize">16sp</item>
+        <item name="settingsLookDialogButtonSize">17sp</item>
+        <item name="settingsLookDialogButtonCorner">16dp</item>
+        <item name="settingsLookDialogButtonSpacing">12dp</item>
+        <item name="settingsLookDialogButtonsInRow">2</item>
     </style>
 
     <style name="ThemeOverlay.SettingsLook.ColorOs.Gray" parent="">
@@ -143,6 +172,8 @@
         <item name="settingsLookCardColor">@color/settings_look_coloros_card</item>
         <item name="settingsLookDividerColor">@color/settings_look_coloros_divider</item>
         <item name="settingsLookDialogColor">@color/settings_look_coloros_dialog</item>
+        <item name="settingsLookDialogAccentColor">@color/settings_look_coloros_accent</item>
+        <item name="settingsLookDialogOnAccentColor">@android:color/white</item>
         <item name="android:textColorSecondary">@color/settings_look_coloros_secondary</item>
         <item name="settingsLookAccentColor">@color/settings_look_coloros_accent</item>
         <item name="settingsLookTrackColor">@color/settings_look_coloros_track</item>
@@ -158,6 +189,8 @@
         <item name="settingsLookCardColor">@color/settings_look_oneui_card</item>
         <item name="settingsLookDividerColor">@color/settings_look_oneui_divider</item>
         <item name="settingsLookDialogColor">@color/settings_look_oneui_dialog</item>
+        <item name="settingsLookDialogAccentColor">@color/settings_look_oneui_accent</item>
+        <item name="settingsLookDialogOnAccentColor">@android:color/white</item>
         <item name="android:textColorSecondary">@color/settings_look_oneui_secondary</item>
         <item name="settingsLookAccentColor">@color/settings_look_oneui_accent</item>
         <item name="settingsLookTrackColor">@color/settings_look_oneui_track</item>
@@ -172,6 +205,8 @@
         <item name="settingsLookPageColor">@color/settings_look_hyperos_page</item>
         <item name="settingsLookCardColor">@color/settings_look_hyperos_card</item>
         <item name="settingsLookDialogColor">@color/settings_look_hyperos_dialog</item>
+        <item name="settingsLookDialogAccentColor">@color/settings_look_hyperos_accent</item>
+        <item name="settingsLookDialogOnAccentColor">@android:color/white</item>
         <item name="android:textColorSecondary">@color/settings_look_hyperos_secondary</item>
         <item name="settingsLookAccentColor">@color/settings_look_hyperos_accent</item>
         <item name="settingsLookTrackColor">@color/settings_look_hyperos_track</item>

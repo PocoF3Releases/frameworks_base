@@ -78,11 +78,21 @@
     <attr name="settingsLookSliderHeight" format="dimension" />
     <attr name="settingsLookSliderThumb" format="dimension" />
 
-    <attr name="settingsLookDialogCentered" format="boolean" />
-    <!-- Whether the buttons of a dialog are filled, and not only text -->
-    <attr name="settingsLookDialogButtonFilled" format="boolean" />
+    <!-- The value of the SettingsLook that the dialogs have. Only the overlay of one sets it. -->
+    <attr name="settingsLookDialog" format="integer" />
     <attr name="settingsLookDialogCorner" format="dimension" />
     <attr name="settingsLookDialogMargin" format="dimension" />
     <attr name="settingsLookDialogAtBottom" format="boolean" />
     <attr name="settingsLookDialogColor" format="color" />
+    <attr name="settingsLookDialogAccentColor" format="color" />
+    <attr name="settingsLookDialogOnAccentColor" format="color" />
+    <!-- Whether the title and a message of one line are in the middle -->
+    <attr name="settingsLookDialogCentered" format="boolean" />
+    <attr name="settingsLookDialogTitleSize" format="dimension" />
+    <attr name="settingsLookDialogMessageSize" format="dimension" />
+    <attr name="settingsLookDialogButtonSize" format="dimension" />
+    <attr name="settingsLookDialogButtonCorner" format="dimension" />
+    <attr name="settingsLookDialogButtonSpacing" format="dimension" />
+    <!-- With more buttons than this they are stacked. -->
+    <attr name="settingsLookDialogButtonsInRow" format="integer" />
 </resources>

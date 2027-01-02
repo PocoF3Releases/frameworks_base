@@ -61,4 +61,17 @@ class SettingsLookStyleTest {
         assertThat(style.isValueAtEnd).isFalse()
         assertThat(style.arrow).isEqualTo(0)
     }
+
+    @Test
+    fun of_dialogs_hasTheirSizesWithStockPages() {
+        assertThat(SettingsLookDialogStyle.of(stock)).isNull()
+        stock.theme.applyStyle(LookR.style.ThemeOverlay_SettingsLook_Dialog_OneUi, true)
+
+        val style = SettingsLookDialogStyle.of(stock)!!
+
+        assertThat(SettingsLookStyle.of(stock)).isNull()
+        assertThat(style.margin.value).isWithin(0.5f).of(10.dp.value)
+        assertThat(style.titleSize.value).isEqualTo(17f)
+        assertThat(style.isCentered).isFalse()
+    }
 }

@@ -19,21 +19,24 @@ import androidx.annotation.StyleRes
 /**
  * How the lists of Settings are drawn. The values are those of the system style, see
  * com.android.systemui.style.SystemStyle. [overlay] has the sizes and [grayOverlay] the colors of
- * that system, which replace those of the wallpaper. HyperOS has the font of our system.
+ * that system, which replace those of the wallpaper. HyperOS has the font of our system. The dialogs
+ * can have another look than the pages, and [dialogOverlay] has their sizes.
  */
 enum class SettingsLook(
     val value: Int,
     @StyleRes internal val overlay: Int,
     @StyleRes internal val grayOverlay: Int,
+    @StyleRes internal val dialogOverlay: Int,
     @StyleRes internal val fontOverlay: Int = 0,
     internal val font: String = "",
 ) {
     /** The look of AOSP. Its theme has none of the attributes of a look. */
-    STOCK(0, 0, 0),
+    STOCK(0, 0, 0, 0),
     COLOR_OS(
         2,
         R.style.ThemeOverlay_SettingsLook_ColorOs,
         R.style.ThemeOverlay_SettingsLook_ColorOs_Gray,
+        R.style.ThemeOverlay_SettingsLook_Dialog_ColorOs,
         R.style.ThemeOverlay_SettingsLook_ColorOs_Font,
         "google-sans-flex",
     ),
@@ -41,6 +44,7 @@ enum class SettingsLook(
         7,
         R.style.ThemeOverlay_SettingsLook_OneUi,
         R.style.ThemeOverlay_SettingsLook_OneUi_Gray,
+        R.style.ThemeOverlay_SettingsLook_Dialog_OneUi,
         R.style.ThemeOverlay_SettingsLook_OneUi_Font,
         "oneuisans",
     ),
@@ -48,6 +52,7 @@ enum class SettingsLook(
         8,
         R.style.ThemeOverlay_SettingsLook_HyperOs,
         R.style.ThemeOverlay_SettingsLook_HyperOs_Gray,
+        R.style.ThemeOverlay_SettingsLook_Dialog_HyperOs,
     );
 
     companion object {
@@ -57,14 +62,23 @@ enum class SettingsLook(
         /** Whether a look has its own colors, a secure setting of each user. Missing means it has. */
         const val SETTING_GRAY = "settings_look_gray"
 
-        /** The value of [SETTING] that follows the style of the whole system. */
+        /** The look of the dialogs of the whole system, a secure setting of each user. */
+        const val SETTING_DIALOGS = "dialog_style"
+
+        /** The value of both looks that follows the style of the whole system. */
         const val FOLLOW = -1
 
         /** The look that the theme of [context] has. */
         @JvmStatic
-        fun of(context: Context): SettingsLook {
+        fun of(context: Context): SettingsLook = of(context, R.attr.settingsLook)
+
+        /** The look that the dialogs of [context] have. */
+        @JvmStatic
+        fun ofDialogs(context: Context): SettingsLook = of(context, R.attr.settingsLookDialog)
+
+        private fun of(context: Context, @AttrRes attr: Int): SettingsLook {
             val value = TypedValue()
-            if (!context.theme.resolveAttribute(R.attr.settingsLook, value, true)) return STOCK
+            if (!context.theme.resolveAttribute(attr, value, true)) return STOCK
             return of(value.data)
         }
 
@@ -133,10 +147,22 @@ enum class SettingsLook(
 }
 
 /** What the user chose for the pages of an app. */
-data class SettingsLookChoice(val look: SettingsLook, val isGray: Boolean) {
+data class SettingsLookChoice(
+    val look: SettingsLook,
+    val isGray: Boolean,
+    val dialogs: SettingsLook = SettingsLook.STOCK,
+) {
 
-    /** Puts the look on [theme], after the [widgets] that it has in common with the others. */
-    fun applyTo(theme: Resources.Theme, @StyleRes widgets: Int) {
+    /**
+     * Puts the look on [theme], after the [widgets] that it has in common with the others. The
+     * [dialogWidgets] are those that the looks of dialogs have in common.
+     */
+    fun applyTo(theme: Resources.Theme, @StyleRes widgets: Int, @StyleRes dialogWidgets: Int = 0) {
+        // First, as the gray of the pages has a color for dialogs too.
+        if (dialogs != SettingsLook.STOCK) {
+            if (dialogWidgets != 0) theme.applyStyle(dialogWidgets, true)
+            theme.applyStyle(dialogs.dialogOverlay, true)
+        }
         if (look == SettingsLook.STOCK) return
         if (widgets != 0) theme.applyStyle(widgets, true)
         theme.applyStyle(look.overlay, true)
@@ -176,13 +202,21 @@ data class SettingsLookChoice(val look: SettingsLook, val isGray: Boolean) {
 
         /** Takes the choice from [setting], which gets a key and its default. */
         fun read(setting: (String, Int) -> Int): SettingsLookChoice {
-            var value = setting(SettingsLook.SETTING, SettingsLook.FOLLOW)
-            if (value == SettingsLook.FOLLOW) {
-                value = setting(SETTING_SYSTEM_STYLE, SettingsLook.STOCK.value)
-            }
-            val look = SettingsLook.of(value)
-            if (look == SettingsLook.STOCK) return NONE
-            return SettingsLookChoice(look, setting(SettingsLook.SETTING_GRAY, 1) != 0)
+            val look = read(setting, SettingsLook.SETTING)
+            val dialogs = read(setting, SettingsLook.SETTING_DIALOGS)
+            val isGray =
+                look != SettingsLook.STOCK && setting(SettingsLook.SETTING_GRAY, 1) != 0
+            return SettingsLookChoice(look, isGray, dialogs)
+        }
+
+        private fun read(setting: (String, Int) -> Int, key: String): SettingsLook {
+            val own = setting(key, SettingsLook.FOLLOW)
+            return SettingsLook.of(
+                if (own == SettingsLook.FOLLOW) {
+                    setting(SETTING_SYSTEM_STYLE, SettingsLook.STOCK.value)
+                } else {
+                    own
+                })
         }
     }
 }

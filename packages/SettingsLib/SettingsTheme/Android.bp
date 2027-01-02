@@ -22,6 +22,7 @@ android_library {
     static_libs: [
         "SettingsLibSettingsLook",
         "aconfig_settingstheme_exported_flags_java_lib",
+        "androidx.appcompat_appcompat",
         "androidx.preference_preference",
         "com.google.android.material_material",
     ],
