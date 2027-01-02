@@ -10,7 +10,7 @@
     android:viewportHeight="24"
     android:autoMirrored="true">
     <path
-        android:pathData="M3,6l6,6l-6,6"
+        android:pathData="M5,5.9l6.1,6.1l-6.1,6.1"
         android:strokeColor="?attr/settingsLookArrowColor"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"

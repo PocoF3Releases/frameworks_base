@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Synkaeon
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- The card of the main switch. The card is activated while the switch is on. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="?attr/settingsLookMainSwitchOnColor" android:state_activated="true" android:state_enabled="true" />
+    <item android:color="?attr/settingsLookCardColor" />
+</selector>

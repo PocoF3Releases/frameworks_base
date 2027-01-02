@@ -3,10 +3,8 @@
      SPDX-FileCopyrightText: Synkaeon
      SPDX-License-Identifier: Apache-2.0
 -->
-<!-- Only the first and last row of a card have a padding above or below. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:variablePadding="true">
+    xmlns:app="http://schemas.android.com/apk/res-auto">
     <item android:state_single="true" android:drawable="@drawable/settingslib_look_background" />
     <item android:state_first="true" app:state_has_icon_space="true"
         android:drawable="@drawable/settingslib_look_background_top_icon" />

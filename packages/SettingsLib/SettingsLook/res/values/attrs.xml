@@ -29,14 +29,19 @@
     <attr name="settingsLookRowPadding" format="dimension" />
     <attr name="settingsLookRowPaddingVertical" format="dimension" />
     <attr name="settingsLookRowMinHeight" format="dimension" />
-    <!-- The same on the first page -->
-    <attr name="settingsLookFirstPageRowMinHeight" format="dimension" />
-    <!-- Above the first and below the last row of a card -->
-    <attr name="settingsLookCardPadding" format="dimension" />
 
     <attr name="settingsLookRowTextSize" format="dimension" />
     <attr name="settingsLookRowTextWeight" format="integer" />
     <attr name="settingsLookSummaryTextSize" format="dimension" />
+    <!-- From one line of a text to the next one -->
+    <attr name="settingsLookRowLineHeight" format="dimension" />
+    <attr name="settingsLookSummaryLineHeight" format="dimension" />
+    <!-- A value at the end of a row -->
+    <attr name="settingsLookValueTextSize" format="dimension" />
+    <!-- More space after a switch at the end of a row -->
+    <attr name="settingsLookWidgetMarginEnd" format="dimension" />
+    <!-- From the start of an icon to the text of its row -->
+    <attr name="settingsLookIconSpace" format="dimension" />
     <attr name="settingsLookIconSize" format="dimension" />
     <!-- The name of a font. Missing with the font of the system, or one that the user picked. -->
     <attr name="settingsLookFont" format="string" />
@@ -50,6 +55,8 @@
          which is settingsLookRowPadding, the icon and the space after it. -->
     <attr name="settingsLookDividerHeight" format="dimension" />
     <attr name="settingsLookDividerStartWithIcon" format="dimension" />
+    <!-- Where the line of a row without an icon starts, and where each line ends -->
+    <attr name="settingsLookDividerInset" format="dimension" />
     <attr name="settingsLookDividerColor" format="color" />
 
     <attr name="settingsLookSwitchWidth" format="dimension" />
@@ -60,6 +67,8 @@
 
     <!-- The large title, which is smaller and in the bar after scrolling -->
     <attr name="settingsLookHeaderHeight" format="dimension" />
+    <!-- Whether all pages start with it, and not only the first one of Settings -->
+    <attr name="settingsLookHeaderOnAllPages" format="boolean" />
     <!-- The same as a part of the height of the page, or 0. The larger one of both is used. -->
     <attr name="settingsLookHeaderProportion" format="float" />
     <attr name="settingsLookHeaderTextSize" format="dimension" />
@@ -68,6 +77,13 @@
     <attr name="settingsLookHeaderCentered" format="boolean" />
     <attr name="settingsLookBarTextSize" format="dimension" />
     <attr name="settingsLookBarTextCentered" format="boolean" />
+    <attr name="settingsLookBarTextWeight" format="integer" />
+    <!-- From the edge of the page, for a title after a back arrow -->
+    <attr name="settingsLookBarTextStart" format="dimension" />
+    <!-- Where the place of the back arrow starts, which is 48dp wide with the arrow in its middle -->
+    <attr name="settingsLookBackStart" format="dimension" />
+    <!-- Whether the back arrow is on a circle in the color of a card -->
+    <attr name="settingsLookBackOnCircle" format="boolean" />
     <attr name="settingsLookBackArrow" format="reference" />
 
     <!-- The title above a card. Its start counts from the edge of the card. -->
@@ -82,6 +98,20 @@
     <!-- The search field of the first page -->
     <attr name="settingsLookSearchHeight" format="dimension" />
     <attr name="settingsLookSearchColor" format="color" />
+    <attr name="settingsLookSearchRimColor" format="color" />
+    <!-- What happens to it while the page scrolls -->
+    <attr name="settingsLookSearchPlace" format="enum">
+        <!-- It is a part of the page. -->
+        <enum name="page" value="0" />
+        <!-- It moves up into the bar, in the place of the title. -->
+        <enum name="bar" value="1" />
+        <!-- It floats above the bottom of the page. -->
+        <enum name="bottom" value="2" />
+    </attr>
+
+    <!-- The main switch of a page that is on, and its text -->
+    <attr name="settingsLookMainSwitchOnColor" format="color" />
+    <attr name="settingsLookMainSwitchOnTextColor" format="color" />
 
     <attr name="settingsLookSliderHeight" format="dimension" />
     <attr name="settingsLookSliderThumb" format="dimension" />

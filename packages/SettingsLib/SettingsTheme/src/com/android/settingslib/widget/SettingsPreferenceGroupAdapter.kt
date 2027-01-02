@@ -237,14 +237,6 @@ open class SettingsPreferenceGroupAdapter @JvmOverloads constructor(
                 v.setBackgroundResource(R.drawable.settingslib_round_background_stateful)
             }
 
-            val iconFrame =
-                holder.findViewById(androidx.preference.R.id.icon_frame)
-                    ?: holder.findViewById(android.R.id.icon_frame)
-            val hasIconSpace = iconFrame != null && iconFrame.visibility != View.GONE
-            drawableStateLayout.extraDrawableState =
-                stateSetOf(mItemPositionStates[position], hasIconSpace)
-
-            // After the state, as the padding can depend on it.
             val background = v.background
             if (background != null) {
                 val backgroundPadding = Rect()
@@ -260,6 +252,13 @@ open class SettingsPreferenceGroupAdapter @JvmOverloads constructor(
                     backgroundPadding.bottom,
                 )
             }
+
+            val iconFrame =
+                holder.findViewById(androidx.preference.R.id.icon_frame)
+                    ?: holder.findViewById(android.R.id.icon_frame)
+            val hasIconSpace = iconFrame != null && iconFrame.visibility != View.GONE
+            drawableStateLayout.extraDrawableState =
+                stateSetOf(mItemPositionStates[position], hasIconSpace)
         } else { // Handle the background of the preferences that are group divider
             val backgroundRes = getRoundCornerDrawableRes(position, isSelected = false)
             val (paddingStart, paddingEnd) = getStartEndPadding(position)

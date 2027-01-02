@@ -11,7 +11,7 @@
     <color name="settings_look_coloros_accent">#1A8CFF</color>
     <color name="settings_look_coloros_track">#40FFFFFF</color>
     <color name="settings_look_coloros_secondary">#8AFFFFFF</color>
-    <color name="settings_look_coloros_arrow">#40FFFFFF</color>
+    <color name="settings_look_coloros_arrow">#66FFFFFF</color>
     <color name="settings_look_coloros_search">#1AFFFFFF</color>
     <color name="settings_look_oneui_page">#010102</color>
     <color name="settings_look_oneui_card">#17171A</color>
@@ -31,4 +31,6 @@
     <color name="settings_look_hyperos_section">#787E96</color>
     <color name="settings_look_hyperos_arrow">#66FFFFFF</color>
     <color name="settings_look_hyperos_search">#242424</color>
+    <color name="settings_look_coloros_search_rim">#1AFFFFFF</color>
+    <color name="settings_look_oneui_main_switch">#3A3A3D</color>
 </resources>

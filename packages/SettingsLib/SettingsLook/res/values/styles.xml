@@ -8,14 +8,12 @@
          called Gray have the colors of that system. Without them it has those of the wallpaper. -->
     <style name="ThemeOverlay.SettingsLook.ColorOs" parent="">
         <item name="settingsLook">2</item>
-        <item name="settingsLookCorner">18dp</item>
+        <item name="settingsLookCorner">20dp</item>
         <item name="settingsLookSideMargin">16dp</item>
         <item name="settingsLookGroupGap">16dp</item>
         <item name="settingsLookRowPadding">32dp</item>
-        <item name="settingsLookRowPaddingVertical">10dp</item>
-        <item name="settingsLookRowMinHeight">48dp</item>
-        <item name="settingsLookFirstPageRowMinHeight">52dp</item>
-        <item name="settingsLookCardPadding">2dp</item>
+        <item name="settingsLookRowPaddingVertical">11dp</item>
+        <item name="settingsLookRowMinHeight">52dp</item>
         <item name="settingsLookDividerHeight">0.33dp</item>
         <item name="settingsLookDividerStartWithIcon">72dp</item>
         <item name="settingsLookSwitchWidth">44dp</item>
@@ -24,29 +22,44 @@
         <item name="settingsLookSwitchInset">3dp</item>
         <item name="settingsLookRowTextSize">16sp</item>
         <item name="settingsLookRowTextWeight">500</item>
-        <item name="settingsLookSummaryTextSize">14sp</item>
+        <item name="settingsLookSummaryTextSize">13sp</item>
         <item name="settingsLookIconSize">24dp</item>
         <item name="settingsLookValueAtEnd">true</item>
         <item name="settingsLookArrow">@drawable/settings_look_arrow_wide</item>
         <item name="settingsLookMenuArrow">@drawable/settings_look_menu_arrow_wide</item>
-        <item name="settingsLookHeaderHeight">110dp</item>
+        <item name="settingsLookHeaderHeight">128dp</item>
         <item name="settingsLookHeaderProportion">0</item>
-        <item name="settingsLookHeaderTextSize">32sp</item>
+        <item name="settingsLookHeaderTextSize">40sp</item>
         <item name="settingsLookHeaderTextWeight">600</item>
         <item name="settingsLookHeaderMargin">24dp</item>
         <item name="settingsLookHeaderCentered">false</item>
-        <item name="settingsLookBarTextSize">24sp</item>
+        <item name="settingsLookBarTextSize">18sp</item>
         <item name="settingsLookBarTextCentered">false</item>
         <item name="settingsLookBackArrow">@drawable/settings_look_back_line</item>
-        <item name="settingsLookSectionTextSize">14sp</item>
+        <item name="settingsLookSectionTextSize">12sp</item>
         <item name="settingsLookSectionTextWeight">500</item>
         <item name="settingsLookSectionPadding">16dp</item>
-        <item name="settingsLookSectionPaddingTop">24dp</item>
-        <item name="settingsLookSectionPaddingBottom">6dp</item>
         <item name="settingsLookSearchHeight">40dp</item>
         <item name="settingsLookSearchColor">?attr/settingsLookCardColor</item>
         <item name="settingsLookSliderHeight">20dp</item>
         <item name="settingsLookSliderThumb">12dp</item>
+        <item name="settingsLookWidgetMarginEnd">0dp</item>
+        <item name="settingsLookSearchRimColor">@android:color/transparent</item>
+        <item name="settingsLookMainSwitchOnColor">?attr/settingsLookCardColor</item>
+        <item name="settingsLookMainSwitchOnTextColor">?android:attr/textColorPrimary</item>
+        <item name="settingsLookRowLineHeight">22sp</item>
+        <item name="settingsLookSummaryLineHeight">17sp</item>
+        <item name="settingsLookValueTextSize">14sp</item>
+        <item name="settingsLookIconSpace">40dp</item>
+        <item name="settingsLookDividerInset">32dp</item>
+        <item name="settingsLookHeaderOnAllPages">false</item>
+        <item name="settingsLookBarTextWeight">500</item>
+        <item name="settingsLookBarTextStart">66dp</item>
+        <item name="settingsLookBackStart">12dp</item>
+        <item name="settingsLookBackOnCircle">true</item>
+        <item name="settingsLookSectionPaddingTop">24dp</item>
+        <item name="settingsLookSectionPaddingBottom">8dp</item>
+        <item name="settingsLookSearchPlace">bar</item>
     </style>
 
     <style name="ThemeOverlay.SettingsLook.OneUi" parent="">
@@ -54,13 +67,11 @@
         <item name="settingsLookCorner">26dp</item>
         <item name="settingsLookSideMargin">10dp</item>
         <item name="settingsLookGroupGap">20dp</item>
-        <item name="settingsLookRowPadding">26dp</item>
-        <item name="settingsLookRowPaddingVertical">12dp</item>
+        <item name="settingsLookRowPadding">28dp</item>
+        <item name="settingsLookRowPaddingVertical">14dp</item>
         <item name="settingsLookRowMinHeight">52dp</item>
-        <item name="settingsLookFirstPageRowMinHeight">52dp</item>
-        <item name="settingsLookCardPadding">0dp</item>
         <item name="settingsLookDividerHeight">1dp</item>
-        <item name="settingsLookDividerStartWithIcon">74dp</item>
+        <item name="settingsLookDividerStartWithIcon">68dp</item>
         <item name="settingsLookSwitchWidth">32dp</item>
         <item name="settingsLookSwitchHeight">20dp</item>
         <item name="settingsLookSwitchThumb">16dp</item>
@@ -68,7 +79,7 @@
         <item name="settingsLookRowTextSize">17sp</item>
         <item name="settingsLookRowTextWeight">400</item>
         <item name="settingsLookSummaryTextSize">12sp</item>
-        <item name="settingsLookIconSize">28dp</item>
+        <item name="settingsLookIconSize">26dp</item>
         <item name="settingsLookValueAtEnd">false</item>
         <item name="settingsLookHeaderHeight">0dp</item>
         <item name="settingsLookHeaderProportion">@dimen/settings_look_oneui_header</item>
@@ -81,13 +92,28 @@
         <item name="settingsLookBackArrow">@drawable/settings_look_back</item>
         <item name="settingsLookSectionTextSize">13sp</item>
         <item name="settingsLookSectionTextWeight">600</item>
-        <item name="settingsLookSectionPadding">16dp</item>
-        <item name="settingsLookSectionPaddingTop">18dp</item>
-        <item name="settingsLookSectionPaddingBottom">8dp</item>
-        <item name="settingsLookSearchHeight">52dp</item>
+        <item name="settingsLookSectionPadding">18dp</item>
+        <item name="settingsLookSearchHeight">48dp</item>
         <item name="settingsLookSearchColor">?attr/settingsLookCardColor</item>
         <item name="settingsLookSliderHeight">14dp</item>
         <item name="settingsLookSliderThumb">20dp</item>
+        <item name="settingsLookWidgetMarginEnd">4dp</item>
+        <item name="settingsLookSearchRimColor">@android:color/transparent</item>
+        <item name="settingsLookMainSwitchOnColor">?attr/settingsLookCardColor</item>
+        <item name="settingsLookMainSwitchOnTextColor">?android:attr/textColorPrimary</item>
+        <item name="settingsLookRowLineHeight">23sp</item>
+        <item name="settingsLookSummaryLineHeight">15sp</item>
+        <item name="settingsLookValueTextSize">12sp</item>
+        <item name="settingsLookIconSpace">40dp</item>
+        <item name="settingsLookDividerInset">26dp</item>
+        <item name="settingsLookHeaderOnAllPages">false</item>
+        <item name="settingsLookBarTextWeight">600</item>
+        <item name="settingsLookBarTextStart">60dp</item>
+        <item name="settingsLookBackStart">11dp</item>
+        <item name="settingsLookBackOnCircle">false</item>
+        <item name="settingsLookSectionPaddingTop">16dp</item>
+        <item name="settingsLookSectionPaddingBottom">8dp</item>
+        <item name="settingsLookSearchPlace">bottom</item>
     </style>
 
     <style name="ThemeOverlay.SettingsLook.HyperOs" parent="">
@@ -98,8 +124,6 @@
         <item name="settingsLookRowPadding">28dp</item>
         <item name="settingsLookRowPaddingVertical">14dp</item>
         <item name="settingsLookRowMinHeight">56dp</item>
-        <item name="settingsLookFirstPageRowMinHeight">56dp</item>
-        <item name="settingsLookCardPadding">0dp</item>
         <item name="settingsLookDividerHeight">1px</item>
         <item name="settingsLookDividerStartWithIcon">72dp</item>
         <item name="settingsLookDividerColor">@android:color/transparent</item>
@@ -126,12 +150,27 @@
         <item name="settingsLookSectionTextSize">14sp</item>
         <item name="settingsLookSectionTextWeight">600</item>
         <item name="settingsLookSectionPadding">16dp</item>
-        <item name="settingsLookSectionPaddingTop">20dp</item>
-        <item name="settingsLookSectionPaddingBottom">7dp</item>
         <item name="settingsLookSearchHeight">44dp</item>
         <item name="settingsLookSearchColor">?attr/settingsLookCardColor</item>
         <item name="settingsLookSliderHeight">28dp</item>
         <item name="settingsLookSliderThumb">20dp</item>
+        <item name="settingsLookWidgetMarginEnd">0dp</item>
+        <item name="settingsLookSearchRimColor">@android:color/transparent</item>
+        <item name="settingsLookMainSwitchOnColor">?attr/settingsLookCardColor</item>
+        <item name="settingsLookMainSwitchOnTextColor">?android:attr/textColorPrimary</item>
+        <item name="settingsLookRowLineHeight">23sp</item>
+        <item name="settingsLookSummaryLineHeight">17sp</item>
+        <item name="settingsLookValueTextSize">14sp</item>
+        <item name="settingsLookIconSpace">44dp</item>
+        <item name="settingsLookDividerInset">28dp</item>
+        <item name="settingsLookHeaderOnAllPages">true</item>
+        <item name="settingsLookBarTextWeight">600</item>
+        <item name="settingsLookBarTextStart">66dp</item>
+        <item name="settingsLookBackStart">8dp</item>
+        <item name="settingsLookBackOnCircle">false</item>
+        <item name="settingsLookSectionPaddingTop">20dp</item>
+        <item name="settingsLookSectionPaddingBottom">7dp</item>
+        <item name="settingsLookSearchPlace">page</item>
     </style>
 
     <!-- The dialogs, which can have another look than the pages. Keep the sizes the same as those of
@@ -208,6 +247,7 @@
         <item name="settingsLookArrowColor">@color/settings_look_coloros_arrow</item>
         <item name="settingsLookSearchColor">@color/settings_look_coloros_search</item>
         <item name="settingsLookOnAccentColor">@android:color/white</item>
+        <item name="settingsLookSearchRimColor">@color/settings_look_coloros_search_rim</item>
     </style>
 
     <style name="ThemeOverlay.SettingsLook.OneUi.Gray" parent="">
@@ -225,6 +265,8 @@
         <item name="settingsLookArrowColor">@color/settings_look_oneui_arrow</item>
         <item name="settingsLookSearchColor">@color/settings_look_oneui_search</item>
         <item name="settingsLookOnAccentColor">@android:color/white</item>
+        <item name="settingsLookMainSwitchOnColor">@color/settings_look_oneui_main_switch</item>
+        <item name="settingsLookMainSwitchOnTextColor">@color/settings_look_oneui_accent</item>
     </style>
 
     <style name="ThemeOverlay.SettingsLook.HyperOs.Gray" parent="">
@@ -246,6 +288,12 @@
 
     <style name="ThemeOverlay.SettingsLook.ColorOs.Font" parent="">
         <item name="settingsLookFont">google-sans-flex</item>
+    </style>
+
+    <!-- On the first page the icons and texts are closer to the edge. -->
+    <style name="ThemeOverlay.SettingsLook.OneUi.FirstPage" parent="">
+        <item name="settingsLookRowPadding">26dp</item>
+        <item name="settingsLookDividerStartWithIcon">66dp</item>
     </style>
 
     <style name="ThemeOverlay.SettingsLook.OneUi.Font" parent="">

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,7 +46,14 @@ internal fun MainSwitchPreference(model: SwitchPreferenceModel, modifier: Modifi
             else Modifier.padding(horizontal = look.sideMargin, vertical = look.groupGap / 2),
         color =
             if (look == null) MaterialTheme.colorScheme.primaryContainer
+            else if (model.checked() == true && look.mainSwitchOnColor != null)
+                look.mainSwitchOnColor
             else MaterialTheme.colorScheme.surfaceBright,
+        contentColor =
+            if (look == null) contentColorFor(MaterialTheme.colorScheme.primaryContainer)
+            else if (model.checked() == true && look.mainSwitchOnTextColor != null)
+                look.mainSwitchOnTextColor
+            else MaterialTheme.colorScheme.onSurface,
         shape =
             if (look != null) look.cardShape
             else if (isSpaExpressiveEnabled) SettingsShape.CornerFull

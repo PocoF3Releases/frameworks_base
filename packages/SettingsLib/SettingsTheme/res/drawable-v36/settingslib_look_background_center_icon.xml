@@ -26,7 +26,7 @@
         </shape>
     </item>
     <item
-        android:end="?attr/settingsLookRowPadding"
+        android:end="?attr/settingsLookDividerInset"
         android:gravity="bottom"
         android:height="?attr/settingsLookDividerHeight"
         android:start="?attr/settingsLookDividerStartWithIcon">

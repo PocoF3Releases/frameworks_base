@@ -16,7 +16,6 @@
 
 package com.android.settingslib.spa.widget.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,7 +34,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.android.settingslib.flags.Flags
 import com.android.settingslib.spa.framework.theme.LocalRowDivider
 import com.android.settingslib.spa.framework.theme.LocalSettingsLook
@@ -126,15 +123,7 @@ fun LazyCategory(
             } else {
                 Modifier.clip(shape)
             }
-            val cardModifier =
-                if (look == null) Modifier
-                else
-                    Modifier.background(MaterialTheme.colorScheme.surfaceBright, shape)
-                        .padding(
-                            top = if (isFirstInGroup) look.cardPadding else 0.dp,
-                            bottom = if (isLastInGroup) look.cardPadding else 0.dp,
-                        )
-            Box(modifier = boxModifier.then(cardModifier)) {
+            Box(modifier = boxModifier) {
                 val providers = buildList {
                     add(LocalIsInCategory provides true)
                     add(LocalRowDivider provides !isLastInGroup)

@@ -32,7 +32,8 @@ object SettingsLookSwitch {
 
     /**
      * Draws the main switch of a page as a card with one row, which it is in all looks. [bar] is
-     * the whole item, and [frame] what is filled with the color of the card.
+     * the whole item, and [frame] what is filled with the color of the card. One UI has another
+     * color for it and for its text while the switch is on.
      */
     @JvmStatic
     fun applyToBar(bar: View, frame: View, title: TextView, summary: TextView?) {
@@ -43,11 +44,17 @@ object SettingsLookSwitch {
             SettingsLook.sizeOf(context, LookR.attr.settingsLookRowPadding, frame.paddingStart) -
                 SettingsLook.sizeOf(context, LookR.attr.settingsLookSideMargin, 0)
         frame.setBackgroundResource(R.drawable.settingslib_look_main_switch)
-        frame.setPaddingRelative(padding, frame.paddingTop, padding, frame.paddingBottom)
+        frame.setPaddingRelative(
+            padding,
+            frame.paddingTop,
+            padding + SettingsLook.sizeOf(context, LookR.attr.settingsLookWidgetMarginEnd, 0),
+            frame.paddingBottom,
+        )
         frame.minimumHeight =
             SettingsLook.sizeOf(
                 context, LookR.attr.settingsLookRowMinHeight, frame.minimumHeight)
         title.setTextAppearance(R.style.TextAppearance_SettingsLook_Title)
+        title.setTextColor(context.getColorStateList(R.color.settingslib_look_main_switch_text))
         summary?.setTextAppearance(R.style.TextAppearance_SettingsLook_Summary)
     }
 }

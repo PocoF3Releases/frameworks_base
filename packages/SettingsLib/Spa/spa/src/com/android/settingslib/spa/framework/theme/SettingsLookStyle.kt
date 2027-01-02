@@ -41,15 +41,15 @@ class SettingsLookStyle private constructor(context: Context) {
     val corner = dimension(context, LookR.attr.settingsLookCorner)
     val sideMargin = dimension(context, LookR.attr.settingsLookSideMargin)
     val groupGap = dimension(context, LookR.attr.settingsLookGroupGap)
-    val rowMinHeight = dimension(context, LookR.attr.settingsLookRowMinHeight)
+    /** From the edge of a card to the content of a row, and to the line between two rows. */
+    val rowPadding = dimension(context, LookR.attr.settingsLookRowPadding) - sideMargin
+    val dividerInset = dimension(context, LookR.attr.settingsLookDividerInset) - sideMargin
     val rowPaddingVertical = dimension(context, LookR.attr.settingsLookRowPaddingVertical)
-    val cardPadding = dimension(context, LookR.attr.settingsLookCardPadding)
+    val rowMinHeight = dimension(context, LookR.attr.settingsLookRowMinHeight)
     val iconSize = dimension(context, LookR.attr.settingsLookIconSize)
 
     /** From the start of an icon to the text after it. */
-    val iconSpace =
-        dimension(context, LookR.attr.settingsLookDividerStartWithIcon) -
-            dimension(context, LookR.attr.settingsLookRowPadding)
+    val iconSpace = dimension(context, LookR.attr.settingsLookIconSpace)
     val dividerHeight = dimension(context, LookR.attr.settingsLookDividerHeight)
     val switchWidth = dimension(context, LookR.attr.settingsLookSwitchWidth)
     val switchHeight = dimension(context, LookR.attr.settingsLookSwitchHeight)
@@ -59,6 +59,8 @@ class SettingsLookStyle private constructor(context: Context) {
     /** The name of the font, or null for that of the system. */
     val font = SettingsLookFont.familyOf(context)
     private val rowTextSize = textSize(context, LookR.attr.settingsLookRowTextSize)
+    private val rowLineHeight = textSize(context, LookR.attr.settingsLookRowLineHeight)
+    private val summaryLineHeight = textSize(context, LookR.attr.settingsLookSummaryLineHeight)
     private val rowTextWeight = weight(context, LookR.attr.settingsLookRowTextWeight)
     private val summaryTextSize = textSize(context, LookR.attr.settingsLookSummaryTextSize)
     val sectionTextSize = textSize(context, LookR.attr.settingsLookSectionTextSize)
@@ -78,11 +80,18 @@ class SettingsLookStyle private constructor(context: Context) {
     /** The height of the bar with the large title, or 0 for a page that starts with a small one. */
     val headerHeight =
         (SettingsLook.headerHeightOf(context) / context.resources.displayMetrics.density).dp
+    /** Whether the page starts with the large title, and not only shows it when pulled down. */
+    val startsWithHeader =
+        headerHeight > 0.dp && SettingsLook.has(context, LookR.attr.settingsLookHeaderOnAllPages)
     val headerTextSize = textSize(context, LookR.attr.settingsLookHeaderTextSize)
     val headerTextWeight = weight(context, LookR.attr.settingsLookHeaderTextWeight)
     val headerMargin = dimension(context, LookR.attr.settingsLookHeaderMargin)
     val isHeaderCentered = SettingsLook.has(context, LookR.attr.settingsLookHeaderCentered)
     val barTextSize = textSize(context, LookR.attr.settingsLookBarTextSize)
+    val barTextWeight = weight(context, LookR.attr.settingsLookBarTextWeight)
+    val barTextStart = dimension(context, LookR.attr.settingsLookBarTextStart)
+    val backStart = dimension(context, LookR.attr.settingsLookBackStart)
+    val isBackOnCircle = SettingsLook.has(context, LookR.attr.settingsLookBackOnCircle)
     val isBarTextCentered = SettingsLook.has(context, LookR.attr.settingsLookBarTextCentered)
 
     val sliderHeight = dimension(context, LookR.attr.settingsLookSliderHeight)
@@ -100,6 +109,10 @@ class SettingsLookStyle private constructor(context: Context) {
     private val arrowTint = color(context, LookR.attr.settingsLookArrowColor)
     private val divider = color(context, LookR.attr.settingsLookDividerColor)
 
+    /** The card of the main switch while it is on, and its text. */
+    val mainSwitchOnColor = color(context, LookR.attr.settingsLookMainSwitchOnColor)
+    val mainSwitchOnTextColor = color(context, LookR.attr.settingsLookMainSwitchOnTextColor)
+
     /** The color of the line between two rows, [default] without a color of its own. */
     fun dividerColor(default: Color): Color = divider ?: default
 
@@ -116,8 +129,16 @@ class SettingsLookStyle private constructor(context: Context) {
     internal fun applyTo(typography: Typography): Typography =
         typography.copy(
             titleMedium =
-                typography.titleMedium.copy(fontSize = rowTextSize, fontWeight = rowTextWeight),
-            bodyMedium = typography.bodyMedium.copy(fontSize = summaryTextSize),
+                typography.titleMedium.copy(
+                    fontSize = rowTextSize,
+                    fontWeight = rowTextWeight,
+                    lineHeight = rowLineHeight,
+                ),
+            bodyMedium =
+                typography.bodyMedium.copy(
+                    fontSize = summaryTextSize,
+                    lineHeight = summaryLineHeight,
+                ),
         )
 
     /** [scheme] with the page, the cards and the dialogs in the colors of the look. */

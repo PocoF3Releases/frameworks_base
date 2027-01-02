@@ -73,7 +73,15 @@ private fun BackAction(
 ) {
     val look = LocalSettingsLook.current
     if (look != null) {
-        IconButton(onClick = onClick, modifier = Modifier.focusRequester(focusRequester)) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier.focusRequester(focusRequester),
+            colors =
+                if (look.isBackOnCircle)
+                    IconButtonDefaults.iconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceBright)
+                else IconButtonDefaults.iconButtonColors(),
+        ) {
             Icon(painterResource(look.backArrow), contentDescription)
         }
     } else if (isSpaExpressiveEnabled) {

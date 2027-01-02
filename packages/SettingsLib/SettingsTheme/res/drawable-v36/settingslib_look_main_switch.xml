@@ -8,7 +8,7 @@
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="?attr/settingsLookCorner" />
-            <solid android:color="?attr/settingsLookCardColor" />
+            <solid android:color="@color/settingslib_look_main_switch" />
         </shape>
     </item>
 </ripple>

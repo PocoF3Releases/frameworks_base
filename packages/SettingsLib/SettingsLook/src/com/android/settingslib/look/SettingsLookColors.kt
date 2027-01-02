@@ -22,6 +22,7 @@ import androidx.annotation.ColorInt
 import androidx.annotation.RequiresApi
 import java.io.FileOutputStream
 import java.io.IOException
+import kotlin.math.abs
 
 /**
  * Gives all parts of a page the colors of a look. Buttons, chips, cards and search fields take
@@ -63,6 +64,13 @@ internal object SettingsLookColors {
         val light = Palette(activity.withNightMode(Configuration.UI_MODE_NIGHT_NO, look), false)
         val dark = Palette(activity.withNightMode(Configuration.UI_MODE_NIGHT_YES, look), true)
         return buildMap {
+            // Graphs, chips and older parts use these directly, by how dark they are.
+            for (palette in ACCENT_PALETTES) {
+                palette.forEachIndexed { index, id -> put(id, tone(light.accent, TONES[index])) }
+            }
+            for (palette in NEUTRAL_PALETTES) {
+                palette.forEachIndexed { index, id -> put(id, tone(Color.GRAY, TONES[index])) }
+            }
             put(AndroidR.color.system_accent1_600, light.accent)
             put(AndroidR.color.system_accent1_200, dark.accent)
 
@@ -149,6 +157,59 @@ internal object SettingsLookColors {
 
         private fun of(@AttrRes attr: Int) = SettingsLook.colorOf(context, attr, Color.GRAY)
     }
+
+    /** [color] as light as [lightness] says, from black at 0 to white at 1. Its own is 0.5. */
+    @ColorInt
+    internal fun tone(@ColorInt color: Int, lightness: Float): Int {
+        val target = if (lightness < 0.5f) Color.BLACK else Color.WHITE
+        val part = abs(lightness - 0.5f) * 2
+        return over(target and 0xFFFFFF or ((part * 255).toInt() shl 24), color)
+    }
+
+    // The ten steps of a palette from 50 to 900, as the names of the colors count them.
+    private val TONES = listOf(0.95f, 0.9f, 0.8f, 0.7f, 0.6f, 0.5f, 0.42f, 0.32f, 0.22f, 0.12f)
+
+    private val ACCENT_PALETTES =
+        listOf(
+            listOf(
+                AndroidR.color.system_accent1_50, AndroidR.color.system_accent1_100,
+                AndroidR.color.system_accent1_200, AndroidR.color.system_accent1_300,
+                AndroidR.color.system_accent1_400, AndroidR.color.system_accent1_500,
+                AndroidR.color.system_accent1_600, AndroidR.color.system_accent1_700,
+                AndroidR.color.system_accent1_800, AndroidR.color.system_accent1_900,
+            ),
+            listOf(
+                AndroidR.color.system_accent2_50, AndroidR.color.system_accent2_100,
+                AndroidR.color.system_accent2_200, AndroidR.color.system_accent2_300,
+                AndroidR.color.system_accent2_400, AndroidR.color.system_accent2_500,
+                AndroidR.color.system_accent2_600, AndroidR.color.system_accent2_700,
+                AndroidR.color.system_accent2_800, AndroidR.color.system_accent2_900,
+            ),
+            listOf(
+                AndroidR.color.system_accent3_50, AndroidR.color.system_accent3_100,
+                AndroidR.color.system_accent3_200, AndroidR.color.system_accent3_300,
+                AndroidR.color.system_accent3_400, AndroidR.color.system_accent3_500,
+                AndroidR.color.system_accent3_600, AndroidR.color.system_accent3_700,
+                AndroidR.color.system_accent3_800, AndroidR.color.system_accent3_900,
+            ),
+        )
+    private val NEUTRAL_PALETTES =
+        listOf(
+            listOf(
+                AndroidR.color.system_neutral1_50, AndroidR.color.system_neutral1_100,
+                AndroidR.color.system_neutral1_200, AndroidR.color.system_neutral1_300,
+                AndroidR.color.system_neutral1_400, AndroidR.color.system_neutral1_500,
+                AndroidR.color.system_neutral1_600, AndroidR.color.system_neutral1_700,
+                AndroidR.color.system_neutral1_800, AndroidR.color.system_neutral1_900,
+            ),
+            listOf(
+                AndroidR.color.system_neutral2_50, AndroidR.color.system_neutral2_100,
+                AndroidR.color.system_neutral2_200, AndroidR.color.system_neutral2_300,
+                AndroidR.color.system_neutral2_400, AndroidR.color.system_neutral2_500,
+                AndroidR.color.system_neutral2_600, AndroidR.color.system_neutral2_700,
+                AndroidR.color.system_neutral2_800, AndroidR.color.system_neutral2_900,
+            ),
+        )
 
     /** What a see-through [color] looks like on [background]. */
     @ColorInt

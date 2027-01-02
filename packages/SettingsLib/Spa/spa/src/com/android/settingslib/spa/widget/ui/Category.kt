@@ -16,7 +16,6 @@
 
 package com.android.settingslib.spa.widget.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -41,8 +40,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.android.settingslib.spa.framework.compose.thenIf
 import com.android.settingslib.spa.framework.theme.LocalRowDivider
@@ -59,12 +56,7 @@ import kotlin.math.ceil
 /** A category title that is placed before a group of similar items. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun CategoryTitle(title: String) = CategoryTitle(title, spaceAbove = 0.dp)
-
-/** In a look, [spaceAbove] is what the title already has of its distance to the card above. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun CategoryTitle(title: String, spaceAbove: Dp) {
+fun CategoryTitle(title: String) {
     val look = LocalSettingsLook.current
     Text(
         text = title,
@@ -75,7 +67,9 @@ fun CategoryTitle(title: String, spaceAbove: Dp) {
                     else if (isSpaExpressiveEnabled) SettingsSpace.extraSmall4
                     else SettingsDimension.itemPaddingStart,
                 top =
-                    if (look != null) (look.sectionPaddingTop - spaceAbove).coerceAtLeast(0.dp)
+                    // The categories have the gap between two cards between them already.
+                    if (look != null)
+                        (look.sectionPaddingTop - look.groupGap).coerceAtLeast(0.dp)
                     else SettingsSpace.small3,
                 end =
                     if (isSpaExpressiveEnabled) SettingsSpace.extraSmall4
@@ -119,10 +113,7 @@ fun Category(
                 )
             }
     ) {
-        if (title != null && displayTitle) {
-            // The card above and this one each bring half of the gap between two cards.
-            CategoryTitle(title, spaceAbove = look?.groupGap ?: 0.dp)
-        }
+        if (title != null && displayTitle) CategoryTitle(title = title)
         Column(
             modifier =
                 modifier
@@ -132,7 +123,6 @@ fun Category(
                     .thenIf(isSpaExpressiveEnabled) {
                         Modifier.fillMaxWidth().clip(look?.cardShape ?: SettingsShape.CornerLarge2)
                     }
-                    .inCard()
                     .withoutLastDivider(),
             verticalArrangement =
                 if (isSpaExpressiveEnabled && look == null)
@@ -148,13 +138,6 @@ fun Category(
             },
         )
     }
-}
-
-/** The space above the first and below the last row of a card in a look that has it. */
-@Composable
-private fun Modifier.inCard(): Modifier {
-    val look = LocalSettingsLook.current ?: return this
-    return background(MaterialTheme.colorScheme.surfaceBright).padding(vertical = look.cardPadding)
 }
 
 /**

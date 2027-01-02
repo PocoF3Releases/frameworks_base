@@ -7,6 +7,7 @@ package com.android.settingslib.widget
 
 import android.content.Context
 import android.graphics.drawable.Drawable
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -78,20 +79,14 @@ object SettingsLookRows {
      * a layout with sizes of its own keeps them. All are lower limits: large text still grows a row.
      */
     @JvmStatic
-    @JvmOverloads
-    fun adapt(row: View, isFirstPage: Boolean = false) {
+    fun adapt(row: View) {
         val context = row.context
         if (SettingsLook.of(context) == SettingsLook.STOCK) return
         if (row is DrawableStateLayout) restoreBackground(row)
 
         val stockHeight = row.pixels(R.dimen.settingslib_expressive_space_large3)
         val height =
-            SettingsLook.sizeOf(
-                context,
-                if (isFirstPage) LookR.attr.settingsLookFirstPageRowMinHeight
-                else LookR.attr.settingsLookRowMinHeight,
-                stockHeight,
-            )
+            SettingsLook.sizeOf(context, LookR.attr.settingsLookRowMinHeight, stockHeight)
         if (row.minimumHeight == stockHeight) row.minimumHeight = height
         if (row is ViewGroup) {
             for (i in 0 until row.childCount) {
@@ -111,6 +106,11 @@ object SettingsLookRows {
 
         adaptIcon(row)
         addEnd(row)
+        row.findViewById<View>(android.R.id.widget_frame)?.let {
+            val space = SettingsLook.sizeOf(context, LookR.attr.settingsLookWidgetMarginEnd, 0)
+            it.setPaddingRelative(
+                it.paddingStart, it.paddingTop, it.paddingEnd + space, it.paddingBottom)
+        }
         SettingsLookFont.applyTo(row)
     }
 
@@ -157,8 +157,7 @@ object SettingsLookRows {
 
     /** From the start of an icon to the text after it. */
     private fun iconSpaceOf(context: Context): Int =
-        SettingsLook.sizeOf(context, LookR.attr.settingsLookDividerStartWithIcon, 0) -
-            SettingsLook.sizeOf(context, LookR.attr.settingsLookRowPadding, 0)
+        SettingsLook.sizeOf(context, LookR.attr.settingsLookIconSpace, 0)
 
     /** Gives a row with a title and a summary the place for a value and an arrow at its end. */
     private fun addEnd(row: View) {
@@ -173,6 +172,10 @@ object SettingsLookRows {
         if (!isPlain) return
         val end =
             LayoutInflater.from(context).inflate(R.layout.settingslib_look_row_end, line, false)
+                as TextView
+        end.setTextSize(
+            TypedValue.COMPLEX_UNIT_PX,
+            SettingsLook.sizeOf(context, LookR.attr.settingsLookValueTextSize, 0).toFloat())
         if (line === row) {
             // The padding of a row of the first page only reaches to the card.
             (end.layoutParams as LinearLayout.LayoutParams).marginEnd =
@@ -230,11 +233,14 @@ object SettingsLookRows {
         )
     }
 
-    /** The same for a row of the first page. There all rows open a page and have one line. */
+    /**
+     * The same for a row of the first page. There all rows open a page and have one line. One UI
+     * has no value at the end, so a state of the phone stays below the title there.
+     */
     @JvmStatic
     fun bindFirstPage(row: View, isDescription: Boolean) {
         val summary = row.findViewById<TextView>(android.R.id.summary) ?: return
-        if (row.findViewById<View>(R.id.settingslib_look_row_end) == null) return
+        if (SettingsLook.of(row.context) == SettingsLook.STOCK) return
         val hides = isDescription && summary.visibility == View.VISIBLE
         // What a page is about is not written there. A long press and TalkBack still tell it.
         row.tooltipText = if (hides) summary.text else null

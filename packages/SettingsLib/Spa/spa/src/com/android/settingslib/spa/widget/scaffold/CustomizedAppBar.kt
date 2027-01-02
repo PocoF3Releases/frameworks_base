@@ -209,13 +209,23 @@ private fun LookTopAppBar(
                 fontWeight = look.headerTextWeight,
             ),
         smallTitleTextStyle =
-            MaterialTheme.typography.titleLargeEmphasized.copy(fontSize = look.barTextSize),
+            MaterialTheme.typography.titleLargeEmphasized.copy(
+                fontSize = look.barTextSize,
+                fontWeight = look.barTextWeight,
+            ),
         titleBottomPadding = LookTitleBottomPadding,
         smallTitle = {
             Text(
                 text = title,
                 modifier =
-                    Modifier.padding(start = if (look.isBarTextCentered) 0.dp else 8.dp)
+                    Modifier.padding(
+                            start =
+                                if (look.isBarTextCentered) 0.dp
+                                else
+                                    (look.barTextStart - look.backStart - BackSize -
+                                            TopAppBarHorizontalPadding)
+                                        .coerceAtLeast(0.dp)
+                        )
                         .semantics { heading() },
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
@@ -229,6 +239,8 @@ private fun LookTopAppBar(
         pinnedHeight = ContainerHeight,
         scrollBehavior = scrollBehavior,
         largeHeight = look.headerHeight.takeIf { it > ContainerHeight },
+        startsLarge = look.startsWithHeader,
+        navigationStart = look.backStart,
         isTitleCentered = look.isHeaderCentered,
         isSmallTitleCentered = look.isBarTextCentered,
     )
@@ -411,6 +423,8 @@ private fun TwoRowsTopAppBar(
     scrollBehavior: TopAppBarScrollBehavior?,
     // The height to start with in a look. Without one the page starts with the small title.
     largeHeight: Dp? = null,
+    startsLarge: Boolean = false,
+    navigationStart: Dp? = null,
     isTitleCentered: Boolean = false,
     isSmallTitleCentered: Boolean = false,
 ) {
@@ -436,7 +450,7 @@ private fun TwoRowsTopAppBar(
     // visible when collapsed.
     val heightOffsetLimit = pinnedHeightPx - maxHeightPx.floatValue
     scrollBehavior?.state?.heightOffsetLimit = heightOffsetLimit
-    if (isSpaExpressiveEnabled && largeHeight == null) {
+    if (isSpaExpressiveEnabled && !startsLarge) {
         var hasCollapsedInitially by rememberSaveable(heightOffsetLimit) { mutableStateOf(false) }
         LaunchedEffect(heightOffsetLimit) {
             if (!hasCollapsedInitially) {
@@ -518,6 +532,7 @@ private fun TwoRowsTopAppBar(
                 navigationIcon = navigationIcon,
                 actions = actionsRow,
                 isTitleCentered = isSmallTitleCentered,
+                navigationStart = navigationStart,
             )
             TopAppBarLayout(
                 modifier =
@@ -612,11 +627,14 @@ private fun TopAppBarLayout(
     actions: @Composable () -> Unit,
     titleScaleDisabled: Boolean = true,
     isTitleCentered: Boolean = false,
+    navigationStart: Dp? = null,
 ) {
     Layout(
         {
             val iconPaddingStart =
-                if (isSpaExpressiveEnabled) SettingsSpace.small3 else TopAppBarHorizontalPadding
+                navigationStart
+                    ?: if (isSpaExpressiveEnabled) SettingsSpace.small3
+                    else TopAppBarHorizontalPadding
             Box(Modifier.layoutId("navigationIcon").padding(start = iconPaddingStart)) {
                 CompositionLocalProvider(
                     LocalContentColor provides navigationIconContentColor,
@@ -798,6 +816,9 @@ internal val DefaultTitleHeight = 52.dp
 internal val ContainerHeight = 56.dp
 private val LargeTitleBottomPadding = 28.dp
 private val LookTitleBottomPadding = 14.dp
+
+// How much space a button takes, which is more than it shows.
+private val BackSize = 48.dp
 private val TopAppBarHorizontalPadding = 4.dp
 
 // A title inset when the App-Bar is a Medium or Large one. Also used to size a spacer when the

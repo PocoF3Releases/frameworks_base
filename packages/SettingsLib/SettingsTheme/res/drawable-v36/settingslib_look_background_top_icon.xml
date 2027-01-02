@@ -6,8 +6,7 @@
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     android:color="@color/settingslib_preference_ripple_color"
     android:paddingStart="?attr/settingsLookRowPadding"
-    android:paddingEnd="?attr/settingsLookRowPadding"
-    android:paddingTop="?attr/settingsLookCardPadding">
+    android:paddingEnd="?attr/settingsLookRowPadding">
     <item
         android:start="?attr/settingsLookSideMargin"
         android:end="?attr/settingsLookSideMargin"
@@ -33,7 +32,7 @@
         </shape>
     </item>
     <item
-        android:end="?attr/settingsLookRowPadding"
+        android:end="?attr/settingsLookDividerInset"
         android:gravity="bottom"
         android:height="?attr/settingsLookDividerHeight"
         android:start="?attr/settingsLookDividerStartWithIcon">

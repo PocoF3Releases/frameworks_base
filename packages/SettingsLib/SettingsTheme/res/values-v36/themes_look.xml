@@ -50,10 +50,12 @@
     <style name="TextAppearance.SettingsLook.Title" parent="@style/TextAppearance.SettingsLib.PreferenceTitle">
         <item name="android:textSize">?attr/settingsLookRowTextSize</item>
         <item name="android:textFontWeight">?attr/settingsLookRowTextWeight</item>
+        <item name="android:lineHeight">?attr/settingsLookRowLineHeight</item>
     </style>
 
     <style name="TextAppearance.SettingsLook.Summary" parent="@style/TextAppearance.SettingsLib.PreferenceSummary">
         <item name="android:textSize">?attr/settingsLookSummaryTextSize</item>
+        <item name="android:lineHeight">?attr/settingsLookSummaryLineHeight</item>
         <item name="android:textColor">?attr/settingsLookSecondaryTextColor</item>
     </style>
 

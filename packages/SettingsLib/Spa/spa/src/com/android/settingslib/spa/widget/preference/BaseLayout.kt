@@ -70,6 +70,16 @@ internal fun BaseLayout(
 ) {
     val surfaceBright = MaterialTheme.colorScheme.surfaceBright
     val look = LocalSettingsLook.current
+    // A row with paddings of its own keeps them in a look.
+    val start =
+        if (look != null && paddingStart == SettingsDimension.itemPaddingStart) look.rowPadding
+        else paddingStart
+    val vertical =
+        if (look != null && paddingVertical == SettingsDimension.itemPaddingVertical)
+            // The title has a small padding itself, above and below.
+            look.rowPaddingVertical - SettingsDimension.paddingTiny
+        else paddingVertical
+    val lineInset = if (look == null) 0.dp else look.rowPadding - look.dividerInset
     val currentShape =
         LocalCategoryItemShape.current
             ?: if (look == null) SettingsShape.CornerExtraSmall2 else RectangleShape
@@ -100,27 +110,21 @@ internal fun BaseLayout(
                     }
                     .rowDivider(
                         start =
-                            if (icon == null) paddingStart
-                            else paddingStart + (look?.iconSpace ?: IconSpace),
+                            if (icon == null) start - lineInset
+                            else start + (look?.iconSpace ?: IconSpace),
                         end = paddingEnd,
                     )
                     .padding(end = paddingEnd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val alphaModifier = Modifier.alphaForEnabled(enabled())
-            BaseIcon(icon, alphaModifier, paddingStart)
+            BaseIcon(icon, alphaModifier, start)
             Titles(
                 title = title,
                 titleContentDescription = titleContentDescription,
                 subTitle = subTitle,
                 isValueAtEnd = isValueAtEnd,
-                modifier = alphaModifier.weight(1f).padding(
-                    vertical =
-                        // A row with a height of its own keeps it.
-                        if (look != null && paddingVertical == SettingsDimension.itemPaddingVertical)
-                            look.rowPaddingVertical
-                        else paddingVertical
-                ),
+                modifier = alphaModifier.weight(1f).padding(vertical = vertical),
             )
             widget()
         }
