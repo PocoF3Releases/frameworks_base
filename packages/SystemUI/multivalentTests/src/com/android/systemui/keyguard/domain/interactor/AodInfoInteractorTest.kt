@@ -5,7 +5,9 @@
 
 package com.android.systemui.keyguard.domain.interactor
 
+import android.app.AlarmManager
 import android.graphics.Color
+import android.text.format.DateUtils
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -18,9 +20,11 @@ import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.statusbar.policy.fakeNextAlarmController
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.util.settings.fakeSettings
+import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,6 +88,44 @@ class AodInfoInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun alarm_isThereWhenTurnedOn() =
+        kosmos.runTest {
+            val info by collectLastValue(underTest.info)
+            fakeSystemClock.setCurrentTimeMillis(NOW)
+            setAlarm(NOW + HOUR)
+            setDozing(true)
+            assertThat(info!!.isEmpty).isTrue()
+
+            put(AodSettings.SHOW_ALARM, "1")
+            assertThat(info!!.alarmTime).isEqualTo(NOW + HOUR)
+
+            fakeNextAlarmController.setNextAlarm(null)
+            runCurrent()
+            assertThat(info!!.isEmpty).isTrue()
+        }
+
+    @Test
+    fun alarm_comesAndGoesWithTheMinute() =
+        kosmos.runTest {
+            val info by collectLastValue(underTest.info)
+            fakeSystemClock.setCurrentTimeMillis(NOW)
+            put(AodSettings.SHOW_ALARM, "1")
+            setAlarm(NOW + 25 * HOUR)
+            setDozing(true)
+            assertThat(info!!.alarmTime).isNull()
+
+            fakeSystemClock.setCurrentTimeMillis(NOW + 2 * HOUR)
+            fakeKeyguardRepository.dozeTimeTick(1)
+            runCurrent()
+            assertThat(info!!.alarmTime).isEqualTo(NOW + 25 * HOUR)
+
+            fakeSystemClock.setCurrentTimeMillis(NOW + 26 * HOUR)
+            fakeKeyguardRepository.dozeTimeTick(2)
+            runCurrent()
+            assertThat(info!!.alarmTime).isNull()
+        }
+
+    @Test
     fun clean_makesOneParagraph() {
         assertThat(AodText.clean("  one\n\n two\tthree ")).isEqualTo("one two three")
         assertThat(AodText.clean("")).isNull()
@@ -105,6 +147,11 @@ class AodInfoInteractorTest : SysuiTestCase() {
             ClockContrast.onAlwaysOnDisplay(end),
         )
 
+    private fun Kosmos.setAlarm(time: Long) {
+        fakeNextAlarmController.setNextAlarm(AlarmManager.AlarmClockInfo(time, null))
+        runCurrent()
+    }
+
     private fun Kosmos.setDozing(isDozing: Boolean) {
         fakeKeyguardRepository.setIsDozing(isDozing)
         runCurrent()
@@ -113,5 +160,10 @@ class AodInfoInteractorTest : SysuiTestCase() {
     private fun Kosmos.put(name: String, value: String) {
         fakeSettings.putStringForUser(name, value, userRepository.getSelectedUserInfo().id)
         runCurrent()
+    }
+
+    private companion object {
+        const val NOW = 1_800_000_000_000L
+        const val HOUR = DateUtils.HOUR_IN_MILLIS
     }
 }

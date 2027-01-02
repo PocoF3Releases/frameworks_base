@@ -62,7 +62,12 @@ class AodSettings @Inject constructor(private val repository: SecureSettingsRepo
             }
         }
 
+    /** Whether the time of the next alarm is there. */
+    val isAlarmShown: Flow<Boolean> = repository.boolSetting(SHOW_ALARM, defaultValue = false)
+
     companion object {
+        const val SHOW_ALARM = "aod_show_alarm"
+
         const val TEXT = "aod_text"
         const val TEXT_COLOR_MODE = "aod_text_color_mode"
         const val TEXT_COLOR = "aod_text_color"
