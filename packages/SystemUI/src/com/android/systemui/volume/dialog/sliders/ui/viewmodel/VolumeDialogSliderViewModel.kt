@@ -78,6 +78,9 @@ constructor(
     private val uiEventLogger: UiEventLogger,
 ) {
 
+    val stream: Int
+        get() = sliderType.audioStream
+
     private val userVolumeUpdates = MutableStateFlow<VolumeUpdate?>(null)
     private val model: Flow<VolumeDialogStreamModel> = interactor.slider
 

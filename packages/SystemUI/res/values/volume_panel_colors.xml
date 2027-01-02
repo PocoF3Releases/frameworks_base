@@ -20,21 +20,24 @@
     <color name="volume_panel_expandable_button_background">#59000000</color>
     <!-- Colors for the One UI volume panel style, light theme; values-night has the dark one. The
          icons and the title are dark in both. -->
-    <!-- Tint over the blurred wallpaper. One UI has nearly none, but makes what is dark in its blur
-         lighter. This does the same, and the dark title can still be read over a dark app. -->
-    <color name="volume_panel_oneui_background_blur">#61EDEDEF</color>
+    <!-- Tint over the blurred wallpaper. One UI has nearly none, but changes the blur: what is dark
+         gets lighter and what is light a bit darker. This gray does both, and the dark title can
+         still be read over a dark app. -->
+    <color name="volume_panel_oneui_background_blur">#80B4B4B6</color>
     <!-- Card drawn when blur is unavailable: opaque, or the pills would sit on the wallpaper. -->
     <color name="volume_panel_oneui_background_fallback">#F2EDEDEF</color>
     <color name="volume_panel_oneui_track_active">#FFFFFFFF</color>
     <!-- The pills on the card. -->
-    <color name="volume_panel_oneui_track_inactive">#1F000000</color>
+    <color name="volume_panel_oneui_track_inactive">#33000000</color>
+    <color name="volume_panel_oneui_track_inactive_blur">#1F000000</color>
     <!-- The only pill of the collapsed panel, which has no card behind it. -->
     <color name="volume_panel_oneui_track_collapsed">#D9C9C9CC</color>
-    <!-- The same and its level over a blur, for both themes. -->
-    <color name="volume_panel_oneui_track_collapsed_blur">#80C9C9CC</color>
+    <!-- The same over a blur, which One UI makes darker in the light theme, and its level. -->
+    <color name="volume_panel_oneui_track_collapsed_blur">#80AFAFB2</color>
     <color name="volume_panel_oneui_track_active_blur">#E6FFFFFF</color>
     <color name="volume_panel_oneui_track_outline">#1A000000</color>
-    <color name="volume_panel_oneui_icon">#FF252525</color>
+    <color name="volume_panel_oneui_icon">#D9252525</color>
+    <color name="volume_panel_oneui_dots">#FF101013</color>
     <color name="volume_panel_oneui_header_icon">#D9252525</color>
     <color name="volume_panel_oneui_title">#FF010102</color>
     <color name="volume_panel_oneui_button_selected">#33000000</color>
@@ -47,8 +50,9 @@
     <color name="volume_panel_cos_track_blur">#4D595959</color>
     <color name="volume_panel_cos_track_fallback">#E53E3E3E</color>
     <!-- The sliders and the buttons of the expanded panel. -->
-    <color name="volume_panel_cos_track_expanded">#33FFFFFF</color>
-    <color name="volume_panel_cos_fill_blur">#8CFFFFFF</color>
+    <color name="volume_panel_cos_track_expanded">#5E666666</color>
+    <!-- ColorOS adds the blur to its white, so nearly nothing dark is left of it. -->
+    <color name="volume_panel_cos_fill_blur">#D6FFFFFF</color>
     <color name="volume_panel_cos_fill_fallback">#FFFFFFFF</color>
     <!-- MyUI volume panel style, light theme; values-night has the dark one. -->
     <color name="volume_panel_myui_background_blur">#B3F4F5F8</color>

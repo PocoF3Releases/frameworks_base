@@ -65,6 +65,7 @@ import com.android.systemui.volume.dialog.sliders.ui.COS_VOLUME_HELD_SCALE
 import com.android.systemui.volume.dialog.sliders.ui.COS_VOLUME_HELD_SHIFT
 import com.android.systemui.volume.dialog.sliders.ui.CosVolumeSlim
 import com.android.systemui.volume.dialog.sliders.ui.VolumePanelSlider
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
@@ -131,6 +132,13 @@ internal class CosVolumePanel(
 
     private val isLandscape: Boolean
         get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    /** Whether [main], the first column in the language, is at the left of the others. */
+    private val isMainAtLeft: Boolean
+        get() = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_LTR
+
+    private val barBias: Float
+        get() = if (isLandscape) BAR_BIAS_LANDSCAPE else BAR_BIAS
 
     fun CoroutineScope.bind() {
         view.updateLayoutParams<ViewGroup.LayoutParams> {
@@ -260,6 +268,18 @@ internal class CosVolumePanel(
         }
     }
 
+    /** Places one of the two parts of the row of columns beside its [neighbor], from the left. */
+    private fun ConstraintLayout.LayoutParams.placeInRow(
+        isInRow: Boolean,
+        isFirst: Boolean,
+        neighbor: Int,
+    ) {
+        leftToLeft = if (isInRow && isFirst) PARENT_ID else UNSET
+        rightToLeft = if (isInRow && isFirst) neighbor else UNSET
+        leftToRight = if (isInRow && !isFirst) neighbor else UNSET
+        rightToRight = if (isInRow && !isFirst) PARENT_ID else UNSET
+    }
+
     /** Puts the parts of the panel where they are in the bar or in the expanded panel. */
     private fun place() {
         val buttonSize = px(R.dimen.volume_panel_cos_button_size)
@@ -268,15 +288,24 @@ internal class CosVolumePanel(
             topToTop = PARENT_ID
             bottomToTop = UNSET
             bottomToBottom = PARENT_ID
-            endToEnd = PARENT_ID
             marginStart = 0
+            startToEnd = UNSET
+            // The start and the end are those of the side that the panel is at, and the open
+            // columns are in the order of the language instead.
+            startToStart = if (isOpen) UNSET else PARENT_ID
+            endToEnd = if (isOpen) UNSET else PARENT_ID
+            placeInRow(isOpen, isFirst = isMainAtLeft, neighbor = floating.id)
             if (isOpen) {
-                startToStart = UNSET
-                startToEnd = floating.id
+                horizontalChainStyle = CHAIN_PACKED
+                horizontalBias = 0.5f
                 marginEnd = 0
                 width = columnWidth()
                 // On its side the screen has no room to have the title and the buttons further off.
-                topMargin = if (isLandscape) px(R.dimen.volume_dialog_button_size) else 0
+                topMargin =
+                    px(
+                        if (isLandscape) R.dimen.volume_dialog_button_size
+                        else R.dimen.volume_panel_cos_slider_box_padding
+                    )
                 bottomMargin = if (isLandscape) insets.bottom + buttonSize + buttonSpace else 0
                 height = px(R.dimen.volume_panel_cos_column_height)
                 if (isLandscape) {
@@ -284,24 +313,28 @@ internal class CosVolumePanel(
                 }
                 verticalBias = if (isLandscape) 0.5f else COLUMNS_BIAS
             } else {
-                startToEnd = UNSET
-                startToStart = PARENT_ID
                 horizontalBias = 1f
                 marginEnd = barEdge()
                 width = px(R.dimen.volume_panel_cos_slider_frame_width)
-                topMargin = 0
-                bottomMargin = 0
                 height = px(R.dimen.volume_panel_cos_slider_height)
-                verticalBias = BAR_BIAS
+                // The bias is that of a box with the name below the slider, as in ColorOS.
+                topMargin = px(R.dimen.volume_panel_cos_slider_box_padding)
+                bottomMargin = px(R.dimen.volume_panel_cos_slider_box_height) - topMargin - height
+                verticalBias = barBias
             }
         }
         floating.updateLayoutParams<ConstraintLayout.LayoutParams> {
             topMargin = 0
             bottomMargin = 0
-            startToStart = if (isOpen) PARENT_ID else UNSET
-            endToStart = if (isOpen) main.id else R.id.volume_dialog_background
+            startToStart = UNSET
+            endToStart = if (isOpen) UNSET else R.id.volume_dialog_background
+            placeInRow(isOpen, isFirst = !isMainAtLeft, neighbor = main.id)
             horizontalChainStyle = CHAIN_PACKED
+            horizontalBias = 0.5f
         }
+        // This also decides what the start and the end of its own constraints are.
+        floating.layoutDirection =
+            if (isOpen) View.LAYOUT_DIRECTION_LOCALE else View.LAYOUT_DIRECTION_INHERIT
         for (column in floating.children) {
             column.updateLayoutParams<ViewGroup.LayoutParams> { width = columnWidth() }
         }
@@ -368,7 +401,8 @@ internal class CosVolumePanel(
     private fun openColumns() {
         if (!isOpen) return
         areNamesShown.value = true
-        (floating.children + main).forEachIndexed { index, column ->
+        val columns = (floating.children + main).sortedByDescending { abs(it.wayToBarX()) }
+        columns.forEachIndexed { index, column ->
             column.animate().cancel()
             column.moveToBar()
             if (column !== main) column.alpha = 0f
@@ -396,7 +430,9 @@ internal class CosVolumePanel(
     }
 
     private fun View.wayToBarY(): Float {
-        val barTop = (view.height - px(R.dimen.volume_panel_cos_slider_height)) * BAR_BIAS
+        val barTop =
+            (view.height - px(R.dimen.volume_panel_cos_slider_box_height)) * barBias +
+                px(R.dimen.volume_panel_cos_slider_box_padding)
         val parentTop = if (this === main) 0 else floating.top
         return barTop - (parentTop + top)
     }
@@ -492,7 +528,7 @@ internal class CosVolumePanel(
         ImageView(view.context).also {
             val size = px(R.dimen.volume_panel_cos_title_icon_size)
             it.id = View.generateViewId()
-            it.setImageResource(R.drawable.ic_speaker_on)
+            it.setImageResource(R.drawable.ic_volume_panel_cos_title)
             it.imageTintList = ColorStateList.valueOf(Color.WHITE)
             it.scaleType = ImageView.ScaleType.FIT_CENTER
             it.layoutDirection = View.LAYOUT_DIRECTION_LTR
@@ -609,7 +645,8 @@ internal class CosVolumePanel(
 
     private companion object {
         /** Where the bar and the parts of the expanded panel are in the height of the screen. */
-        const val BAR_BIAS = 0.24f
+        const val BAR_BIAS = 0.25f
+        const val BAR_BIAS_LANDSCAPE = 0.35f
         const val COLUMNS_BIAS = 0.47f
         const val TITLE_BIAS = 0.12f
         const val TITLE_BIAS_LANDSCAPE = 0.04f

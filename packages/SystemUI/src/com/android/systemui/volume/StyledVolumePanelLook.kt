@@ -11,6 +11,7 @@ import android.animation.PropertyValuesHolder
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.content.res.Resources
 import android.graphics.Insets
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -29,6 +30,7 @@ import android.widget.TextView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.children
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.app.animation.Interpolators
@@ -79,13 +81,17 @@ class StyledVolumePanelLook(private val style: VolumePanelStyle) : VolumePanelLo
     override val overscrollEnabled: Boolean = !style.isCard && !isCos
 
     override val streams: Set<Int> =
-        setOf(
-            AudioManager.STREAM_MUSIC,
-            AudioManager.STREAM_RING,
-            AudioManager.STREAM_NOTIFICATION,
-            AudioManager.STREAM_ALARM,
-            AudioManager.STREAM_VOICE_CALL,
-        )
+        buildSet {
+            add(AudioManager.STREAM_MUSIC)
+            add(AudioManager.STREAM_RING)
+            add(AudioManager.STREAM_NOTIFICATION)
+            add(AudioManager.STREAM_ALARM)
+            // ColorOS and One UI have the one for calls only during a call, and in the settings
+            // that the panel opens.
+            if (!isCos && style != VolumePanelStyle.ONE_UI) add(AudioManager.STREAM_VOICE_CALL)
+        }
+
+    override val isMainSliderFirst: Boolean = isCos
 
     override val cardLayout: Int? =
         when (style) {
@@ -146,6 +152,10 @@ class StyledVolumePanelLook(private val style: VolumePanelStyle) : VolumePanelLo
         if (isColumn) {
             button.applyColumnColors()
         }
+        if (style == VolumePanelStyle.ONE_UI) {
+            button.setImageResource(R.drawable.ic_volume_panel_oneui_settings)
+            return true
+        }
         if (isMyUi || isCos) {
             button.setImageResource(R.drawable.ic_settings_24dp)
             return true
@@ -184,6 +194,7 @@ class StyledVolumePanelLook(private val style: VolumePanelStyle) : VolumePanelLo
                         R.dimen.volume_panel_oneui_slider_width
                     )
             }
+            (container.parent?.parent as? View)?.spreadOneUiPills(isExpanded = true)
         }
         if (isMyUi) {
             container.updateLayoutParams<ViewGroup.LayoutParams> {
@@ -195,36 +206,74 @@ class StyledVolumePanelLook(private val style: VolumePanelStyle) : VolumePanelLo
         }
     }
 
-    /** The bar of One UI stays where it is when the card comes out around it. */
+    /** The bars of One UI are a bit lower in the card than the only one is without it. */
     override fun placeWindow(window: Window, isExpanded: Boolean, isLeft: Boolean): Boolean {
         if (style != VolumePanelStyle.ONE_UI) return false
         val resources = window.context.resources
         val barHeight = resources.getDimensionPixelSize(R.dimen.volume_panel_oneui_slider_height)
         val frameHeight =
             resources.getDimensionPixelSize(R.dimen.volume_panel_oneui_slider_container_height)
-        val header =
-            if (isExpanded) {
-                resources.getDimensionPixelSize(R.dimen.volume_panel_oneui_header_height)
-            } else {
-                0
-            }
+        val density = resources.displayMetrics.density
         window.placePanel(
             isLeft,
-            edge =
-                if (isExpanded) {
-                    resources.getDimensionPixelSize(R.dimen.volume_panel_oneui_card_edge)
-                } else {
-                    0
-                },
+            edge = if (isExpanded) resources.oneUiCardEdge() else 0,
             top =
-                if (resources.isPhoneUpright) {
-                    val barTop = oneUiBarTop(window.screenHeight, barHeight)
-                    barTop - (frameHeight - barHeight) / 2 - header
-                } else {
-                    null
+                when {
+                    !resources.isPhoneUpright -> null
+                    isExpanded ->
+                        oneUiBarTop(window.screenHeight, barHeight) -
+                            (ONE_UI_CARD_RISE_DP * density).toInt()
+                    else -> {
+                        val extra = (ONE_UI_EXTRA_HEIGHT_DP * density).toInt()
+                        oneUiBarTop(window.screenHeight + extra, barHeight) -
+                            (frameHeight - barHeight) / 2
+                    }
                 },
         )
         return true
+    }
+
+    private fun Resources.oneUiCardEdge(): Int =
+        getDimensionPixelSize(
+            if (isPhoneUpright) R.dimen.volume_panel_oneui_card_edge
+            else R.dimen.volume_panel_oneui_card_edge_large
+        )
+
+    private fun Resources.oneUiCardWidth(): Int =
+        if (isPhoneUpright) displayMetrics.widthPixels - 2 * oneUiCardEdge()
+        else getDimensionPixelSize(R.dimen.volume_panel_oneui_card_width)
+
+    /** Gives the pills of the card the same space between each other as to its sides. */
+    private fun View.spreadOneUiPills(isExpanded: Boolean) {
+        val resources = context.resources
+        val main: View = requireViewById(R.id.volume_dialog_main_slider_container)
+        val floating: ViewGroup = requireViewById(R.id.volume_dialog_floating_sliders_container)
+        val padding = resources.getDimensionPixelSize(R.dimen.volume_panel_oneui_padding)
+        val gap =
+            if (isExpanded) {
+                pillGap(
+                    width = resources.oneUiCardWidth() - 2 * padding,
+                    pillWidth =
+                        resources.getDimensionPixelSize(R.dimen.volume_panel_oneui_slider_width),
+                    count = floating.childCount + 1,
+                )
+            } else {
+                0
+            }
+        floating.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            marginStart = if (isExpanded) padding + gap else 0
+        }
+        for (pill in floating.children) {
+            pill.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginEnd = gap }
+        }
+        main.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            marginEnd =
+                if (isExpanded) {
+                    padding + gap
+                } else {
+                    resources.getDimensionPixelSize(R.dimen.volume_panel_oneui_collapsed_edge)
+                }
+        }
     }
 
     override fun applyInsets(insets: Insets): Boolean {
@@ -418,12 +467,8 @@ class StyledVolumePanelLook(private val style: VolumePanelStyle) : VolumePanelLo
     private fun View.applyOneUiChrome(isExpanded: Boolean) {
         findViewById<View>(R.id.volume_dialog_oneui_header)?.visibility =
             if (isExpanded) View.VISIBLE else View.GONE
-        minimumWidth =
-            if (isExpanded) {
-                context.resources.getDimensionPixelSize(R.dimen.volume_panel_oneui_min_width)
-            } else {
-                0
-            }
+        minimumWidth = if (isExpanded) context.resources.oneUiCardWidth() else 0
+        spreadOneUiPills(isExpanded)
     }
 
     private fun View.applyMyUiChrome(isExpanded: Boolean) {
@@ -543,3 +588,9 @@ class StyledVolumePanelLook(private val style: VolumePanelStyle) : VolumePanelLo
 }
 
 private const val COS_EXPANDED_TIMEOUT_MS = 5000
+
+/** One UI counts this much more than the screen for the place of its only bar. */
+private const val ONE_UI_EXTRA_HEIGHT_DP = 48
+
+/** How far the card begins above the place that One UI has for a bar on this screen. */
+private const val ONE_UI_CARD_RISE_DP = 32

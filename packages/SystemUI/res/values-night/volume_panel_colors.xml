@@ -9,9 +9,11 @@
     <color name="volume_panel_oneui_background_fallback">#E69A9A9A</color>
     <color name="volume_panel_oneui_track_active">#FFE5E5E5</color>
     <color name="volume_panel_oneui_track_collapsed">#D9A6A6A9</color>
+    <color name="volume_panel_oneui_track_collapsed_blur">#80C9C9CC</color>
     <color name="volume_panel_oneui_track_outline">#26000000</color>
     <!-- ColorOS volume panel style, dark theme. -->
     <color name="volume_panel_cos_backdrop_blur">#A6000000</color>
+    <color name="volume_panel_cos_track_expanded">#8C606060</color>
     <!-- MyUI volume panel style, dark theme. -->
     <color name="volume_panel_myui_background_blur">#B31E2126</color>
     <color name="volume_panel_myui_background_fallback">#F21E2126</color>

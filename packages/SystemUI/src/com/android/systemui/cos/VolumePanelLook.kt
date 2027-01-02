@@ -29,6 +29,13 @@ interface VolumePanelLooks {
 interface VolumePanelLook {
     val streams: Set<Int>
 
+    /**
+     * Whether the slider of the closed panel is the first of the opened one, with the others in
+     * their order after it. Else it stays at the side that the panel is at.
+     */
+    val isMainSliderFirst: Boolean
+        get() = false
+
     @get:LayoutRes val cardLayout: Int?
 
     /** Whether the window of a look without a card is as large as the screen. */

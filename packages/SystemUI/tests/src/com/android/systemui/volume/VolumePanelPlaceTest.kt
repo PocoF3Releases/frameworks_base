@@ -19,4 +19,15 @@ class VolumePanelPlaceTest : SysuiTestCase() {
     fun theBarOfOneUiIsAThirdFromTheTop() {
         assertThat(oneUiBarTop(screenHeight = 2400, barHeight = 400)).isEqualTo(680)
     }
+
+    @Test
+    fun theSpaceBesideAllPillsIsTheSame() {
+        assertThat(pillGap(width = 330, pillWidth = 52, count = 5)).isEqualTo(11)
+        assertThat(pillGap(width = 330, pillWidth = 52, count = 4)).isEqualTo(24)
+    }
+
+    @Test
+    fun manyPillsHaveNoSpace() {
+        assertThat(pillGap(width = 330, pillWidth = 52, count = 8)).isEqualTo(0)
+    }
 }

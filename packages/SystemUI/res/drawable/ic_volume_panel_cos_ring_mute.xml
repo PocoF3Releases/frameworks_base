@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Synkaeon
+     SPDX-License-Identifier: Apache-2.0
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group>
+        <clip-path android:pathData="M0,0.2289L24,24.07V0H0z" />
+        <group
+            android:pivotX="12"
+            android:pivotY="12"
+            android:scaleX="0.84"
+            android:scaleY="0.84">
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M6.75,4.3C6.75,3.9 7,3.7 7.4,3.6L19.5,2.3C20,2.3 20.2,2.5 20.2,2.9V17.3A3.3,3.3 0,1 1,18.8 14.6V7L8.1,8.2V18.6A3.3,3.3 0,1 1,6.75 15.9z" />
+        </group>
+    </group>
+    <group>
+        <clip-path android:pathData="M0,2.343L24,26.19V24H0z" />
+        <group
+            android:pivotX="12"
+            android:pivotY="12"
+            android:scaleX="0.84"
+            android:scaleY="0.84">
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M6.75,4.3C6.75,3.9 7,3.7 7.4,3.6L19.5,2.3C20,2.3 20.2,2.5 20.2,2.9V17.3A3.3,3.3 0,1 1,18.8 14.6V7L8.1,8.2V18.6A3.3,3.3 0,1 1,6.75 15.9z" />
+        </group>
+    </group>
+    <path
+        android:pathData="M4.4,4.6L19.6,19.7"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.2" />
+</vector>

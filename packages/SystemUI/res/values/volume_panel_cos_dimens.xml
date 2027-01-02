@@ -7,6 +7,9 @@
     <dimen name="volume_panel_cos_slider_width">46dp</dimen>
     <dimen name="volume_panel_cos_slider_frame_width">56dp</dimen>
     <dimen name="volume_panel_cos_slider_height">180dp</dimen>
+    <!-- A part of the height of the screen is above this box, with the slider and its name in it. -->
+    <dimen name="volume_panel_cos_slider_box_height">224dp</dimen>
+    <dimen name="volume_panel_cos_slider_box_padding">4dp</dimen>
     <dimen name="volume_panel_cos_slider_edge">11dp</dimen>
     <dimen name="volume_panel_cos_slider_edge_land">45dp</dimen>
     <dimen name="volume_panel_cos_slider_icon_margin">12dp</dimen>

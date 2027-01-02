@@ -32,9 +32,13 @@ internal fun Window.placePanel(isLeft: Boolean, edge: Int, top: Int?) {
         }
 }
 
-/** Where the bar of One UI begins on a screen of [screenHeight], closed and opened. */
+/** A part of the room around the bar of One UI on a screen of [screenHeight] is above it. */
 internal fun oneUiBarTop(screenHeight: Int, barHeight: Int): Int =
     ((screenHeight - barHeight) * ONE_UI_BAR_TOP).toInt()
+
+/** The space beside each of [count] pills in [width], which is the same everywhere. */
+internal fun pillGap(width: Int, pillWidth: Int, count: Int): Int =
+    ((width - count * pillWidth) / (count + 1)).coerceAtLeast(0)
 
 /** The height of the whole screen, with the bars of the system. */
 internal val Window.screenHeight: Int

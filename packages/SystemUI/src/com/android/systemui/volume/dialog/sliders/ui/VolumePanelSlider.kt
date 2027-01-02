@@ -201,6 +201,7 @@ fun VolumePanelSlider(
     val oneUiTrack =
         colorResource(
             when {
+                showLabel && isBlurred -> R.color.volume_panel_oneui_track_inactive_blur
                 showLabel -> R.color.volume_panel_oneui_track_inactive
                 hasOneUiBlur -> R.color.volume_panel_oneui_track_collapsed_blur
                 else -> R.color.volume_panel_oneui_track_collapsed
@@ -211,28 +212,21 @@ fun VolumePanelSlider(
             if (hasOneUiBlur) R.color.volume_panel_oneui_track_active_blur
             else R.color.volume_panel_oneui_track_active
         )
-    val iconSize =
-        if (isOneUi) dimensionResource(R.dimen.volume_panel_oneui_icon_size)
-        else dimensions.iconSize
+    val panelIcon = volumePanelIcon(panelStyle, viewModel.stream, sliderStateModel.icon)
 
     val bottomIcon: (@Composable BoxScope.(iconsState: SliderIconsState) -> Unit)? =
-        if (isPillStyle && !isMyUi && !isCos) {
+        if (isPillStyle && !isMyUi && !isCos && !isOneUi) {
+            val range = sliderStateModel.valueRange
+            val span = range.endInclusive - range.start
+            val fraction = if (span <= 0f) 0f else (sliderStateModel.value - range.start) / span
+            val iconCoveredFraction =
+                dimensions.iconSize /
+                    dimensionResource(R.dimen.volume_panel_expandable_slider_height)
             val iconTint =
-                if (isOneUi) {
-                    colorResource(R.color.volume_panel_oneui_icon)
+                if (fraction > iconCoveredFraction) {
+                    colorResource(R.color.volume_panel_expandable_icon_on_active)
                 } else {
-                    val range = sliderStateModel.valueRange
-                    val span = range.endInclusive - range.start
-                    val fraction =
-                        if (span <= 0f) 0f else (sliderStateModel.value - range.start) / span
-                    val iconCoveredFraction =
-                        dimensions.iconSize /
-                            dimensionResource(R.dimen.volume_panel_expandable_slider_height)
-                    if (fraction > iconCoveredFraction) {
-                        colorResource(R.color.volume_panel_expandable_icon_on_active)
-                    } else {
-                        colorResource(R.color.volume_panel_expandable_icon_on_inactive)
-                    }
+                    colorResource(R.color.volume_panel_expandable_icon_on_inactive)
                 }
             {
                 SliderIcon(
@@ -240,7 +234,7 @@ fun VolumePanelSlider(
                         Icon(
                             icon = sliderStateModel.icon,
                             tint = { iconTint },
-                            modifier = Modifier.size(iconSize),
+                            modifier = Modifier.size(dimensions.iconSize),
                         )
                     },
                     isVisible = true,
@@ -558,7 +552,7 @@ fun VolumePanelSlider(
                     dimensionResource(R.dimen.volume_panel_cos_slider_height) * fraction >
                         iconMargin + 12.dp
                 Icon(
-                    icon = sliderStateModel.icon,
+                    icon = panelIcon,
                     tint = { if (covered) Color(0xB3000000) else Color(0xE6FFFFFF) },
                     modifier =
                         Modifier.align(Alignment.BottomCenter)
@@ -615,7 +609,17 @@ fun VolumePanelSlider(
         ) {
             val blurRadius =
                 dimensionResource(R.dimen.volume_dialog_background_surface_blur_radius)
-            slider(
+            val iconSize =
+                dimensionResource(
+                    if (showLabel) R.dimen.volume_panel_oneui_icon_size
+                    else R.dimen.volume_panel_oneui_icon_size_collapsed
+                )
+            val iconMargin =
+                dimensionResource(
+                    if (showLabel) R.dimen.volume_panel_oneui_icon_margin
+                    else R.dimen.volume_panel_oneui_icon_margin_collapsed
+                )
+            Box(
                 Modifier.width(trackSize)
                     .height(dimensionResource(R.dimen.volume_panel_oneui_slider_height))
                     .graphicsLayer {
@@ -627,7 +631,18 @@ fun VolumePanelSlider(
                             blurRadius.roundToPx()
                         }
                     }
-            )
+            ) {
+                slider(Modifier.fillMaxSize())
+                OneUiVolumeIcon(
+                    icon = panelIcon,
+                    level = sliderStateModel.value / sliderStateModel.valueRange.endInclusive,
+                    tint = colorResource(R.color.volume_panel_oneui_icon),
+                    modifier =
+                        Modifier.align(Alignment.BottomCenter)
+                            .padding(bottom = iconMargin)
+                            .size(iconSize),
+                )
+            }
         }
     } else {
         slider(modifier)
