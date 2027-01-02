@@ -91,7 +91,7 @@
         <item name="settingsLookHeaderCentered">true</item>
         <item name="settingsLookBarTextSize">20sp</item>
         <item name="settingsLookBarTextCentered">false</item>
-        <item name="settingsLookBackArrow">@drawable/settings_look_back</item>
+        <item name="settingsLookBackArrow">@drawable/settings_look_back_thin</item>
         <item name="settingsLookSectionTextSize">13sp</item>
         <item name="settingsLookSectionTextWeight">600</item>
         <item name="settingsLookSectionPadding">18dp</item>

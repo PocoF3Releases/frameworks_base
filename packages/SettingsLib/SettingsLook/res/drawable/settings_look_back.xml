@@ -10,9 +10,9 @@
     android:viewportHeight="24"
     android:autoMirrored="true">
     <path
-        android:pathData="M15.5,3.5l-8.5,8.5l8.5,8.5"
+        android:pathData="M16.7,2.5l-9.5,9.5l9.5,9.5"
         android:strokeColor="?android:attr/textColorPrimary"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="1.8" />
+        android:strokeWidth="2" />
 </vector>
