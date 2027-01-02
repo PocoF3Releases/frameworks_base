@@ -41,4 +41,13 @@ class SettingsLookColorsTest {
         val last = ByteBuffer.wrap(table).order(ByteOrder.LITTLE_ENDIAN).getInt(table.size - 4)
         assertThat(last).isEqualTo(0xFF445566.toInt())
     }
+
+    @Test
+    fun table_hasEachColorForTheNightToo() {
+        val table = tableOf(mapOf(0x0106003b to 0xFF778899.toInt()))
+
+        val values = ByteBuffer.wrap(table).order(ByteOrder.LITTLE_ENDIAN)
+        val found = (0..table.size - 4 step 4).count { values.getInt(it) == 0xFF778899.toInt() }
+        assertThat(found).isEqualTo(2)
+    }
 }

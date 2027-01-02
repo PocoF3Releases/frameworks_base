@@ -27,6 +27,8 @@ internal object ColorTable {
     private const val PACKAGE_HEADER = 288
     private const val SPEC_HEADER = 16
     private const val CONFIG_SIZE = 64
+    private const val UI_MODE_OFFSET = 29
+    private const val NIGHT_YES: Byte = 0x20
     private const val TYPE_HEADER = 20 + CONFIG_SIZE
     private const val NAME_BYTES = 256
     private const val ENTRY_SIZE = 16
@@ -52,29 +54,8 @@ internal object ColorTable {
                 putInt(count)
                 for (i in 0 until count) putInt(if (i in entries) FLAG_PUBLIC else 0)
             }
-        val values =
-            chunk(TYPE_TYPE, TYPE_HEADER, 4 * count + ENTRY_SIZE * entries.size) {
-                putInt(type)
-                putInt(count)
-                putInt(TYPE_HEADER + 4 * count)
-                // The configuration is the default one, so all but its size is zero.
-                putInt(CONFIG_SIZE)
-                position(TYPE_HEADER)
-                var offset = 0
-                for (i in 0 until count) {
-                    putInt(if (i in entries) offset else NO_ENTRY)
-                    if (i in entries) offset += ENTRY_SIZE
-                }
-                indexes.forEachIndexed { key, i ->
-                    putShort(8)
-                    putShort(FLAG_ENTRY_PUBLIC.toShort())
-                    putInt(key)
-                    putShort(8)
-                    put(0)
-                    put(VALUE_COLOR.toByte())
-                    putInt(entries.getValue(i))
-                }
-            }
+        // Some colors of the system have another value at night, which only one for the night hides.
+        val values = valuesOf(type, count, entries, 0) + valuesOf(type, count, entries, NIGHT_YES)
         val content = types + keys + spec + values
         val packageChunk =
             chunk(TYPE_PACKAGE, PACKAGE_HEADER, content.size) {
@@ -95,6 +76,33 @@ internal object ColorTable {
             put(body)
         }
     }
+
+    /** The [entries] for a configuration with [uiMode], or for all with 0. */
+    private fun valuesOf(type: Int, count: Int, entries: Map<Int, Int>, uiMode: Byte): ByteArray =
+        chunk(TYPE_TYPE, TYPE_HEADER, 4 * count + ENTRY_SIZE * entries.size) {
+            putInt(type)
+            putInt(count)
+            putInt(TYPE_HEADER + 4 * count)
+            // All of the configuration but its size and the mode is zero.
+            val configuration = position()
+            putInt(CONFIG_SIZE)
+            put(configuration + UI_MODE_OFFSET, uiMode)
+            position(TYPE_HEADER)
+            var offset = 0
+            for (i in 0 until count) {
+                putInt(if (i in entries) offset else NO_ENTRY)
+                if (i in entries) offset += ENTRY_SIZE
+            }
+            entries.keys.sorted().forEachIndexed { key, i ->
+                putShort(8)
+                putShort(FLAG_ENTRY_PUBLIC.toShort())
+                putInt(key)
+                putShort(8)
+                put(0)
+                put(VALUE_COLOR.toByte())
+                putInt(entries.getValue(i))
+            }
+        }
 
     private fun typeOf(id: Int) = id shr 16 and 0xff
 
