@@ -37,6 +37,8 @@ class AodSettings @Inject constructor(private val repository: SecureSettingsRepo
         repository.boolSetting(SHOW_NOTIFICATION_ICONS, defaultValue = true)
 
     companion object {
+        /** The battery level and how it charges, see KeyguardIndicationController. */
+        const val SHOW_BATTERY = "aod_show_battery"
         const val SHOW_NOTIFICATION_ICONS = "aod_show_notification_icons"
 
         const val SHOW_CARDS = "aod_show_cards"

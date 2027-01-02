@@ -115,6 +115,7 @@ import com.android.systemui.dock.DockManager;
 import com.android.systemui.keyguard.KeyguardIndication;
 import com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController;
 import com.android.systemui.keyguard.ScreenLifecycle;
+import com.android.systemui.keyguard.domain.interactor.AodSettings;
 import com.android.systemui.keyguard.shared.model.AuthenticationFlags;
 import com.android.systemui.keyguard.util.IndicationHelper;
 import com.android.systemui.log.core.LogLevel;
@@ -1339,8 +1340,8 @@ public class KeyguardIndicationController {
             } else if (!TextUtils.isEmpty(mAlignmentIndication)) {
                 useMisalignmentColor = true;
                 newIndication = mAlignmentIndication;
-            } else if (mBatteryLevel == -1) {
-                // If the battery level is not initialized, hide the indication area
+            } else if (mBatteryLevel == -1 || !isBatteryShownOnAod()) {
+                // If the battery level is not initialized or not wanted, hide the indication area
                 mIndicationArea.setVisibility(GONE);
                 return;
             } else if (mPowerPluggedIn || mEnableBatteryDefender) {
@@ -1380,6 +1381,11 @@ public class KeyguardIndicationController {
         mTopIndicationView.setText(null);
         mLockScreenIndicationView.setVisibility(View.VISIBLE);
         updateLockScreenIndications(animate, getCurrentUser());
+    }
+
+    private boolean isBatteryShownOnAod() {
+        return Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                AodSettings.SHOW_BATTERY, 1, UserHandle.USER_CURRENT) != 0;
     }
 
     /**

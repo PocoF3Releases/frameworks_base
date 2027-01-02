@@ -26,6 +26,8 @@ import android.os.RemoteException
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
+import android.os.UserHandle
+import android.provider.Settings
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.FlakyTest
@@ -41,6 +43,7 @@ import com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController
 import com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController.INDICATION_TYPE_BIOMETRIC_MESSAGE
 import com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController.INDICATION_TYPE_BIOMETRIC_MESSAGE_FOLLOW_UP
 import com.android.systemui.keyguard.ScreenLifecycle
+import com.android.systemui.keyguard.domain.interactor.AodSettings
 import com.android.systemui.keyguard.shared.model.AuthenticationFlags
 import com.android.systemui.res.R
 import com.google.common.truth.Truth.assertThat
@@ -890,6 +893,33 @@ class KeyguardIndicationControllerTest : KeyguardIndicationControllerBaseTest() 
             KeyguardIndicationRotateTextViewController.INDICATION_TYPE_BIOMETRIC_MESSAGE_FOLLOW_UP,
             mContext.getString(R.string.keyguard_suggest_fingerprint),
         )
+    }
+
+    @Test
+    fun indicationAreaHidden_withoutBatteryOnTheAod() {
+        Settings.Secure.putIntForUser(
+            mContext.contentResolver,
+            AodSettings.SHOW_BATTERY,
+            0,
+            UserHandle.USER_CURRENT,
+        )
+        createController()
+        val status =
+            BatteryStatus(
+                BatteryManager.BATTERY_STATUS_DISCHARGING,
+                80, /* level */
+                0, /* plugged */
+                100, /* health */
+                0, /* maxChargingWattage */
+                true, /* present */
+            )
+
+        mController.setVisible(true)
+        mStatusBarStateListener.onDozingChanged(true)
+        reset(mIndicationArea)
+
+        mController.getKeyguardCallback().onRefreshBatteryInfo(status)
+        verify(mIndicationArea).visibility = View.GONE
     }
 
     @Test
