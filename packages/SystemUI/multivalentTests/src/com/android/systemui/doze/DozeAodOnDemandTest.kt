@@ -17,6 +17,7 @@ import com.android.systemui.dock.DockManager
 import com.android.systemui.doze.DozeMachine.State
 import com.android.systemui.keyguard.WakefulnessLifecycle
 import com.android.systemui.settings.UserTracker
+import com.android.systemui.statusbar.policy.BatteryController
 import com.android.systemui.util.settings.FakeSettings
 import com.android.systemui.util.wakelock.WakeLockFake
 import com.google.common.collect.Range
@@ -46,6 +47,7 @@ class DozeAodOnDemandTest : SysuiTestCase() {
     private val userTracker = mock<UserTracker>()
     private val dozeLog = mock<DozeLog>()
     private val dockManager = mock<DockManager>()
+    private val batteryController = mock<BatteryController>()
     private val secureSettings = FakeSettings()
     private val wakeLock = WakeLockFake()
     private val service = DozeServiceFake()
@@ -66,6 +68,7 @@ class DozeAodOnDemandTest : SysuiTestCase() {
                 userTracker,
                 secureSettings,
                 dozeLog,
+                batteryController,
             )
         machine =
             DozeMachine(
@@ -259,6 +262,66 @@ class DozeAodOnDemandTest : SysuiTestCase() {
     }
 
     @Test
+    fun charging_withoutSetting_goesOffAsUsual() {
+        whenever(batteryController.isPluggedIn).thenReturn(true)
+        start(AodShowMode.TAP)
+
+        fireAlarm()
+        assertThat(machine.state).isEqualTo(State.DOZE)
+
+        setPluggedIn(false)
+        setPluggedIn(true)
+        assertThat(machine.state).isEqualTo(State.DOZE)
+    }
+
+    @Test
+    fun charging_stays_andGoesOffWithoutTheCharger() {
+        secureSettings.putIntForUser(DozeAodOnDemand.SHOW_CHARGING, 1, USER)
+        whenever(batteryController.isPluggedIn).thenReturn(true)
+        start(AodShowMode.TAP)
+        verifyNoAlarm()
+
+        setPluggedIn(false)
+        assertThat(machine.state).isEqualTo(State.DOZE_AOD)
+
+        fireAlarm()
+        assertThat(machine.state).isEqualTo(State.DOZE)
+    }
+
+    @Test
+    fun charging_comesOnWithTheCharger() {
+        secureSettings.putIntForUser(DozeAodOnDemand.SHOW_CHARGING, 1, USER)
+        start(AodShowMode.NOTIFICATIONS)
+        fireAlarm()
+
+        setPluggedIn(true)
+
+        assertThat(machine.state).isEqualTo(State.DOZE_AOD)
+        verify(alarmManager, times(1)).schedule()
+    }
+
+    @Test
+    fun charging_whileSuppressed_staysOff() {
+        secureSettings.putIntForUser(DozeAodOnDemand.SHOW_CHARGING, 1, USER)
+        start(AodShowMode.TAP)
+        fireAlarm()
+
+        whenever(dozeHost.isPowerSaveActive).thenReturn(true)
+        setPluggedIn(true)
+
+        assertThat(machine.state).isEqualTo(State.DOZE)
+    }
+
+    @Test
+    fun finish_stopsListeningToTheCharger() {
+        start(AodShowMode.TAP)
+
+        machine.requestState(State.FINISH)
+
+        verify(batteryController).removeCallback(any())
+    }
+
+    @Test
     fun docked_staysOn() {
         whenever(dockManager.isDocked).thenReturn(true)
         start(AodShowMode.TAP)
@@ -292,6 +355,12 @@ class DozeAodOnDemandTest : SysuiTestCase() {
     private fun start(mode: AodShowMode) {
         secureSettings.putIntForUser(AodShowMode.SETTING, mode.value, USER)
         machine.requestState(State.INITIALIZED)
+    }
+
+    private fun setPluggedIn(isPluggedIn: Boolean) {
+        val captor = argumentCaptor<BatteryController.BatteryStateChangeCallback>()
+        verify(batteryController).addCallback(captor.capture())
+        captor.lastValue.onBatteryLevelChanged(50, isPluggedIn, isPluggedIn)
     }
 
     private fun AlarmManager.schedule() =

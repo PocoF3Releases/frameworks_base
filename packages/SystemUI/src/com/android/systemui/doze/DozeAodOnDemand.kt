@@ -13,6 +13,7 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.doze.DozeMachine.State
 import com.android.systemui.doze.dagger.DozeScope
 import com.android.systemui.settings.UserTracker
+import com.android.systemui.statusbar.policy.BatteryController
 import com.android.systemui.util.AlarmTimeout
 import com.android.systemui.util.settings.SecureSettings
 import java.io.PrintWriter
@@ -52,10 +53,21 @@ constructor(
     private val userTracker: UserTracker,
     private val secureSettings: SecureSettings,
     private val dozeLog: DozeLog,
+    private val batteryController: BatteryController,
 ) : DozeMachine.Part {
     // An alarm, as the processor can sleep while the always-on display is there.
     private val timeout = AlarmTimeout(alarmManager, ::onTimeout, TAG, handler)
     private lateinit var machine: DozeMachine
+    private var isPluggedIn = false
+
+    private val batteryCallback =
+        object : BatteryController.BatteryStateChangeCallback {
+            override fun onBatteryLevelChanged(level: Int, pluggedIn: Boolean, charging: Boolean) {
+                if (isPluggedIn == pluggedIn) return
+                isPluggedIn = pluggedIn
+                onPluggedInChanged()
+            }
+        }
 
     override fun setDozeMachine(dozeMachine: DozeMachine) {
         machine = dozeMachine
@@ -63,8 +75,13 @@ constructor(
 
     override fun transitionTo(oldState: State, newState: State) {
         when (newState) {
+            State.INITIALIZED -> {
+                timeout.cancel()
+                isPluggedIn = batteryController.isPluggedIn
+                batteryController.addCallback(batteryCallback)
+            }
             State.DOZE_AOD ->
-                if (mode() == AodShowMode.ALWAYS) {
+                if (mode() == AodShowMode.ALWAYS || staysForCharger()) {
                     timeout.cancel()
                 } else {
                     // Being covered for a moment does not make it stay longer.
@@ -76,14 +93,18 @@ constructor(
                         else AlarmTimeout.MODE_RESCHEDULE_IF_SCHEDULED,
                     )
                 }
+            State.FINISH -> release()
             State.DOZE_AOD_PAUSING,
             State.DOZE_AOD_PAUSED -> {}
             else -> timeout.cancel()
         }
     }
 
-    override fun destroy() {
+    override fun destroy() = release()
+
+    private fun release() {
         timeout.cancel()
+        batteryController.removeCallback(batteryCallback)
     }
 
     /** Whether the always-on display is enabled, but not there all the time. */
@@ -98,12 +119,40 @@ constructor(
      */
     fun show(): Boolean {
         if (mode() != AodShowMode.TAP || !isEnabled()) return false
-        if (dozeHost.isPowerSaveActive || dozeHost.isAlwaysOnSuppressed) return false
+        if (isKeptOff()) return false
         if (machine.state != State.DOZE) return false
         dozeLog.d("Showing AOD on demand")
         machine.requestState(State.DOZE_AOD)
         return true
     }
+
+    private fun isKeptOff() = dozeHost.isPowerSaveActive || dozeHost.isAlwaysOnSuppressed
+
+    /** Comes on with the charger, and starts the usual time without it. */
+    private fun onPluggedInChanged() {
+        if (!isEnabled() || !isShownWhileCharging()) return
+        when (machine.state) {
+            State.DOZE ->
+                if (isPluggedIn && !isKeptOff()) {
+                    dozeLog.d("Showing AOD for the charger")
+                    machine.requestState(State.DOZE_AOD)
+                }
+            State.DOZE_AOD,
+            State.DOZE_AOD_PAUSING,
+            State.DOZE_AOD_PAUSED ->
+                if (isPluggedIn) {
+                    timeout.cancel()
+                } else {
+                    timeout.schedule(showMillis(), AlarmTimeout.MODE_RESCHEDULE_IF_SCHEDULED)
+                }
+            else -> {}
+        }
+    }
+
+    private fun staysForCharger() = isPluggedIn && isShownWhileCharging()
+
+    private fun isShownWhileCharging(): Boolean =
+        secureSettings.getIntForUser(SHOW_CHARGING, 0, userTracker.userId) != 0
 
     private fun onTimeout() {
         when (machine.state) {
@@ -137,6 +186,9 @@ constructor(
 
     companion object {
         private const val TAG = "DozeAodOnDemand"
+
+        /** The setting that shows it all the time while the phone is on the charger. */
+        const val SHOW_CHARGING = "doze_always_on_show_charging"
 
         /** The setting for how long it stays, in seconds. */
         const val SHOW_TIME = "doze_always_on_show_time"
