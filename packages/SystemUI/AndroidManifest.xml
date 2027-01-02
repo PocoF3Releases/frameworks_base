@@ -685,10 +685,10 @@
         </receiver>
 
         <service android:name="com.android.systemui.CPUInfoService"
-                android:exported="true" />
+                android:exported="false" />
 
         <service android:name="com.android.systemui.FPSInfoService"
-                android:exported="true" />
+                android:exported="false" />
 
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>

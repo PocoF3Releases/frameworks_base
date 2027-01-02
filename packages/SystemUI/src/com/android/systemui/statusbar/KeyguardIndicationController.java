@@ -1691,17 +1691,16 @@ public class KeyguardIndicationController {
             // when the battery is overheated, device doesn't charge so only guard on pluggedIn:
             mEnableBatteryDefender = mBatteryDefender && status.isPluggedIn();
             mIncompatibleCharger = status.incompatibleCharger.orElse(false);
-            if (ScrimUtils.get().isKeyguardShowing()) {
+            if (!mPowerPluggedIn) {
+                mChargingTimeRemaining = -1;
+            } else if (!wasPluggedIn || ScrimUtils.get().isKeyguardShowing()) {
+                // Also when plugged in while unlocked, for the keyguard to have a time to show
                 try {
-                    if (mPowerPluggedIn) {
-                        long now = SystemClock.elapsedRealtime();
-                        if (mChargingTimeRemaining < 0 || !wasPluggedIn
-                                || now - mLastChargeTimeComputeMs >= 3000) {
-                            mChargingTimeRemaining = mBatteryInfo.computeChargeTimeRemaining();
-                            mLastChargeTimeComputeMs = now;
-                        }
-                    } else {
-                        mChargingTimeRemaining = -1;
+                    long now = SystemClock.elapsedRealtime();
+                    if (mChargingTimeRemaining < 0 || !wasPluggedIn
+                            || now - mLastChargeTimeComputeMs >= 3000) {
+                        mChargingTimeRemaining = mBatteryInfo.computeChargeTimeRemaining();
+                        mLastChargeTimeComputeMs = now;
                     }
                 } catch (RemoteException e) {
                     mKeyguardLogger.log(TAG, ERROR, "Error calling IBatteryStats", e);
