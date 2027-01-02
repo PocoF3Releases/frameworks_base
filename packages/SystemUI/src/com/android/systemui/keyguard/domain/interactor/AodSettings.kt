@@ -1,0 +1,40 @@
+/*
+ * SPDX-FileCopyrightText: Synkaeon
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package com.android.systemui.keyguard.domain.interactor
+
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
+import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+/**
+ * What the user chose for the always-on display, for the current user. Without a choice each of them
+ * is what Android does.
+ */
+@SysUISingleton
+class AodSettings @Inject constructor(private val repository: SecureSettingsRepository) {
+
+    /** How much black lies over the wallpaper, or null for the value of Android. */
+    val wallpaperDim: Flow<Float?> =
+        repository
+            .intSetting(WALLPAPER_DIM, WALLPAPER_DIM_AUTO)
+            .map(::wallpaperDimOf)
+            .distinctUntilChanged()
+
+    companion object {
+        /** In percent. */
+        const val WALLPAPER_DIM = "doze_always_on_wallpaper_dim"
+        const val WALLPAPER_DIM_AUTO = -1
+
+        /** Less than Android has would light up more of the screen, and all black is no wallpaper. */
+        private val WALLPAPER_DIM_RANGE = 40..95
+
+        internal fun wallpaperDimOf(percent: Int): Float? =
+            if (percent <= 0) null else percent.coerceIn(WALLPAPER_DIM_RANGE) / 100f
+    }
+}

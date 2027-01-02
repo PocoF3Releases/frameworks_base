@@ -43,6 +43,8 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.LightRevealEffect
 import com.android.systemui.statusbar.LightRevealScrim
 import com.android.systemui.testKosmos
+import com.android.systemui.user.data.repository.userRepository
+import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -213,6 +215,28 @@ class LightRevealScrimInteractorTest : SysuiTestCase() {
             fakeLightRevealScrimRepository.useDarkWallpaperScrim.value = false
 
             assertThat(maxAlpha).isEqualTo(0.4f)
+        }
+
+    @Test
+    fun maxAlpha_chosenDarkness_isForBothScrims() =
+        kosmos.testScope.runTest {
+            kosmos.fakeSettings.putIntForUser(
+                AodSettings.WALLPAPER_DIM,
+                80,
+                kosmos.userRepository.getSelectedUserInfo().id,
+            )
+            val maxAlpha by collectLastValue(underTest.maxAlpha)
+            underTest.setWallpaperSupportsAmbientMode(true)
+            runCurrent()
+            assertThat(maxAlpha).isEqualTo(0.8f)
+
+            fakeLightRevealScrimRepository.useDarkWallpaperScrim.value = true
+            runCurrent()
+            assertThat(maxAlpha).isEqualTo(0.8f)
+
+            underTest.setWallpaperSupportsAmbientMode(false)
+            runCurrent()
+            assertThat(maxAlpha).isEqualTo(1f)
         }
 
     @Test

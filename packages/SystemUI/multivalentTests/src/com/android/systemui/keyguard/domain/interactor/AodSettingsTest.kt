@@ -1,0 +1,67 @@
+/*
+ * SPDX-FileCopyrightText: Synkaeon
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package com.android.systemui.keyguard.domain.interactor
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SmallTest
+import com.android.systemui.SysuiTestCase
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runCurrent
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.testKosmos
+import com.android.systemui.user.data.repository.userRepository
+import com.android.systemui.util.settings.fakeSettings
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@SmallTest
+@RunWith(AndroidJUnit4::class)
+class AodSettingsTest : SysuiTestCase() {
+
+    private val kosmos = testKosmos().useUnconfinedTestDispatcher()
+    private val Kosmos.underTest by Kosmos.Fixture { aodSettings }
+
+    @Test
+    fun wallpaperDim_isOfAndroidUntilChosen() =
+        kosmos.runTest {
+            val dim by collectLastValue(underTest.wallpaperDim)
+            assertThat(dim).isNull()
+
+            put(AodSettings.WALLPAPER_DIM, 80)
+            assertThat(dim).isEqualTo(0.8f)
+
+            put(AodSettings.WALLPAPER_DIM, AodSettings.WALLPAPER_DIM_AUTO)
+            assertThat(dim).isNull()
+        }
+
+    @Test
+    fun wallpaperDim_isNeverBrighterThanAndroidOrBlack() {
+        assertThat(AodSettings.wallpaperDimOf(5)).isEqualTo(0.4f)
+        assertThat(AodSettings.wallpaperDimOf(100)).isEqualTo(0.95f)
+    }
+
+    @Test
+    fun choiceOfAnotherUser_changesNothing() =
+        kosmos.runTest {
+            val dim by collectLastValue(underTest.wallpaperDim)
+
+            fakeSettings.putIntForUser(AodSettings.WALLPAPER_DIM, 80, currentUser + 1)
+            runCurrent()
+
+            assertThat(dim).isNull()
+        }
+
+    private val Kosmos.currentUser
+        get() = userRepository.getSelectedUserInfo().id
+
+    private fun Kosmos.put(name: String, value: Int) {
+        fakeSettings.putIntForUser(name, value, currentUser)
+        runCurrent()
+    }
+}

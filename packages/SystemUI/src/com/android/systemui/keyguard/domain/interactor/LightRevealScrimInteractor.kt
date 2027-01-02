@@ -51,7 +51,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 
 @SysUISingleton
 class LightRevealScrimInteractor
@@ -68,6 +67,7 @@ constructor(
     private val biometricUnlockInteractor: Lazy<BiometricUnlockInteractor>,
     private val keyguardInteractor: Lazy<KeyguardInteractor>,
     private val sceneInteractor: Lazy<SceneInteractor>,
+    private val aodSettings: AodSettings,
 ) {
     private val minModeManager = minModeManagerOptional.orElse(null)
     private var pendingBiometricWakeReveal = false
@@ -230,8 +230,11 @@ constructor(
                             if (forceOpaque) {
                                 flowOf(1f)
                             } else {
-                                repository.useDarkWallpaperScrim.map { useDarkScrim ->
-                                    if (useDarkScrim) 0.64f else 0.4f
+                                combine(
+                                    repository.useDarkWallpaperScrim,
+                                    aodSettings.wallpaperDim,
+                                ) { useDarkScrim, chosenDim ->
+                                    chosenDim ?: if (useDarkScrim) 0.64f else 0.4f
                                 }
                             }
                         }
