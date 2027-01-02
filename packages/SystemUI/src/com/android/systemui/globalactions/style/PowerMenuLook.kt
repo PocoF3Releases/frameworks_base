@@ -8,6 +8,7 @@ package com.android.systemui.globalactions.style
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.Typeface
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -15,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.systemui.charging.styles.OneUiFont
 import com.android.systemui.cos.CosFont
+import com.android.systemui.res.R
 import com.android.systemui.style.SystemStyle
 
 /**
@@ -34,6 +36,11 @@ internal class PowerMenuLook(
     val powerOffFill: Color,
     val restartFill: Color,
     val emergencyFill: Color,
+    val lockdownFill: Color = buttonFill,
+    /** The icons of the system, and their size on a button. The other actions keep their own. */
+    val icons: Map<PowerMenuRole, Int>,
+    val roleIconSize: Dp = buttonIconSize,
+    val labelWeight: FontWeight = FontWeight.Medium,
     /** How dark it is behind the menu, where that is blurred and where it can't be. */
     val blurredDim: Float,
     val plainDim: Float,
@@ -74,6 +81,8 @@ internal class PowerMenuLook(
         /** Whether it is up for power off and down for restart, or the other way around. */
         val isPowerOffFirst: Boolean,
         val trail: Trail,
+        /** How much nearer to the slider the names are than the middle of their room. */
+        val nameShift: Dp = 0.dp,
         /** From the place of the knob at an end to the icon there. */
         val iconShift: Dp = 0.dp,
         /** The two arrows on the knob, null for an empty one. */
@@ -110,6 +119,7 @@ internal class PowerMenuLook(
                         nameSize = 14.sp,
                         isPowerOffFirst = false,
                         trail = Trail.ARROWS,
+                        nameShift = 2.dp,
                         iconShift = 3.dp,
                         isFilledFromEnd = true,
                     ),
@@ -121,6 +131,11 @@ internal class PowerMenuLook(
                 powerOffFill = Color(if (isNight) 0xFFEB493D else 0xFFEB3B2F),
                 restartFill = Color(if (isNight) 0xFF24B232 else 0xFF00BD13),
                 emergencyFill = Color(0xFFDF3F3A),
+                icons =
+                    mapOf(
+                        PowerMenuRole.POWER_OFF to R.drawable.ic_power_menu_cos_power_off,
+                        PowerMenuRole.RESTART to R.drawable.ic_power_menu_cos_restart,
+                    ),
                 blurredDim = .54f,
                 plainDim = PLAIN_DIM,
                 fontFamily = CosFont.family(context),
@@ -155,6 +170,11 @@ internal class PowerMenuLook(
                 powerOffFill = Color(if (isNight) 0xFFE52C20 else 0xFFFA311B),
                 restartFill = Color(if (isNight) 0xFF10C550 else 0xFF36D167),
                 emergencyFill = White.copy(alpha = .1f),
+                icons =
+                    mapOf(
+                        PowerMenuRole.POWER_OFF to R.drawable.ic_power_menu_hyperos_power_off,
+                        PowerMenuRole.RESTART to R.drawable.ic_power_menu_hyperos_restart,
+                    ),
                 blurredDim = .3f,
                 plainDim = PLAIN_DIM,
                 fontFamily = null,
@@ -167,13 +187,22 @@ internal class PowerMenuLook(
             PowerMenuLook(
                 slider = null,
                 buttonSize = 70.dp,
-                buttonIconSize = 28.dp,
+                buttonIconSize = 36.dp,
                 buttonFill = Color(0x3DFCFCFF),
-                labelSize = 18.sp,
-                labelColor = Color(0xFFFAFAFA),
-                powerOffFill = Color(0xFFC93C32),
-                restartFill = Color(0xFF2B8059),
-                emergencyFill = Color(0xFFB95522),
+                labelSize = 15.sp,
+                labelColor = Color(0xFFFAFAFF),
+                labelWeight = FontWeight.SemiBold,
+                powerOffFill = Color(0xFF676E79),
+                restartFill = Color(0xFF10C252),
+                emergencyFill = Color(0xFFEE1F1F),
+                lockdownFill = Color(0xFF03BAC9),
+                icons =
+                    mapOf(
+                        PowerMenuRole.POWER_OFF to R.drawable.ic_power_menu_oneui_power_off,
+                        PowerMenuRole.RESTART to R.drawable.ic_power_menu_oneui_restart,
+                        PowerMenuRole.EMERGENCY to R.drawable.ic_power_menu_oneui_emergency,
+                    ),
+                roleIconSize = 44.dp,
                 blurredDim = .58f,
                 plainDim = PLAIN_DIM,
                 fontFamily =
@@ -181,8 +210,8 @@ internal class PowerMenuLook(
                     else null,
                 hasKeySettings = true,
                 labelGap = 1.dp,
-                rowGap = 21.dp,
-                squareRowGap = 30.dp,
+                rowGap = 39.dp,
+                squareRowGap = 48.dp,
             )
     }
 }

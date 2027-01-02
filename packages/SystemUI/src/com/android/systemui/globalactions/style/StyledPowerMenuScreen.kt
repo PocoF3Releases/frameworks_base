@@ -22,11 +22,15 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -76,6 +80,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.android.systemui.globalactions.GlobalActionsDialogLite.Action
@@ -170,6 +175,7 @@ private class PowerMenuScope(
             PowerMenuRole.POWER_OFF -> look.powerOffFill
             PowerMenuRole.RESTART -> look.restartFill
             PowerMenuRole.EMERGENCY -> look.emergencyFill
+            PowerMenuRole.LOCKDOWN -> look.lockdownFill
             else -> look.buttonFill
         }
 
@@ -347,18 +353,20 @@ private fun PowerMenuScope.RestartHint(modifier: Modifier) {
 /** The way to choose what the power button does, as it may have opened this menu by mistake. */
 @Composable
 private fun PowerMenuScope.KeySettingsLink(onClick: () -> Unit) {
+    val inset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
     Box(
-        Modifier.padding(bottom = 36.dp)
+        Modifier.padding(bottom = (KeySettingsBottom - inset).coerceAtLeast(8.dp))
             .clip(RoundedCornerShape(26.dp))
+            .background(KeySettingsFill)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
+            .heightIn(min = 52.dp)
             .widthIn(min = 200.dp)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             stringResource(R.string.power_menu_key_settings),
-            style = textStyle(17.sp, FontWeight.SemiBold),
+            style = textStyle(17.sp, FontWeight.SemiBold, look.labelColor),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -426,9 +434,17 @@ private fun PowerMenuScope.SliderWithNames(
             }
         if (fit.isVertical) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                SliderName(first, slider, firstAlpha.padding(bottom = slider.nameGap))
+                SliderName(
+                    first,
+                    slider,
+                    firstAlpha.padding(bottom = slider.nameGap).offset(y = slider.nameShift),
+                )
                 bar()
-                SliderName(second, slider, secondAlpha.padding(top = slider.nameGap))
+                SliderName(
+                    second,
+                    slider,
+                    secondAlpha.padding(top = slider.nameGap).offset(y = -slider.nameShift),
+                )
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -498,8 +514,10 @@ private fun PowerMenuScope.ButtonRow(apart: Action?, modifier: Modifier) {
 private fun PowerMenuScope.ButtonGrid() {
     BoxWithConstraints {
         val large = listOfNotNull(content.powerOff, content.restart)
-        val itemWidth = GridItemWidth * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
         val isWide = maxWidth > maxHeight
+        val itemWidth = GridItemWidth * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
+        // Two beside each other are further apart than three.
+        val pairWidth = min(PairItemWidth, maxWidth / 2).coerceAtLeast(itemWidth)
         val fits = (maxWidth / itemWidth).toInt().coerceAtLeast(1)
         val row = content.row(if (isWide) (2 * fits - large.size).coerceAtLeast(2) else MAX_GRID)
         val others = row.shown.size + if (row.more.isEmpty()) 0 else 1
@@ -509,8 +527,8 @@ private fun PowerMenuScope.ButtonGrid() {
         Column(
             Modifier.fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                // The real one is a little below the middle.
-                .padding(top = 10.dp),
+                // The real one is above the middle of the screen.
+                .padding(bottom = if (isWide) 0.dp else GridRise * 2),
             verticalArrangement = Arrangement.spacedBy(rowGap),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -521,10 +539,11 @@ private fun PowerMenuScope.ButtonGrid() {
                     if (row.more.isNotEmpty()) MoreButton(row.more, itemWidth)
                 }
             } else {
-                CenteredFlow(2, rowGap) { for (action in large) ActionButton(action, itemWidth) }
+                CenteredFlow(2, rowGap) { for (action in large) ActionButton(action, pairWidth) }
+                val width = if (columns == 2) pairWidth else itemWidth
                 CenteredFlow(columns.coerceAtMost(fits), rowGap) {
-                    for (action in row.shown) ActionButton(action, itemWidth)
-                    if (row.more.isNotEmpty()) MoreButton(row.more, itemWidth)
+                    for (action in row.shown) ActionButton(action, width)
+                    if (row.more.isNotEmpty()) MoreButton(row.more, width)
                 }
             }
         }
@@ -623,9 +642,10 @@ private fun PowerMenuScope.SubPage(
 
 @Composable
 private fun PowerMenuScope.ActionButton(action: Action, width: Dp, isTinted: Boolean = true) {
+    val iconSize = if (ownIconOf(action) != null) look.roleIconSize else look.buttonIconSize
     RoundButton(
         label = labelOf(action, LocalContext.current),
-        icon = iconOf(action, if (isTinted) look.buttonIconSize else look.buttonSize),
+        icon = iconOf(action, if (isTinted) iconSize else look.buttonSize),
         size = look.buttonSize,
         fill = fillOf(action),
         labelSize = look.labelSize,
@@ -634,6 +654,7 @@ private fun PowerMenuScope.ActionButton(action: Action, width: Dp, isTinted: Boo
                 .clip(RoundedCornerShape(16.dp))
                 .actionClickable(action)
                 .alpha(if (action.isEnabled) 1f else DISABLED_ALPHA),
+        iconSize = iconSize,
         isTinted = isTinted,
     )
 }
@@ -690,7 +711,7 @@ private fun PowerMenuScope.RoundButton(
         Spacer(Modifier.height(look.labelGap))
         Text(
             label,
-            style = textStyle(labelSize, FontWeight.Medium, look.labelColor),
+            style = textStyle(labelSize, look.labelWeight, look.labelColor),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 4.dp),
@@ -702,10 +723,16 @@ private fun PowerMenuScope.RoundButton(
 private fun PowerMenuScope.iconOf(action: Action, size: Dp): ImageBitmap? {
     val context = LocalContext.current
     val pixels = with(LocalDensity.current) { size.roundToPx() }
-    return remember(context, action, version, pixels) {
-        action.getIcon(context)?.toBitmap(pixels, pixels)?.asImageBitmap()
+    val own = ownIconOf(action)
+    return remember(context, action, version, pixels, own) {
+        val icon = own?.let(context::getDrawable) ?: action.getIcon(context)
+        icon?.toBitmap(pixels, pixels)?.asImageBitmap()
     }
 }
+
+/** The icon that the system has for [action], but not for one of the ways to restart. */
+private fun PowerMenuScope.ownIconOf(action: Action): Int? =
+    look.icons[navigator.roleOf(action)]?.takeIf { action !in content.restartOptions }
 
 private fun labelOf(action: Action, context: Context): String =
     action.message?.toString()
@@ -730,6 +757,12 @@ private val NameMinHeight = 48.dp
 private val NameMinWidth = 104.dp
 private val ItemWidth = 84.dp
 private val GridItemWidth = 116.dp
+private val PairItemWidth = 150.dp
+/** How far the middle of the grid of One UI is above the one of the screen. */
+private val GridRise = 57.dp
+/** From the lower edge of the screen to the link of One UI, whatever bar is there. */
+private val KeySettingsBottom = 84.dp
+private val KeySettingsFill = Color(0xFF2D2D30)
 private val ConfirmButtonSize = 96.dp
 private val ConfirmIconSize = 40.dp
 private const val MORE_ICON_PX = 96
