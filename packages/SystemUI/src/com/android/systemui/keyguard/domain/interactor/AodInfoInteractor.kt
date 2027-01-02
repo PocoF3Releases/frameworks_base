@@ -11,6 +11,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.shared.model.AodInfo
 import com.android.systemui.keyguard.shared.model.AodText
+import com.android.systemui.media.MediaSessionManager
 import com.android.systemui.statusbar.policy.NextAlarmController
 import com.android.systemui.util.time.SystemClock
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
@@ -45,7 +46,7 @@ constructor(
             .flatMapLatest { isDozing -> if (isDozing) addedInfo() else flowOf(AodInfo()) }
             .stateIn(scope, SharingStarted.WhileSubscribed(), AodInfo())
 
-    private fun addedInfo(): Flow<AodInfo> = combine(text(), alarmTime(), ::AodInfo)
+    private fun addedInfo(): Flow<AodInfo> = combine(text(), alarmTime(), music(), ::AodInfo)
 
     private fun text(): Flow<AodText?> =
         combine(settings.text, settings.textColors) { text, (start, end) ->
@@ -79,7 +80,40 @@ constructor(
         awaitClose { nextAlarmController.removeCallback(callback) }
     }
 
+    private fun music(): Flow<String?> =
+        settings.isMusicShown
+            .flatMapLatest { isShown -> if (isShown) playingMusic() else flowOf(null) }
+            .distinctUntilChanged()
+
+    private fun playingMusic(): Flow<String?> = conflatedCallbackFlow {
+        // Told on a background thread, one after the other.
+        val listener =
+            object : MediaSessionManager.MediaDataListener {
+                override fun onPlaybackStateChanged(state: Int) = update()
+
+                override fun onMetadataChanged(track: String, artist: String) = update()
+
+                private fun update() {
+                    val manager = MediaSessionManager.get()
+                    trySend(musicOf(manager.isMediaPlaying, manager.trackTitle, manager.artist))
+                }
+            }
+        MediaSessionManager.get().addListener(listener)
+        awaitClose { MediaSessionManager.get().removeListener(listener) }
+    }
+
     companion object {
+        /** What [MediaSessionManager] has for a title or an artist that an app does not tell. */
+        private const val UNKNOWN = "Unknown"
+
+        internal fun musicOf(isPlaying: Boolean, title: String, artist: String): String? {
+            if (!isPlaying) return null
+            return listOf(title, artist)
+                .filter { it.isNotBlank() && it != UNKNOWN }
+                .joinToString(" · ")
+                .ifEmpty { null }
+        }
+
         /** Later ones would need the day too. */
         private const val ALARM_RANGE = DateUtils.DAY_IN_MILLIS
 

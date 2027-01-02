@@ -111,6 +111,13 @@ constructor(
                     text = formatTime(it),
                 )
             }
+            info.music?.let {
+                InfoLine(
+                    icon = R.drawable.ic_music_note,
+                    iconDescription = stringResource(R.string.aod_info_music),
+                    text = it,
+                )
+            }
         }
     }
 

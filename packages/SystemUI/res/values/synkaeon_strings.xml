@@ -427,6 +427,9 @@
         <item quantity="other">%d more notifications</item>
     </plurals>
 
+    <!-- Says what the line with a title and an artist on the always-on display is, for TalkBack [CHAR LIMIT=NONE] -->
+    <string name="aod_info_music">Music</string>
+
     <!-- Stands for the notifications of the lock screen, a tap shows them [CHAR LIMIT=30] -->
     <plurals name="lockscreen_notification_summary">
         <item quantity="one">%d notification</item>

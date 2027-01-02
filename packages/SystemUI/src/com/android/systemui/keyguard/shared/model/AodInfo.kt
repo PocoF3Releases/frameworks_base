@@ -11,10 +11,15 @@ import android.graphics.Color
  * What the user added to the always-on display. Without any of it there is nothing to draw.
  *
  * @param alarmTime when the next alarm rings, in milliseconds since the epoch
+ * @param music the title and the artist of what plays
  */
-data class AodInfo(val text: AodText? = null, val alarmTime: Long? = null) {
+data class AodInfo(
+    val text: AodText? = null,
+    val alarmTime: Long? = null,
+    val music: String? = null,
+) {
     val isEmpty: Boolean
-        get() = text == null && alarmTime == null
+        get() = text == null && alarmTime == null && music == null
 }
 
 /** The text of the user, in one color or from [startColor] to [endColor]. */

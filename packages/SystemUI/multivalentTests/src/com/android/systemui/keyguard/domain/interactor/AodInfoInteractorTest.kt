@@ -126,6 +126,17 @@ class AodInfoInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun music_hasWhatTheAppTells() {
+        fun musicOf(isPlaying: Boolean, title: String, artist: String) =
+            AodInfoInteractor.musicOf(isPlaying, title, artist)
+
+        assertThat(musicOf(true, "Song", "Band")).isEqualTo("Song · Band")
+        assertThat(musicOf(true, "Song", "Unknown")).isEqualTo("Song")
+        assertThat(musicOf(true, "Unknown", "Unknown")).isNull()
+        assertThat(musicOf(false, "Song", "Band")).isNull()
+    }
+
+    @Test
     fun clean_makesOneParagraph() {
         assertThat(AodText.clean("  one\n\n two\tthree ")).isEqualTo("one two three")
         assertThat(AodText.clean("")).isNull()

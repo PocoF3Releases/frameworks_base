@@ -6,6 +6,7 @@
 package com.android.systemui.keyguard.domain.interactor
 
 import android.graphics.Color
+import android.provider.Settings.Secure
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.shared.model.AodText
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
@@ -65,7 +66,23 @@ class AodSettings @Inject constructor(private val repository: SecureSettingsRepo
     /** Whether the time of the next alarm is there. */
     val isAlarmShown: Flow<Boolean> = repository.boolSetting(SHOW_ALARM, defaultValue = false)
 
+    /** Whether the title of the music is there, if the user also lets the lock screen show it. */
+    val isMusicShown: Flow<Boolean> =
+        combine(
+            repository.boolSetting(SHOW_MUSIC, defaultValue = false),
+            repository.boolSetting(Secure.MEDIA_CONTROLS_LOCK_SCREEN, defaultValue = true),
+            repository.boolSetting(Secure.LOCK_SCREEN_SHOW_NOTIFICATIONS, defaultValue = true),
+            repository.boolSetting(
+                Secure.LOCK_SCREEN_ALLOW_PRIVATE_NOTIFICATIONS,
+                defaultValue = false,
+            ),
+        ) { conditions ->
+            conditions.all { it }
+        }
+
     companion object {
+        const val SHOW_MUSIC = "aod_show_music"
+
         const val SHOW_ALARM = "aod_show_alarm"
 
         const val TEXT = "aod_text"

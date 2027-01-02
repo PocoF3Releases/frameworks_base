@@ -5,6 +5,7 @@
 
 package com.android.systemui.keyguard.domain.interactor
 
+import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -52,6 +53,21 @@ class AodSettingsTest : SysuiTestCase() {
         assertThat(AodSettings.clockScaleOf(300)).isEqualTo(1f)
         assertThat(AodSettings.clockScaleOf(0)).isEqualTo(0.5f)
     }
+
+    @Test
+    fun music_needsALockScreenThatShowsIt() =
+        kosmos.runTest {
+            val isShown by collectLastValue(underTest.isMusicShown)
+            put(AodSettings.SHOW_MUSIC, 1)
+            // Private content is hidden by default.
+            assertThat(isShown).isFalse()
+
+            put(Settings.Secure.LOCK_SCREEN_ALLOW_PRIVATE_NOTIFICATIONS, 1)
+            assertThat(isShown).isTrue()
+
+            put(Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN, 0)
+            assertThat(isShown).isFalse()
+        }
 
     @Test
     fun choiceOfAnotherUser_changesNothing() =
