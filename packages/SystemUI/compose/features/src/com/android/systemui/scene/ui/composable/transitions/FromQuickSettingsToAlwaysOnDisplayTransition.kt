@@ -48,6 +48,7 @@ fun TransitionBuilder.quickSettingsToAlwaysOnDisplayTransition() {
         fade(QuickSettings.Elements.FooterActions)
         fade(Notifications.Elements.HeadsUpPlaceholder)
         fade(Shade.Elements.BackgroundScrim)
+        fade(Shade.Elements.HyperOsBackdrop)
         fade(QsHeaderImageElement)
     }
 

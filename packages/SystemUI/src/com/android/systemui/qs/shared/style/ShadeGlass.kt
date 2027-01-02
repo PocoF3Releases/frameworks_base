@@ -75,12 +75,15 @@ object ShadeGlassState {
  * in both themes, see [GlassTheme], and the one of iOS follows the theme, see [shadeGlassSurface].
  * The glass of the tiles is a blur region of the window, which follows neither the alpha nor the
  * clip of the content: [alpha] and [clipBottom] hand it both.
+ *
+ * @param isDark whether the content is dark in both themes without glass as well
  */
 @Composable
 fun ShadeGlass(
     blurSupported: Boolean,
     alpha: () -> Float = { 1f },
     clipBottom: () -> Float = { Float.POSITIVE_INFINITY },
+    isDark: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val isFlat = ShadeColors.isNothingFlatPanel(LocalContext.current)
@@ -88,7 +91,7 @@ fun ShadeGlass(
     val colorOsShade = rememberColorOsShade()
     val shadeBlur = rememberShadeBlur()
     val onGlass = blurSupported && !isFlat
-    GlassTheme(onGlass) {
+    GlassTheme(onGlass, isDark) {
         if (!onGlass || (!liquidGlass && !colorOsShade)) {
             content()
         } else {

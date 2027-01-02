@@ -16,6 +16,7 @@ import com.android.systemui.qs.shared.ui.QuickSettings.Elements
 import com.android.systemui.qs.shared.ui.QuickSettings.SHARED_TILE_PICKER_THRESHOLD
 import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.ui.composable.Shade
 import com.android.systemui.shade.ui.composable.ShadeHeader
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -46,6 +47,10 @@ fun TransitionBuilder.shadeToQuickSettingsTransition(
     }
 
     anchoredTranslate(Elements.QuickSettingsContent, Elements.GridAnchor)
+
+    // Both have the same scrim, unless Quick Settings has a backdrop of its own.
+    fade(Shade.Elements.BackgroundScrim)
+    fade(Shade.Elements.HyperOsBackdrop)
 
     sharedElement(Elements.TileElementMatcher, enabled = animateQsTilesAsShared())
 

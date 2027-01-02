@@ -60,6 +60,11 @@ object ShadeColors {
         get() = LiquidGlassTune.color("veil_light", 0x99F0F2F7.toInt())
     private val LIQUID_GLASS_PANEL_LIGHT get() = LiquidGlassTune.color("panel_light", 0x33FFFFFF)
 
+    // The backdrop of HyperOS, over the blurred screen and without blur. White text stays readable
+    // on it over a white app.
+    private const val HYPER_OS_BACKDROP = 0xAD262626.toInt()
+    private const val HYPER_OS_BACKDROP_SOLID = 0xFF1B1B1B.toInt()
+
     enum class Style { AOSP, GLASS, TINTED }
 
     /**
@@ -134,6 +139,21 @@ object ShadeColors {
             panel
         }
     }
+
+    /**
+     * The backdrop of Quick Settings in the style of HyperOS, for a [context] with the dark theme.
+     * Liquid Glass and the shade color styles keep their own colors.
+     */
+    fun hyperOsBackdrop(context: Context, blurSupported: Boolean, withScrim: Boolean): Int =
+        when {
+            glassShade(context, blurSupported) || style(context) != Style.AOSP ->
+                shadePanel(context, blurSupported, withScrim)
+            !blurSupported ->
+                if (isBlackTheme(context)) Color.BLACK else HYPER_OS_BACKDROP_SOLID
+            withScrim ->
+                ColorUtils.compositeColors(HYPER_OS_BACKDROP, shadePanelScrimBehind(context))
+            else -> HYPER_OS_BACKDROP
+        }
 
     @JvmStatic
     fun notificationScrim(context: Context, blurSupported: Boolean): Int {
@@ -335,13 +355,7 @@ object ShadeColors {
 
     @JvmStatic
      private fun shadePanelFallback(context: Context): Int {
-        val isNightMode = (context.resources.configuration.uiMode and
-                Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val useBlackTheme = LineageSettings.Secure.getIntForUser(
-            context.contentResolver, LineageSettings.Secure.BERRY_BLACK_THEME, 0,
-            UserHandle.USER_CURRENT
-        ) == 1
-        return if (useBlackTheme && isNightMode) {
+        return if (isBlackTheme(context)) {
             Color.BLACK
         } else if (isColorOsPanel(context)) {
             // The neutral surface. The one of the platform is tinted by the wallpaper, and so are
@@ -351,6 +365,15 @@ object ShadeColors {
             panelColor(context, false)
         }
     }
+
+    private fun isBlackTheme(context: Context): Boolean =
+        isNight(context) &&
+            LineageSettings.Secure.getIntForUser(
+                context.contentResolver,
+                LineageSettings.Secure.BERRY_BLACK_THEME,
+                0,
+                UserHandle.USER_CURRENT,
+            ) == 1
 
     private fun notificationScrimStandard(context: Context): Int =
         ColorUtils.setAlphaComponent(

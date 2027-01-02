@@ -48,6 +48,30 @@ fun ContentScope.ShadePanelScrim(isTransparencyEnabled: Boolean, modifier: Modif
     )
 }
 
+/**
+ * The backdrop of Quick Settings in the style of HyperOS, which is dark in both themes. It fills
+ * the max size too. The ColorOS glass takes its place, as it is dark as well.
+ *
+ * @param withScrim whether it is instead of a scrim and not over one
+ */
+@Composable
+fun ContentScope.HyperOsBackdrop(
+    isTransparencyEnabled: Boolean,
+    withScrim: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val cosShadeGlass = rememberCosShadeGlass()
+    // Read configuration to invalidate on changes
+    LocalConfiguration.current
+    val color =
+        if (isTransparencyEnabled && cosShadeGlass) Color.Transparent
+        else
+            Color(
+                ShadeColors.hyperOsBackdrop(LocalContext.current, isTransparencyEnabled, withScrim)
+            )
+    Spacer(modifier.element(Shade.Elements.HyperOsBackdrop).fillMaxSize().background(color))
+}
+
 @Composable
 @ReadOnlyComposable
 private fun scrimColor(isTransparencyEnabled: Boolean): Color {

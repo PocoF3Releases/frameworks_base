@@ -51,6 +51,7 @@ fun TransitionBuilder.toQuickSettingsSceneTransition(durationScale: Double = 1.0
 
     fade(Notifications.Elements.HeadsUpPlaceholder)
     fade(Shade.Elements.BackgroundScrim)
+    fade(Shade.Elements.HyperOsBackdrop)
     fractionRange(end = .5f) { fade(QsHeaderImageElement) }
 
     // Ideally, we would want to have the BrightnessSlider start right off-screen and translate

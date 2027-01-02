@@ -208,11 +208,18 @@ fun rememberGlassShadeBlurRadius(): Float? {
     return radius.takeIf { liquidGlass && !isDarkGlass }
 }
 
-/** Gives [content] the dark theme while it lies on glass that is dark in both themes. */
+/**
+ * Gives [content] the dark theme while it lies on glass that is dark in both themes, or where it
+ * [isDark] anyway.
+ */
 @Composable
-fun GlassTheme(onGlass: Boolean = true, content: @Composable () -> Unit) {
+fun GlassTheme(
+    onGlass: Boolean = true,
+    isDark: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val isDarkGlass = rememberDarkGlass()
-    if (!onGlass || !isDarkGlass) {
+    if (!isDark && (!onGlass || !isDarkGlass)) {
         content()
         return
     }

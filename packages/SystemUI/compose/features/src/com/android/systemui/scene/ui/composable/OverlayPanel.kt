@@ -71,6 +71,7 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.OverlayPanel.Colors
 import com.android.systemui.scene.ui.composable.OverlayPanel.rememberPanelExpansionMotion
 import com.android.systemui.shade.ui.ShadeColors.shadePanel
+import com.android.systemui.shade.ui.composable.HyperOsBackdrop
 import com.android.systemui.shade.ui.composable.OverlayScrim
 import com.android.systemui.shared.Flags.enableSurfaceShadow
 import kotlin.math.min
@@ -101,6 +102,11 @@ fun ContentScope.OverlayPanel(
     /** The least space at the sides of the panel. It doesn't change how wide a panel is. */
     marginHorizontal: Dp = dimensionResource(R.dimen.overlay_panel_margin_horizontal),
     fillHeight: Boolean = false,
+    /**
+     * Whether the panel is on a dark backdrop over the whole screen in both themes, and has no
+     * background of its own.
+     */
+    isFullScreen: Boolean = false,
     /** Drawn on the background of the panel, below the header and the content. */
     backdrop: @Composable () -> Unit = {},
     header: @Composable () -> Unit,
@@ -124,9 +130,14 @@ fun ContentScope.OverlayPanel(
         blurSupported = enableTransparency,
         alpha = { glassAlpha() * (panelElement.currentAlpha() ?: 1f) },
         clipBottom = { panelBottom.floatValue },
+        isDark = isFullScreen,
     ) {
         Box(modifier) {
             OverlayScrim(showBackgroundColor = enableTransparency, onClicked = onScrimClicked)
+            if (isFullScreen) {
+                // The scrim is below it, which the panels of Dual Shade share.
+                HyperOsBackdrop(enableTransparency, withScrim = false)
+            }
 
             Box(
                 modifier = Modifier.fillMaxSize().then(panelMargins),
@@ -139,7 +150,8 @@ fun ContentScope.OverlayPanel(
                         (dimensions?.width ?: panelWidth(limitedToHalf && !isFullWidth)) +
                             extraWidth,
                     enableTransparency = enableTransparency,
-                    addShadow = addShadow,
+                    addShadow = addShadow && !isFullScreen,
+                    hasBackground = !isFullScreen,
                     fillWidth = fillWidth,
                     // Next to other content the panel stays as high as what is in it.
                     fillHeight = fillHeight && isFullWidth,
@@ -177,6 +189,7 @@ fun ContentScope.VerticalExpandContainer(
     },
     fillWidth: Boolean = false,
     fillHeight: Boolean = false,
+    hasBackground: Boolean = true,
     backdrop: @Composable () -> Unit = {},
     header: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit,
@@ -185,6 +198,7 @@ fun ContentScope.VerticalExpandContainer(
 
     Panel(
         enableTransparency = enableTransparency,
+        hasBackground = hasBackground,
         spec = panelSpec,
         modifier =
             Modifier.overscroll(verticalOverscrollEffect)
@@ -258,6 +272,7 @@ fun ContentScope.VerticalExpandContainer(
 @Composable
 private fun ContentScope.Panel(
     enableTransparency: Boolean,
+    hasBackground: Boolean,
     spec: VerticalExpandContainerSpec,
     modifier: Modifier = Modifier,
     backdrop: @Composable () -> Unit,
@@ -270,7 +285,7 @@ private fun ContentScope.Panel(
             modifier
                 .disableSwipesWhenScrolling()
                 .verticalExpandContainerBackground(
-                    if (enableTransparency && cosShadeGlass) Color.Transparent
+                    if (!hasBackground || enableTransparency && cosShadeGlass) Color.Transparent
                     else Colors.panelBackground(enableTransparency),
                     spec,
                 )
