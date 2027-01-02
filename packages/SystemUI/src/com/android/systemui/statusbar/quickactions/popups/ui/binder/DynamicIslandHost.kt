@@ -331,18 +331,16 @@ class DynamicIslandHost(
             // Camera on the left/right edge (landscape): dock the island to it in its own
             // window instead of centering it in the status bar, away from the camera.
             // With the landscape-top switch on, leave it in the status bar instead.
-            val keepOnTop =
-                with(DynamicIslandFeatureSettings) {
-                    islandResolver.readDynamicIslandFeatureEnabled(
-                        LANDSCAPE_TOP,
-                        defaultValue = true,
-                    )
-                }
             val sideEdge =
                 resolveDynamicIslandCutoutEdge(phoneStatusBarView)?.takeIf {
-                    !keepOnTop &&
-                        it.edge != DynamicIslandEdge.TOP &&
-                        phoneStatusBarView.display?.displayId == Display.DEFAULT_DISPLAY
+                    it.edge != DynamicIslandEdge.TOP &&
+                        phoneStatusBarView.display?.displayId == Display.DEFAULT_DISPLAY &&
+                        !with(DynamicIslandFeatureSettings) {
+                            islandResolver.readDynamicIslandFeatureEnabled(
+                                LANDSCAPE_TOP,
+                                defaultValue = true,
+                            )
+                        }
                 }
             islandEdgeState.value = sideEdge?.edge ?: DynamicIslandEdge.TOP
             if (sideEdge != null) {
