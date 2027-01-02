@@ -28,6 +28,7 @@
     <color name="settings_look_hyperos_accent">#4078EF</color>
     <color name="settings_look_hyperos_track">#33FFFFFF</color>
     <color name="settings_look_hyperos_secondary">#80FFFFFF</color>
+    <color name="settings_look_hyperos_section">#787E96</color>
     <color name="settings_look_hyperos_arrow">#66FFFFFF</color>
     <color name="settings_look_hyperos_search">#242424</color>
 </resources>

@@ -14,8 +14,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.preference.ListPreference
 import androidx.preference.Preference
+import androidx.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
 import com.android.settingslib.widget.SettingsLookRows
+import com.android.settingslib.widget.SettingsPreferenceGroupAdapter
 import com.android.settingslib.widget.theme.R as ThemeR
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -206,6 +208,29 @@ class SettingsLookTest {
 
         assertThat(row.minimumHeight).isLessThan(stockHeight)
         assertThat(own.minimumHeight).isEqualTo((100 * density).toInt())
+    }
+
+    /** PreferenceViewHolder puts back the background that a row was made with before each bind. */
+    @Test
+    fun adapter_rowsOfACardHaveNoCornersOfTheStockLookAfterEachBind() {
+        for (look in listOf(oneUi, hyperOs)) {
+            val screen = PreferenceManager(look).createPreferenceScreen(look)
+            repeat(3) { screen.addPreference(Preference(look).apply { title = "Row $it" }) }
+            val adapter = SettingsPreferenceGroupAdapter(screen)
+            val holder =
+                adapter.onCreateViewHolder(FrameLayout(look), adapter.getItemViewType(0))
+            val stock = look.getDrawable(ThemeR.drawable.settingslib_round_background_stateful)!!
+
+            for (position in listOf(0, 1, 2, 1)) {
+                adapter.onBindViewHolder(holder, position)
+
+                assertThat(holder.itemView.background)
+                    .isSameInstanceAs(
+                        holder.itemView.getTag(ThemeR.id.settingslib_look_background))
+                assertThat(holder.itemView.background.constantState)
+                    .isNotEqualTo(stock.constantState)
+            }
+        }
     }
 
     private fun row(look: Context, preference: Preference): View {

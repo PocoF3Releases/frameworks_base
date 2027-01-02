@@ -6,6 +6,7 @@
 package com.android.settingslib.widget
 
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -16,6 +17,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.preference.DialogPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
+import androidx.preference.PreferenceCategory
 import com.android.settingslib.look.R as LookR
 import com.android.settingslib.look.SettingsLook
 import com.android.settingslib.look.SettingsLookFont
@@ -76,16 +78,20 @@ object SettingsLookRows {
      * a layout with sizes of its own keeps them. All are lower limits: large text still grows a row.
      */
     @JvmStatic
-    fun adapt(row: View) {
+    @JvmOverloads
+    fun adapt(row: View, isFirstPage: Boolean = false) {
         val context = row.context
         if (SettingsLook.of(context) == SettingsLook.STOCK) return
-        if (row is DrawableStateLayout) {
-            row.setBackgroundResource(R.drawable.settingslib_look_background_stateful)
-        }
+        if (row is DrawableStateLayout) restoreBackground(row)
 
         val stockHeight = row.pixels(R.dimen.settingslib_expressive_space_large3)
         val height =
-            SettingsLook.sizeOf(context, LookR.attr.settingsLookRowMinHeight, stockHeight)
+            SettingsLook.sizeOf(
+                context,
+                if (isFirstPage) LookR.attr.settingsLookFirstPageRowMinHeight
+                else LookR.attr.settingsLookRowMinHeight,
+                stockHeight,
+            )
         if (row.minimumHeight == stockHeight) row.minimumHeight = height
         if (row is ViewGroup) {
             for (i in 0 until row.childCount) {
@@ -106,6 +112,19 @@ object SettingsLookRows {
         adaptIcon(row)
         addEnd(row)
         SettingsLookFont.applyTo(row)
+    }
+
+    /**
+     * Gives a [row] that knows its place in the card the background of the look. The rows of a card
+     * touch each other, so only the first and the last one may have corners.
+     */
+    internal fun restoreBackground(row: View) {
+        val background =
+            row.getTag(R.id.settingslib_look_background) as? Drawable
+                ?: row.context.getDrawable(R.drawable.settingslib_look_background_stateful)!!.also {
+                    row.setTag(R.id.settingslib_look_background, it)
+                }
+        if (row.background !== background) row.background = background
     }
 
     private fun adaptIcon(row: View) {
@@ -184,6 +203,7 @@ object SettingsLookRows {
     @JvmOverloads
     fun bind(row: View, preference: Preference, mayWrap: Boolean = false) {
         if (SettingsLook.of(row.context) == SettingsLook.STOCK) return
+        if (preference is PreferenceCategory) bindCategory(row, preference)
         val summary = row.findViewById<TextView>(android.R.id.summary) ?: return
         val kind = kindOf(preference)
         if (kind == RowKind.MENU && SettingsLook.of(row.context) == SettingsLook.ONE_UI) {
@@ -192,6 +212,22 @@ object SettingsLookRows {
                 row.context.getColorStateList(R.color.settingslib_look_accent_text))
         }
         showEnd(row, kind, summary, mayWrap)
+    }
+
+    /** A category without a title is only the gap between two cards. */
+    private fun bindCategory(row: View, category: PreferenceCategory) {
+        val title = row.findViewById<View>(android.R.id.title)?.parent as? View ?: return
+        val context = row.context
+        val isGap = category.title.isNullOrEmpty() && category.summary.isNullOrEmpty()
+        val top =
+            if (isGap) LookR.attr.settingsLookGroupGap else LookR.attr.settingsLookSectionPaddingTop
+        title.setPaddingRelative(
+            title.paddingStart,
+            SettingsLook.sizeOf(context, top, 0),
+            title.paddingEnd,
+            if (isGap) 0
+            else SettingsLook.sizeOf(context, LookR.attr.settingsLookSectionPaddingBottom, 0),
+        )
     }
 
     /** The same for a row of the first page. There all rows open a page and have one line. */

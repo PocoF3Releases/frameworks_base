@@ -29,6 +29,10 @@
     <attr name="settingsLookRowPadding" format="dimension" />
     <attr name="settingsLookRowPaddingVertical" format="dimension" />
     <attr name="settingsLookRowMinHeight" format="dimension" />
+    <!-- The same on the first page -->
+    <attr name="settingsLookFirstPageRowMinHeight" format="dimension" />
+    <!-- Above the first and below the last row of a card -->
+    <attr name="settingsLookCardPadding" format="dimension" />
 
     <attr name="settingsLookRowTextSize" format="dimension" />
     <attr name="settingsLookRowTextWeight" format="integer" />
@@ -70,6 +74,10 @@
     <attr name="settingsLookSectionTextSize" format="dimension" />
     <attr name="settingsLookSectionTextWeight" format="integer" />
     <attr name="settingsLookSectionPadding" format="dimension" />
+    <attr name="settingsLookSectionTextColor" format="color" />
+    <!-- From the card above to the title, and from there to its own card -->
+    <attr name="settingsLookSectionPaddingTop" format="dimension" />
+    <attr name="settingsLookSectionPaddingBottom" format="dimension" />
 
     <!-- The search field of the first page -->
     <attr name="settingsLookSearchHeight" format="dimension" />
@@ -95,4 +103,18 @@
     <attr name="settingsLookDialogButtonSpacing" format="dimension" />
     <!-- With more buttons than this they are stacked. -->
     <attr name="settingsLookDialogButtonsInRow" format="integer" />
+    <attr name="settingsLookDialogButtonHeight" format="dimension" />
+    <!-- From the buttons to the edge of the dialog, at the sides and below -->
+    <attr name="settingsLookDialogButtonSide" format="dimension" />
+    <attr name="settingsLookDialogButtonBottom" format="dimension" />
+    <!-- From the dialog to the bottom of the page -->
+    <attr name="settingsLookDialogMarginBottom" format="dimension" />
+    <attr name="settingsLookDialogButtons" format="enum">
+        <!-- All are filled, the main one with the accent color -->
+        <enum name="filled" value="0" />
+        <!-- All are filled with gray, and the text of the main one has the accent color -->
+        <enum name="tonal" value="1" />
+        <!-- Only text, with a line between them -->
+        <enum name="text" value="2" />
+    </attr>
 </resources>

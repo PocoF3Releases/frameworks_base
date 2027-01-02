@@ -229,17 +229,22 @@ open class SettingsPreferenceGroupAdapter @JvmOverloads constructor(
         val drawableStateLayout = holder.itemView as? DrawableStateLayout
         if (position < mItemPositionStates.size &&
                 drawableStateLayout != null && mItemPositionStates[position] != 0) {
-            if (v.background == null) {
+            if (SettingsLook.of(v.context) != SettingsLook.STOCK) {
+                // Each bind brings back the background that the row was inflated with.
+                SettingsLookRows.restoreBackground(v)
+            } else if (v.background == null) {
                 // Make sure the stateful drawable is set for expressive UI
-                v.setBackgroundResource(
-                    if (SettingsLook.of(v.context) == SettingsLook.STOCK) {
-                        R.drawable.settingslib_round_background_stateful
-                    } else {
-                        R.drawable.settingslib_look_background_stateful
-                    }
-                )
+                v.setBackgroundResource(R.drawable.settingslib_round_background_stateful)
             }
 
+            val iconFrame =
+                holder.findViewById(androidx.preference.R.id.icon_frame)
+                    ?: holder.findViewById(android.R.id.icon_frame)
+            val hasIconSpace = iconFrame != null && iconFrame.visibility != View.GONE
+            drawableStateLayout.extraDrawableState =
+                stateSetOf(mItemPositionStates[position], hasIconSpace)
+
+            // After the state, as the padding can depend on it.
             val background = v.background
             if (background != null) {
                 val backgroundPadding = Rect()
@@ -255,12 +260,6 @@ open class SettingsPreferenceGroupAdapter @JvmOverloads constructor(
                     backgroundPadding.bottom,
                 )
             }
-            val iconFrame =
-                holder.findViewById(androidx.preference.R.id.icon_frame)
-                    ?: holder.findViewById(android.R.id.icon_frame)
-            val hasIconSpace = iconFrame != null && iconFrame.visibility != View.GONE
-            drawableStateLayout.extraDrawableState =
-                stateSetOf(mItemPositionStates[position], hasIconSpace)
         } else { // Handle the background of the preferences that are group divider
             val backgroundRes = getRoundCornerDrawableRes(position, isSelected = false)
             val (paddingStart, paddingEnd) = getStartEndPadding(position)

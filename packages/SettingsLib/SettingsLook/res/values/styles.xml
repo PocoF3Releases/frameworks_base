@@ -8,12 +8,14 @@
          called Gray have the colors of that system. Without them it has those of the wallpaper. -->
     <style name="ThemeOverlay.SettingsLook.ColorOs" parent="">
         <item name="settingsLook">2</item>
-        <item name="settingsLookCorner">12dp</item>
+        <item name="settingsLookCorner">18dp</item>
         <item name="settingsLookSideMargin">16dp</item>
-        <item name="settingsLookGroupGap">12dp</item>
+        <item name="settingsLookGroupGap">16dp</item>
         <item name="settingsLookRowPadding">32dp</item>
-        <item name="settingsLookRowPaddingVertical">14dp</item>
-        <item name="settingsLookRowMinHeight">60dp</item>
+        <item name="settingsLookRowPaddingVertical">10dp</item>
+        <item name="settingsLookRowMinHeight">48dp</item>
+        <item name="settingsLookFirstPageRowMinHeight">52dp</item>
+        <item name="settingsLookCardPadding">2dp</item>
         <item name="settingsLookDividerHeight">0.33dp</item>
         <item name="settingsLookDividerStartWithIcon">72dp</item>
         <item name="settingsLookSwitchWidth">44dp</item>
@@ -39,6 +41,8 @@
         <item name="settingsLookSectionTextSize">14sp</item>
         <item name="settingsLookSectionTextWeight">500</item>
         <item name="settingsLookSectionPadding">16dp</item>
+        <item name="settingsLookSectionPaddingTop">24dp</item>
+        <item name="settingsLookSectionPaddingBottom">6dp</item>
         <item name="settingsLookSearchHeight">40dp</item>
         <item name="settingsLookSearchColor">?attr/settingsLookCardColor</item>
         <item name="settingsLookSliderHeight">20dp</item>
@@ -49,12 +53,14 @@
         <item name="settingsLook">7</item>
         <item name="settingsLookCorner">26dp</item>
         <item name="settingsLookSideMargin">10dp</item>
-        <item name="settingsLookGroupGap">14dp</item>
+        <item name="settingsLookGroupGap">20dp</item>
         <item name="settingsLookRowPadding">26dp</item>
         <item name="settingsLookRowPaddingVertical">12dp</item>
         <item name="settingsLookRowMinHeight">52dp</item>
+        <item name="settingsLookFirstPageRowMinHeight">52dp</item>
+        <item name="settingsLookCardPadding">0dp</item>
         <item name="settingsLookDividerHeight">1dp</item>
-        <item name="settingsLookDividerStartWithIcon">66dp</item>
+        <item name="settingsLookDividerStartWithIcon">74dp</item>
         <item name="settingsLookSwitchWidth">32dp</item>
         <item name="settingsLookSwitchHeight">20dp</item>
         <item name="settingsLookSwitchThumb">16dp</item>
@@ -62,7 +68,7 @@
         <item name="settingsLookRowTextSize">17sp</item>
         <item name="settingsLookRowTextWeight">400</item>
         <item name="settingsLookSummaryTextSize">12sp</item>
-        <item name="settingsLookIconSize">26dp</item>
+        <item name="settingsLookIconSize">28dp</item>
         <item name="settingsLookValueAtEnd">false</item>
         <item name="settingsLookHeaderHeight">0dp</item>
         <item name="settingsLookHeaderProportion">@dimen/settings_look_oneui_header</item>
@@ -76,6 +82,8 @@
         <item name="settingsLookSectionTextSize">13sp</item>
         <item name="settingsLookSectionTextWeight">600</item>
         <item name="settingsLookSectionPadding">16dp</item>
+        <item name="settingsLookSectionPaddingTop">18dp</item>
+        <item name="settingsLookSectionPaddingBottom">8dp</item>
         <item name="settingsLookSearchHeight">52dp</item>
         <item name="settingsLookSearchColor">?attr/settingsLookCardColor</item>
         <item name="settingsLookSliderHeight">14dp</item>
@@ -90,6 +98,8 @@
         <item name="settingsLookRowPadding">28dp</item>
         <item name="settingsLookRowPaddingVertical">14dp</item>
         <item name="settingsLookRowMinHeight">56dp</item>
+        <item name="settingsLookFirstPageRowMinHeight">56dp</item>
+        <item name="settingsLookCardPadding">0dp</item>
         <item name="settingsLookDividerHeight">1px</item>
         <item name="settingsLookDividerStartWithIcon">72dp</item>
         <item name="settingsLookDividerColor">@android:color/transparent</item>
@@ -116,6 +126,8 @@
         <item name="settingsLookSectionTextSize">14sp</item>
         <item name="settingsLookSectionTextWeight">600</item>
         <item name="settingsLookSectionPadding">16dp</item>
+        <item name="settingsLookSectionPaddingTop">20dp</item>
+        <item name="settingsLookSectionPaddingBottom">7dp</item>
         <item name="settingsLookSearchHeight">44dp</item>
         <item name="settingsLookSearchColor">?attr/settingsLookCardColor</item>
         <item name="settingsLookSliderHeight">28dp</item>
@@ -126,16 +138,21 @@
          com.android.internal.app.AlertDialogStyle, which has the dialogs of the system. -->
     <style name="ThemeOverlay.SettingsLook.Dialog.ColorOs" parent="">
         <item name="settingsLookDialog">2</item>
-        <item name="settingsLookDialogCorner">22dp</item>
+        <item name="settingsLookDialogCorner">32dp</item>
         <item name="settingsLookDialogMargin">16dp</item>
         <item name="settingsLookDialogAtBottom">true</item>
         <item name="settingsLookDialogCentered">true</item>
         <item name="settingsLookDialogTitleSize">18sp</item>
         <item name="settingsLookDialogMessageSize">13sp</item>
         <item name="settingsLookDialogButtonSize">16sp</item>
-        <item name="settingsLookDialogButtonCorner">25dp</item>
+        <item name="settingsLookDialogButtonCorner">22dp</item>
         <item name="settingsLookDialogButtonSpacing">8dp</item>
         <item name="settingsLookDialogButtonsInRow">2</item>
+        <item name="settingsLookDialogButtonHeight">44dp</item>
+        <item name="settingsLookDialogButtonSide">16dp</item>
+        <item name="settingsLookDialogButtonBottom">16dp</item>
+        <item name="settingsLookDialogMarginBottom">8dp</item>
+        <item name="settingsLookDialogButtons">tonal</item>
     </style>
 
     <style name="ThemeOverlay.SettingsLook.Dialog.OneUi" parent="">
@@ -147,9 +164,14 @@
         <item name="settingsLookDialogTitleSize">17sp</item>
         <item name="settingsLookDialogMessageSize">14sp</item>
         <item name="settingsLookDialogButtonSize">17sp</item>
-        <item name="settingsLookDialogButtonCorner">25dp</item>
+        <item name="settingsLookDialogButtonCorner">24dp</item>
         <item name="settingsLookDialogButtonSpacing">8dp</item>
         <item name="settingsLookDialogButtonsInRow">3</item>
+        <item name="settingsLookDialogButtonHeight">48dp</item>
+        <item name="settingsLookDialogButtonSide">24dp</item>
+        <item name="settingsLookDialogButtonBottom">20dp</item>
+        <item name="settingsLookDialogMarginBottom">8dp</item>
+        <item name="settingsLookDialogButtons">text</item>
     </style>
 
     <style name="ThemeOverlay.SettingsLook.Dialog.HyperOs" parent="">
@@ -164,6 +186,11 @@
         <item name="settingsLookDialogButtonCorner">16dp</item>
         <item name="settingsLookDialogButtonSpacing">12dp</item>
         <item name="settingsLookDialogButtonsInRow">2</item>
+        <item name="settingsLookDialogButtonHeight">50dp</item>
+        <item name="settingsLookDialogButtonSide">24dp</item>
+        <item name="settingsLookDialogButtonBottom">24dp</item>
+        <item name="settingsLookDialogMarginBottom">12dp</item>
+        <item name="settingsLookDialogButtons">filled</item>
     </style>
 
     <style name="ThemeOverlay.SettingsLook.ColorOs.Gray" parent="">
@@ -211,6 +238,7 @@
         <item name="settingsLookAccentColor">@color/settings_look_hyperos_accent</item>
         <item name="settingsLookTrackColor">@color/settings_look_hyperos_track</item>
         <item name="settingsLookSecondaryTextColor">@color/settings_look_hyperos_secondary</item>
+        <item name="settingsLookSectionTextColor">@color/settings_look_hyperos_section</item>
         <item name="settingsLookArrowColor">@color/settings_look_hyperos_arrow</item>
         <item name="settingsLookSearchColor">@color/settings_look_hyperos_search</item>
         <item name="settingsLookOnAccentColor">@android:color/white</item>

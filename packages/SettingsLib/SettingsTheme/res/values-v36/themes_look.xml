@@ -15,6 +15,7 @@
         <item name="settingsLookOnAccentColor">@color/settingslib_materialColorOnPrimary</item>
         <item name="settingsLookTrackColor">@color/settingslib_materialColorOutlineVariant</item>
         <item name="settingsLookSecondaryTextColor">@color/settingslib_text_color_secondary</item>
+        <item name="settingsLookSectionTextColor">?attr/settingsLookSecondaryTextColor</item>
         <item name="settingsLookArrowColor">@color/settingslib_materialColorOutline</item>
         <item name="android:colorAccent">?attr/settingsLookAccentColor</item>
         <item name="colorAccent">?attr/settingsLookAccentColor</item>
@@ -25,7 +26,7 @@
         <item name="android:textAppearanceListItem">@style/TextAppearance.SettingsLook.Title</item>
         <item name="android:textAppearanceListItemSecondary">@style/TextAppearance.SettingsLook.Summary</item>
         <item name="preferenceCategoryTitleTextAppearance">@style/TextAppearance.SettingsLook.Section</item>
-        <item name="preferenceCategoryTitleTextColor">?attr/settingsLookSecondaryTextColor</item>
+        <item name="preferenceCategoryTitleTextColor">?attr/settingsLookSectionTextColor</item>
         <item name="expressivePreferenceCategoryTheme">@style/ExpressivePreferenceCategoryTheme.Look</item>
 
         <item name="android:listPreferredItemPaddingStart">?attr/settingsLookSideMargin</item>
@@ -59,14 +60,21 @@
     <style name="TextAppearance.SettingsLook.Section" parent="@style/TextAppearance.CategoryTitle.SettingsLib">
         <item name="android:textSize">?attr/settingsLookSectionTextSize</item>
         <item name="android:textFontWeight">?attr/settingsLookSectionTextWeight</item>
-        <item name="android:textColor">?attr/settingsLookSecondaryTextColor</item>
+        <item name="android:textColor">?attr/settingsLookSectionTextColor</item>
     </style>
 
     <style name="ExpressivePreferenceCategoryTheme.Look">
+        <item name="expressivePreferenceCategoryRootLayoutStyle">@style/ExpressivePreferenceCategoryRootLayoutStyle.Look</item>
         <item name="expressivePreferenceCategoryRelativeLayoutStyle">@style/ExpressivePreferenceCategoryRelativeLayoutStyle.Look</item>
     </style>
 
+    <style name="ExpressivePreferenceCategoryRootLayoutStyle.Look">
+        <item name="android:paddingTop">0dp</item>
+    </style>
+
     <style name="ExpressivePreferenceCategoryRelativeLayoutStyle.Look">
+        <item name="android:paddingTop">?attr/settingsLookSectionPaddingTop</item>
+        <item name="android:paddingBottom">?attr/settingsLookSectionPaddingBottom</item>
         <item name="android:paddingStart">?attr/settingsLookSectionPadding</item>
         <item name="android:paddingEnd">?attr/settingsLookSectionPadding</item>
     </style>
@@ -111,7 +119,7 @@
         <item name="android:textFontWeight">600</item>
         <item name="android:textColor">@color/settingslib_look_dialog_button_text</item>
         <item name="android:minWidth">0dp</item>
-        <item name="android:minHeight">50dp</item>
+        <item name="android:minHeight">?attr/settingsLookDialogButtonHeight</item>
         <item name="android:paddingHorizontal">12dp</item>
         <item name="android:paddingVertical">4dp</item>
         <item name="android:stateListAnimator">@null</item>

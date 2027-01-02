@@ -122,10 +122,10 @@
             android:layout_height="wrap_content"
             android:layoutDirection="locale"
             android:orientation="horizontal"
-            android:paddingStart="?attr/dialogPreferredPadding"
+            android:paddingStart="?attr/settingsLookDialogButtonSide"
             android:paddingTop="16dp"
-            android:paddingEnd="?attr/dialogPreferredPadding"
-            android:paddingBottom="20dp">
+            android:paddingEnd="?attr/settingsLookDialogButtonSide"
+            android:paddingBottom="?attr/settingsLookDialogButtonBottom">
 
             <Button
                 android:id="@android:id/button3"

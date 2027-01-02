@@ -302,7 +302,7 @@ abstract class SettingsBasePreferenceFragment : PreferenceFragmentCompat() {
         /**
          * The space below a row in a look, or null where it is the stock one. The rows of a card
          * touch each other. A category without a title is as high as the gap between two cards of
-         * the stock look, so only the rest is missing there.
+         * the stock look if it has the layout for that, so only the rest is missing there.
          */
         private fun getLookSpacing(
             view: View,
@@ -313,9 +313,12 @@ abstract class SettingsBasePreferenceFragment : PreferenceFragmentCompat() {
             val stockGap =
                 view.resources.getDimensionPixelSize(R.dimen.settingslib_expressive_space_extrasmall6)
             val gap = SettingsLook.sizeOf(view.context, LookR.attr.settingsLookGroupGap, stockGap)
+            val item = (adapter as? PreferenceGroupAdapter)?.getItem(position)
             return when {
-                (adapter as? PreferenceGroupAdapter)?.getItem(position) is PreferenceCategory ->
-                    (gap - stockGap).coerceAtLeast(0)
+                // The space around a title is in its row.
+                item is PreferenceCategory ->
+                    if (view.findViewById<View>(android.R.id.title) != null) 0
+                    else (gap - stockGap).coerceAtLeast(0)
                 adapter !is SettingsPreferenceGroupAdapter -> 0
                 adapter.isFollowedByCard(position) -> gap
                 adapter.isInCard(position) -> 0
