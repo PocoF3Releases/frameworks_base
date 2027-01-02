@@ -52,10 +52,12 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.qs.flags.QsDetailedView
+import com.android.systemui.qs.submenu.StyledSubmenus
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.user.domain.interactor.HeadlessSystemUserMode
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
+import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -95,6 +97,7 @@ constructor(
     private val bluetoothDetailsContentManagerFactory: BluetoothDetailsContentManager.Factory,
     private val headlessSystemUserMode: HeadlessSystemUserMode,
     private val selectedUserInteractor: SelectedUserInteractor,
+    private val styledSubmenus: Lazy<StyledSubmenus>,
 ) {
 
     var title by mutableStateOf("")
@@ -145,6 +148,13 @@ constructor(
 
         job =
             coroutineScope.launch(context = mainDispatcher) {
+                if (
+                    styledSubmenus
+                        .get()
+                        .showBluetooth(this@BluetoothDetailsContentViewModel, expandable)
+                ) {
+                    return@launch
+                }
                 val detailsUIState = createInitialDetailsUIState()
                 val dialogDelegate = createBluetoothTileDialog()
                 val dialog = dialogDelegate.createDialog()

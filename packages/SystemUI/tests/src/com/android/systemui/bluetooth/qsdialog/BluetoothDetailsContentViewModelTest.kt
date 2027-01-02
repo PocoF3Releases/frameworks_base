@@ -36,6 +36,7 @@ import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.qs.flags.QsDetailedView
+import com.android.systemui.qs.submenu.mockStyledSubmenus
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.testKosmos
 import com.android.systemui.user.domain.interactor.HeadlessSystemUserModeFake
@@ -165,6 +166,7 @@ class BluetoothDetailsContentViewModelTest(flags: FlagsParameterization) : Sysui
                 bluetoothDetailsContentManagerFactory,
                 fakeHeadlessSystemUserMode,
                 kosmos.selectedUserInteractor,
+                { kosmos.mockStyledSubmenus },
             )
         whenever(deviceItemInteractor.deviceItemUpdate).thenReturn(MutableSharedFlow())
         whenever(deviceItemInteractor.deviceItemUpdateRequest)
