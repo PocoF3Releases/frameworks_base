@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
@@ -240,12 +241,11 @@ fun ContentScope.VerticalExpandContainer(
                             }
                         }
 
-                        // Make sure that this layout node has the same size as at rest.
-                        val widthAtRest = lookaheadSize.width
-                        val fixedWidthConstraints =
-                            constraints.copy(minWidth = widthAtRest, maxWidth = widthAtRest)
-                        measurable.measure(fixedWidthConstraints).run {
-                            layout(width, height) { place(IntOffset.Zero) }
+                        // Make sure that the content has the same constraints as at rest.
+                        measurable.measure(lookaheadConstraints).run {
+                            layout(width, constraints.constrainHeight(height)) {
+                                place(IntOffset.Zero)
+                            }
                         }
                     }
             ) {
