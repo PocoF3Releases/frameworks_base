@@ -115,6 +115,7 @@ import com.android.systemui.shade.ui.composable.ShadePanelScrim
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
+import com.android.systemui.style.rememberShadeFrame
 import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -175,10 +176,12 @@ constructor(
         LaunchedEffectWithLifecycle(key1 = Unit) { viewModel.detectShadeModeChanges() }
 
         val modularPanel = rememberModularQsPanel(modularQsPanelFactory)
+        val shadeFrame = rememberShadeFrame()
         ShadeGlass(
             viewModel.isTransparencyEnabled,
             alpha = { contentAlpha },
-            isDark = modularPanel?.isFullScreen == true,
+            // With a frame it is one shade with the notifications, on the same backdrop.
+            isDark = modularPanel?.isFullScreen == true || shadeFrame != null,
         ) {
             RemixQsTheme(modularQsPanelFactory.remixQsInteractor) {
                 QuickSettingsScene(

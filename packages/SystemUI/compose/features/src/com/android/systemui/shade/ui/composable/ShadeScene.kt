@@ -177,6 +177,7 @@ import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.stack.rememberColorOsPile
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
+import com.android.systemui.style.rememberShadeFrame
 import dagger.Lazy
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -249,7 +250,7 @@ constructor(
             }
         val animatedBlurRadiusPxState: Float by
             animateFloatAsState(targetValue = targetBlur, label = "Shade-blurRadius")
-        ShadeGlass(viewModel.isTransparencyEnabled) {
+        ShadeGlass(viewModel.isTransparencyEnabled, isDark = rememberShadeFrame() != null) {
             // The blur regions of the glass do not follow the blur the content gets under the
             // bouncer.
             GlassFade({ if (targetBlur > 0f || animatedBlurRadiusPxState > 0f) 0f else 1f }) {

@@ -83,6 +83,7 @@ import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.shade.ui.composable.CosShadeGlass
 import com.android.systemui.statusbar.notification.stack.ui.viewbinder.SharedNotificationContainerBinderNotifier
+import com.android.systemui.style.rememberShadeFrame
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -153,7 +154,11 @@ private fun NavigationBarOnShade(
     viewModel: SceneContainerViewModel,
     state: SceneTransitionLayoutState,
 ) {
-    val isLight = rememberShadeBackgroundLight(viewModel.isShadeBlurSupported)
+    // The panel of Quick Settings has no frame of a style.
+    val isPanel by
+        remember(state) { derivedStateOf { Overlays.QuickSettingsShade in state.currentOverlays } }
+    val isFramed = rememberShadeFrame() != null && !isPanel
+    val isLight = rememberShadeBackgroundLight(viewModel.isShadeBlurSupported, isFramed)
     val displayId = LocalView.current.display?.displayId ?: return
     val isOnShade by
         remember(state) {

@@ -106,6 +106,13 @@ object ShadeColors {
     private fun glassShade(context: Context, blurSupported: Boolean): Boolean =
         blurSupported && LiquidGlass.isEnabled(context)
 
+    /**
+     * Whether Liquid Glass or a shade color style that the user picked colors the panel. They go
+     * before the colors that a system style has for it.
+     */
+    fun hasOwnPanel(context: Context, blurSupported: Boolean): Boolean =
+        glassShade(context, blurSupported) || style(context) != Style.AOSP
+
     /** Whether the Liquid Glass shade is dark: in the dark theme, and in both with dark glass. */
     private fun isGlassNight(context: Context): Boolean =
         isNight(context) ||

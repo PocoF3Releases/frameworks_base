@@ -26,6 +26,7 @@ import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.notifications.ui.composable.NotificationsShade
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 import com.android.systemui.shade.ui.composable.OverlayScrim
+import com.android.systemui.shade.ui.composable.ShadeFrameElements
 import kotlin.time.Duration.Companion.milliseconds
 
 fun TransitionBuilder.toNotificationsShadeTransition(
@@ -44,12 +45,18 @@ fun TransitionBuilder.toNotificationsShadeTransition(
     verticalContainerReveal(NotificationsShade.Elements.Panel, shadeExpansionMotion, revealHaptics)
 
     fractionRange(start = .1f, end = 0.2f) { fade(NotificationsShade.Elements.StatusBar) }
-    fractionRange(start = .25f, end = 0.33f) { fade(LockscreenElementKeys.Clock.Small) }
+    fractionRange(start = .25f, end = 0.33f) {
+        fade(LockscreenElementKeys.Clock.Small)
+        fade(ShadeFrameElements.Header)
+    }
     fractionRange(start = .33f, end = 0.5f) {
         fade(Notifications.Elements.StackPlaceholder)
         fade(Notifications.Elements.EmptyShadeContent)
     }
-    fractionRange(end = .5f) { fade(OverlayScrim.Elements.Scrim) }
+    fractionRange(end = .5f) {
+        fade(OverlayScrim.Elements.Scrim)
+        fade(ShadeFrameElements.Backdrop)
+    }
 }
 
 private val DefaultDuration = 300.milliseconds
@@ -58,6 +65,8 @@ fun TransitionBuilder.toNotificationsShadeTransition(durationScale: Double = 1.0
     spec = tween(durationMillis = (DefaultFadeDuration * durationScale).inWholeMilliseconds.toInt())
     sharedElement(Notifications.Elements.StackPlaceholder, enabled = true)
     fade(NotificationsShade.Elements.Panel)
+    fade(ShadeFrameElements.Backdrop)
+    fade(ShadeFrameElements.Header)
     fade(NotificationsShade.Elements.StatusBar)
     fade(LockscreenElementKeys.Clock.Small)
     fade(Notifications.Elements.StackPlaceholder)

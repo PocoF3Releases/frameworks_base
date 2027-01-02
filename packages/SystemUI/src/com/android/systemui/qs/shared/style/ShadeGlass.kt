@@ -111,15 +111,16 @@ fun ShadeGlass(
  * Whether the shade has a light background, from outside of its [ShadeGlass].
  *
  * @param blurSupported whether the shade can blur, which it is opaque and follows the theme without
+ * @param isDark whether the shade is dark in both themes without glass as well
  */
 @Composable
-fun rememberShadeBackgroundLight(blurSupported: Boolean): Boolean {
+fun rememberShadeBackgroundLight(blurSupported: Boolean, isDark: Boolean = false): Boolean {
     // Read them all on every composition: skipping one behind && or || moves the slots of the rest.
     val isDarkTheme = rememberSystemDarkTheme()
     val isDarkGlass = rememberDarkGlass()
     val shadeBlur = rememberShadeBlur()
     val isFlat = ShadeColors.isNothingFlatPanel(LocalContext.current)
-    return !isDarkTheme && !(isDarkGlass && shadeBlur && blurSupported && !isFlat)
+    return !isDarkTheme && !isDark && !(isDarkGlass && shadeBlur && blurSupported && !isFlat)
 }
 
 /** Whether the theme around is the light one, whose glass is light with dark content on it. */

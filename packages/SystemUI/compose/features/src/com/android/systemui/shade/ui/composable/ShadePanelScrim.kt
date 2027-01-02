@@ -28,11 +28,13 @@ import androidx.compose.ui.platform.LocalContext
 import com.android.compose.animation.scene.ContentScope
 import com.android.systemui.qs.shared.style.rememberCosShadeGlass
 import com.android.systemui.shade.ui.ShadeColors
+import com.android.systemui.style.rememberShadeFrame
 
 /** Scrim for QS/Shade, this will fill the max size, so it should be inside a Box like layout. */
 @Composable
 fun ContentScope.ShadePanelScrim(isTransparencyEnabled: Boolean, modifier: Modifier = Modifier) {
     val cosShadeGlass = rememberCosShadeGlass()
+    val frame = rememberShadeFrame()
     // This is the background for the whole scene, as the elements don't necessarily provide
     // a background that extends to the edges.
     Spacer(
@@ -43,6 +45,8 @@ fun ContentScope.ShadePanelScrim(isTransparencyEnabled: Boolean, modifier: Modif
                 .background(
                     // The ColorOS glass is behind the scene, see CosShadeGlass.
                     if (isTransparencyEnabled && cosShadeGlass) Color.Transparent
+                    else if (frame != null)
+                        shadeFrameColor(frame, isTransparencyEnabled, withScrim = true)
                     else scrimColor(isTransparencyEnabled)
                 )
     )

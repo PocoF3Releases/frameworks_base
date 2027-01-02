@@ -119,6 +119,7 @@ import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrol
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationTransitionThresholds.EXPANSION_FOR_MAX_SCRIM_ALPHA
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
+import com.android.systemui.style.rememberShadeFrame
 import kotlin.math.max
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -669,12 +670,15 @@ fun ContentScope.NestedScrollingNotificationPanel(
         background = {
             // NotificationPanel background
             val colorOsShade = rememberColorOsShade()
+            val frame = rememberShadeFrame()
             val shadeBlur = rememberShadeBlur()
             val scrimBackgroundColor =
                 when {
                     shadeGlassOn -> shadeNotificationTint()
                     // No seam in the glass of the ColorOS shade.
                     colorOsShade && shadeBlur -> Color.Transparent
+                    // The cards lie right on the backdrop.
+                    frame != null -> Color.Transparent
                     else -> {
                         // Read the configuration to follow theme changes.
                         LocalConfiguration.current

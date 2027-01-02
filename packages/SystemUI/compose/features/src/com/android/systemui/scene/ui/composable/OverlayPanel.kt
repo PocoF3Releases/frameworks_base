@@ -36,6 +36,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,9 +72,10 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.OverlayPanel.Colors
 import com.android.systemui.scene.ui.composable.OverlayPanel.rememberPanelExpansionMotion
 import com.android.systemui.shade.ui.ShadeColors.shadePanel
-import com.android.systemui.shade.ui.composable.HyperOsBackdrop
 import com.android.systemui.shade.ui.composable.OverlayScrim
+import com.android.systemui.shade.ui.composable.ShadeFrameBackdrop
 import com.android.systemui.shared.Flags.enableSurfaceShadow
+import com.android.systemui.style.ShadeFrame
 import kotlin.math.min
 
 /** Renders a lightweight, vertically-expandable UI container, as an overlay. */
@@ -103,10 +105,10 @@ fun ContentScope.OverlayPanel(
     marginHorizontal: Dp = dimensionResource(R.dimen.overlay_panel_margin_horizontal),
     fillHeight: Boolean = false,
     /**
-     * Whether the panel is on a dark backdrop over the whole screen in both themes, and has no
-     * background of its own.
+     * The frame of a style around the panel. The panel is then on a backdrop over the whole screen,
+     * which is dark in both themes, and has no background of its own.
      */
-    isFullScreen: Boolean = false,
+    frame: ShadeFrame? = null,
     /** Drawn on the background of the panel, below the header and the content. */
     backdrop: @Composable () -> Unit = {},
     header: @Composable () -> Unit,
@@ -130,14 +132,12 @@ fun ContentScope.OverlayPanel(
         blurSupported = enableTransparency,
         alpha = { glassAlpha() * (panelElement.currentAlpha() ?: 1f) },
         clipBottom = { panelBottom.floatValue },
-        isDark = isFullScreen,
+        isDark = frame != null,
     ) {
         Box(modifier) {
             OverlayScrim(showBackgroundColor = enableTransparency, onClicked = onScrimClicked)
-            if (isFullScreen) {
-                // The scrim is below it, which the panels of Dual Shade share.
-                HyperOsBackdrop(enableTransparency, withScrim = false)
-            }
+            // The scrim is below it, which the panels of Dual Shade share.
+            frame?.let { ShadeFrameBackdrop(it, enableTransparency) }
 
             Box(
                 modifier = Modifier.fillMaxSize().then(panelMargins),
@@ -150,8 +150,10 @@ fun ContentScope.OverlayPanel(
                         (dimensions?.width ?: panelWidth(limitedToHalf && !isFullWidth)) +
                             extraWidth,
                     enableTransparency = enableTransparency,
-                    addShadow = addShadow && !isFullScreen,
-                    hasBackground = !isFullScreen,
+                    addShadow = addShadow && frame == null,
+                    hasBackground = frame == null,
+                    // There is no panel to tap beside, as the whole screen looks the same.
+                    onTap = onScrimClicked.takeIf { frame != null },
                     fillWidth = fillWidth,
                     // Next to other content the panel stays as high as what is in it.
                     fillHeight = fillHeight && isFullWidth,
@@ -190,6 +192,7 @@ fun ContentScope.VerticalExpandContainer(
     fillWidth: Boolean = false,
     fillHeight: Boolean = false,
     hasBackground: Boolean = true,
+    onTap: (() -> Unit)? = null,
     backdrop: @Composable () -> Unit = {},
     header: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit,
@@ -199,6 +202,7 @@ fun ContentScope.VerticalExpandContainer(
     Panel(
         enableTransparency = enableTransparency,
         hasBackground = hasBackground,
+        onTap = onTap,
         spec = panelSpec,
         modifier =
             Modifier.overscroll(verticalOverscrollEffect)
@@ -273,6 +277,7 @@ fun ContentScope.VerticalExpandContainer(
 private fun ContentScope.Panel(
     enableTransparency: Boolean,
     hasBackground: Boolean,
+    onTap: (() -> Unit)?,
     spec: VerticalExpandContainerSpec,
     modifier: Modifier = Modifier,
     backdrop: @Composable () -> Unit,
@@ -289,7 +294,7 @@ private fun ContentScope.Panel(
                     else Colors.panelBackground(enableTransparency),
                     spec,
                 )
-                .consumePanelTaps()
+                .consumePanelTaps(onTap)
     ) {
         Box(Modifier.matchParentSize()) { backdrop() }
         Column {
@@ -299,7 +304,12 @@ private fun ContentScope.Panel(
     }
 }
 
-private fun Modifier.consumePanelTaps(): Modifier = this.pointerInput(Unit) { detectTapGestures() }
+/** Keeps taps on the panel from what is behind it, and hands them to [onTap] if there is one. */
+@Composable
+private fun Modifier.consumePanelTaps(onTap: (() -> Unit)?): Modifier {
+    val currentOnTap by rememberUpdatedState(onTap)
+    return this.pointerInput(Unit) { detectTapGestures { currentOnTap?.invoke() } }
+}
 
 /**
  * The width of a panel at the side of the screen. In [limitedToHalf] it is the same at both sides,
