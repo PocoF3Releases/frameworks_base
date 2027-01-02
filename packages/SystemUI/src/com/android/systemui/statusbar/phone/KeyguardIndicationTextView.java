@@ -21,13 +21,16 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.content.Context;
+import android.graphics.Typeface;
 import android.graphics.drawable.AnimatedVectorDrawable;
 import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.animation.PathInterpolator;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.StyleRes;
 import androidx.core.graphics.ColorUtils;
 
@@ -59,6 +62,11 @@ public class KeyguardIndicationTextView extends DoubleShadowTextView {
     private KeyguardIndication mKeyguardIndicationInfo;
 
     private Animator mLastAnimator;
+
+    @Nullable
+    private Typeface mLookTypeface;
+    private float mLookSize;
+    private float mLookOpacity = 1f;
 
     public void setSuppressVisibility(boolean suppress) {
         mSuppressVisibility = suppress;
@@ -261,6 +269,7 @@ public class KeyguardIndicationTextView extends DoubleShadowTextView {
             }
             setBackground(mKeyguardIndicationInfo.getBackground());
             setTextColor(mKeyguardIndicationInfo.getTextColor());
+            applyLook();
             setOnClickListener(mKeyguardIndicationInfo.getClickListener());
             setClickable(mKeyguardIndicationInfo.getClickListener() != null);
             final Drawable icon = mKeyguardIndicationInfo.getIcon();
@@ -286,6 +295,43 @@ public class KeyguardIndicationTextView extends DoubleShadowTextView {
         setText(mMessage);
         if (forceAssertiveAccessibilityLiveRegion) {
             setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
+        }
+    }
+
+    /**
+     * Gives the texts the font, the size in pixels and the opacity of a style, which the next text
+     * appearance would take away. Without a font they have those of AOSP.
+     */
+    public void setLook(@Nullable Typeface typeface, float size, float opacity) {
+        if (typeface == null && mLookTypeface != null && getBackground() == null) {
+            setTextAppearance(sStyleId);
+            if (mKeyguardIndicationInfo != null) {
+                setTextColor(mKeyguardIndicationInfo.getTextColor());
+            }
+        }
+        mLookTypeface = typeface;
+        mLookSize = size;
+        mLookOpacity = opacity;
+        applyLook();
+    }
+
+    @Override
+    public void setTextSize(int unit, float size) {
+        if (mLookTypeface != null) {
+            super.setTextSize(TypedValue.COMPLEX_UNIT_PX, mLookSize);
+        } else {
+            super.setTextSize(unit, size);
+        }
+    }
+
+    private void applyLook() {
+        // A text with a background is a button, which keeps its own look.
+        if (mLookTypeface == null || getBackground() != null) return;
+        setTypeface(mLookTypeface);
+        super.setTextSize(TypedValue.COMPLEX_UNIT_PX, mLookSize);
+        if (mKeyguardIndicationInfo != null && mKeyguardIndicationInfo.getTextColor() != null) {
+            setTextColor(mKeyguardIndicationInfo.getTextColor()
+                    .withAlpha(Math.round(255 * mLookOpacity)));
         }
     }
 

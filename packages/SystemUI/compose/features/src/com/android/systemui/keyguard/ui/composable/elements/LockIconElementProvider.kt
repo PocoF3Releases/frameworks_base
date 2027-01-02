@@ -18,9 +18,6 @@ package com.android.systemui.keyguard.ui.composable.elements
 
 import android.content.Context
 import android.view.WindowManager
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -32,6 +29,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
@@ -44,6 +43,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementContentScope
+import com.android.internal.policy.SystemBarUtils
 import com.android.keyguard.logging.DeviceEntryIconLogger
 import com.android.systemui.customization.clocks.R as clocksR
 import com.android.systemui.dagger.SysUISingleton
@@ -116,11 +116,11 @@ constructor(
                 deviceEntryIconViewModel.get().isUdfpsSupported.collectAsStateWithLifecycle()
             val isHidden = look?.lockIcon == LockIconPlace.NONE && !isUdfpsSupported
             // The view only gets its color once.
-            composeKey(isHidden) {
+            composeKey(isHidden, look?.lockIcon, isUdfpsSupported) {
                 with(contentScope) {
                     LockIcon(
                         overrideColor = Color.Transparent.takeIf { isHidden },
-                        place = look?.lockIcon,
+                        place = look?.lockIcon.takeIf { !isUdfpsSupported },
                     )
                 }
             }
@@ -162,6 +162,7 @@ constructor(
                     )
                     .apply {
                         id = R.id.device_entry_icon_view
+                        setLockGlyph(place?.lock)
                         setDisposable(
                             DeviceEntryIconViewBinder.bind(
                                 applicationScope,
@@ -218,7 +219,6 @@ constructor(
      *
      * Without UDFPS the icon is at the lower end of the screen, or at its [place].
      */
-    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun rememberLockIconBounds(place: LockIconPlace?): IntRect {
         val isUdfpsSupported: Boolean by
@@ -230,8 +230,15 @@ constructor(
         val bottomPaddingPx =
             with(density) { dimensionResource(clocksR.dimen.lock_icon_margin_bottom).roundToPx() }
 
+        val lockIconPaddingPx =
+            with(density) { dimensionResource(R.dimen.lock_icon_padding).roundToPx() }
+
         val windowViewBounds = LocalWindowInfo.current.containerSize
-        val statusBarHeight = WindowInsets.statusBarsIgnoringVisibility.getTop(density)
+        // Not from the insets, which the scenes do not hand on to here
+        val viewContext = LocalContext.current
+        val configuration = LocalConfiguration.current
+        val statusBarHeight =
+            remember(viewContext, configuration) { SystemBarUtils.getStatusBarHeight(viewContext) }
 
         val bounds: IntRect by
             remember(
@@ -264,7 +271,13 @@ constructor(
                             radius = finalUdfpsLocation.radius.toInt(),
                         )
                     } else {
-                        val lockIconRadiusPx = with(density) { 36.dp.roundToPx() }
+                        val lockIconRadiusPx =
+                            if (place?.lock != null) {
+                                // A glyph of 24 dp in the padding that DeviceEntryIconView has
+                                lockIconPaddingPx + with(density) { 12.dp.roundToPx() }
+                            } else {
+                                with(density) { 36.dp.roundToPx() }
+                            }
 
                         val scaleFactor = deviceEntryIconViewModel.get().scaleFactor
                         val heightPx = windowViewBounds.height

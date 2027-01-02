@@ -17,16 +17,19 @@
 package com.android.systemui.keyguard.ui.composable.elements
 
 import android.content.Context
+import android.graphics.Typeface
 import android.view.View
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.binder.KeyguardIndicationAreaBinder
+import com.android.systemui.keyguard.ui.rememberLockScreenLook
 import com.android.systemui.keyguard.ui.view.KeyguardIndicationArea
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardIndicationAreaViewModel
 import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement.ElementSource
@@ -34,8 +37,13 @@ import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenEl
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementProvider
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope
+import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.KeyguardIndicationController
+import com.android.systemui.statusbar.phone.KeyguardIndicationTextView
+import com.android.systemui.style.SystemStyle
+import com.android.systemui.style.rememberSystemStyle
+import com.android.systemui.style.systemStyleTypeface
 import javax.inject.Inject
 import kotlinx.coroutines.DisposableHandle
 
@@ -63,6 +71,9 @@ constructor(
     @Composable
     fun IndicationArea(modifier: Modifier = Modifier) {
         val (disposable, setDisposable) = remember { mutableStateOf<DisposableHandle?>(null) }
+        val style = rememberSystemStyle(SystemStyle.Part.LOCK_SCREEN)
+        val look = rememberLockScreenLook()
+        val density = LocalDensity.current
 
         AndroidView(
             factory = { context ->
@@ -78,6 +89,20 @@ constructor(
                 )
                 view
             },
+            update = { view ->
+                val typeface =
+                    look?.let {
+                        systemStyleTypeface(view.context, style, HINT_WEIGHT)
+                            ?: Typeface.create(Typeface.SANS_SERIF, HINT_WEIGHT, false)
+                    }
+                val size = look?.let { with(density) { it.hintSize.toPx() * fontScale } } ?: 0f
+                for (id in
+                    listOf(R.id.keyguard_indication_text, R.id.keyguard_indication_text_bottom)) {
+                    view
+                        .findViewById<KeyguardIndicationTextView>(id)
+                        ?.setLook(typeface, size, look?.hintAlpha ?: 1f)
+                }
+            },
             onRelease = { disposable?.dispose() },
             // lockscreenElementContext.burnInModifier is intentionally not used below; burn-in is
             // directly applied in KeyguardIndicationAreaBinder/ViewModel since this UI has custom
@@ -85,5 +110,10 @@ constructor(
             // LockscreenContent.
             modifier = modifier.fillMaxSize(),
         )
+    }
+
+    private companion object {
+        /** All three systems have the hints in a regular font. */
+        const val HINT_WEIGHT = 400
     }
 }

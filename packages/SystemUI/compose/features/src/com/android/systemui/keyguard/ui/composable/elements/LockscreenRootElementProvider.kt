@@ -39,7 +39,6 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.synkaeon.scene.SynkaeonLockscreenKeys
 import com.android.systemui.synkaeon.scene.lockscreen.DynamicBarAnchors
 import com.android.systemui.keyguard.ui.LockScreenLook
-import com.android.systemui.keyguard.ui.LockScreenLook.LockIconPlace
 import com.android.systemui.keyguard.ui.composable.LockscreenTouchHandling
 import com.android.systemui.keyguard.ui.composable.modifier.burnInAware
 import com.android.systemui.keyguard.ui.composable.trackBurnInParameters
@@ -348,17 +347,7 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
             aodInfoMeasurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
         val aodInfoTop = notificationSummaryTop - aodInfoPlaceable.measuredHeight
 
-        // The clock begins below the lock where that is at the top.
-        val upperRegionTop =
-            if (isLockIconApart && look?.lockIcon != LockIconPlace.NONE) {
-                max(
-                    statusBarPlaceable.measuredHeight,
-                    lockIconBounds.center.y + LockIconRoom.roundToPx(),
-                )
-            } else {
-                statusBarPlaceable.measuredHeight
-            }
-        val upperRegionMaxHeight = aodInfoTop - upperRegionTop
+        val upperRegionMaxHeight = aodInfoTop - statusBarPlaceable.measuredHeight
 
         val upperRegionPlaceable =
             upperRegionMeasurable.measure(
@@ -378,7 +367,7 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
 
         layout(constraints.maxWidth, constraints.maxHeight) {
             statusBarPlaceable.place(0, 0)
-            upperRegionPlaceable.placeRelative(0, upperRegionTop)
+            upperRegionPlaceable.placeRelative(0, statusBarPlaceable.measuredHeight)
             lockIconPlaceable.place(lockIconBounds.left, lockIconBounds.top)
 
             // Below the UDFPS icon, or above the lock icon and the raised indication area.
@@ -413,9 +402,6 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
         }
     }
 }
-
-/** From the middle of a lock at the top to the content below it. */
-private val LockIconRoom = 14.dp
 
 /** How far the ambient indication reaches into the blank top of a raised indication area. */
 private val StackedIndicationsOverlap = 8.dp

@@ -41,6 +41,7 @@ import com.android.systemui.biometrics.UdfpsFpIconDrawable
 import com.android.systemui.biometrics.UdfpsIconDrawable
 import com.android.systemui.common.ui.view.TouchHandlingView
 import com.android.systemui.log.TouchHandlingViewLogger
+import com.android.systemui.keyguard.ui.LockGlyph
 import com.android.systemui.res.R
 import com.android.systemui.tuner.TunerService
 
@@ -72,6 +73,7 @@ constructor(
     var accessibilityHintType: AccessibilityHintType = AccessibilityHintType.NONE
 
     private var animatedIconDrawable: AnimatedStateListDrawable = AnimatedStateListDrawable()
+    private var lockGlyph: LockGlyph? = null
 
     private final val UDFPS_ICON: String =
             "system:" + Settings.System.UDFPS_ICON
@@ -106,15 +108,27 @@ constructor(
 
     override fun onTuningChanged(key: String?, value: String?) {
         when (key) {
-            UDFPS_ICON -> {
-                iconView.setImageDrawable(null)
-                animatedIconDrawable = AnimatedStateListDrawable()
-                setupIconStates()
-                setupIconTransitions()
-                iconView.setImageDrawable(animatedIconDrawable) 
-            }
+            UDFPS_ICON -> rebuildIcons()
             else -> return
         }
+    }
+
+    private fun rebuildIcons() {
+        iconView.setImageDrawable(null)
+        animatedIconDrawable = AnimatedStateListDrawable()
+        setupIconStates()
+        setupIconTransitions()
+        iconView.setImageDrawable(animatedIconDrawable)
+    }
+
+    /**
+     * Shows the locks of another system, null for the usual ones. They change without an animation
+     * and are not for the fingerprint sensor.
+     */
+    fun setLockGlyph(glyph: LockGlyph?) {
+        if (lockGlyph == glyph) return
+        lockGlyph = glyph
+        rebuildIcons()
     }
 
     private fun setupAccessibilityDelegate() {
@@ -184,13 +198,13 @@ constructor(
         // LOCK
         animatedIconDrawable.addState(
             getIconState(IconType.LOCK, false),
-            context.getDrawable(R.drawable.ic_lock)!!,
+            context.getDrawable(lockGlyph?.locked ?: R.drawable.ic_lock)!!,
             R.id.locked,
         )
         // UNLOCK
         animatedIconDrawable.addState(
             getIconState(IconType.UNLOCK, false),
-            context.getDrawable(R.drawable.ic_unlocked)!!,
+            context.getDrawable(lockGlyph?.unlocked ?: R.drawable.ic_unlocked)!!,
             R.id.unlocked,
         )
         // FINGERPRINT
@@ -242,6 +256,8 @@ constructor(
     }
 
     private fun setupIconTransitions() {
+        // They all begin or end with the lines of the usual locks.
+        if (lockGlyph != null) return
         // LockscreenFp <=> LockscreenUnlocked
         animatedIconDrawable.addTransition(
             R.id.locked_fp,

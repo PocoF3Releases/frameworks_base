@@ -48,6 +48,7 @@ import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_I
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_IME_VISIBLE;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NAV_BAR_HIDDEN;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_SCREEN_PINNING;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING;
 import static com.android.systemui.shared.system.QuickStepContract.isGesturalMode;
 import static com.android.systemui.statusbar.phone.CentralSurfaces.DEBUG_WINDOW_STATE;
 import static com.android.systemui.statusbar.phone.CentralSurfaces.dumpBarTransitions;
@@ -121,6 +122,7 @@ import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.DisplayId;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.keyguard.WakefulnessLifecycle;
+import com.android.systemui.keyguard.ui.LockScreenLook;
 import com.android.systemui.model.SysUiState;
 import com.android.systemui.navigationbar.NavBarHelper;
 import com.android.systemui.navigationbar.NavigationBarComponent.NavigationBarScope;
@@ -166,6 +168,7 @@ import com.android.systemui.statusbar.phone.LightBarController;
 import com.android.systemui.statusbar.phone.StatusBarKeyguardViewManager;
 import com.android.systemui.statusbar.policy.DeviceProvisionedController;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
+import com.android.systemui.style.SystemStyle;
 import com.android.systemui.util.DeviceConfigProxy;
 import com.android.systemui.util.ViewController;
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor;
@@ -212,6 +215,8 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
     private final Lazy<AssistManager> mAssistManagerLazy;
     private final StatusBarKeyguardViewManager mStatusBarKeyguardViewManager;
     private final SysUiState mSysUiFlagsContainer;
+    private final SysUiState.SysUiStateCallback mLockScreenHandleCallback =
+            this::onSysUiStateChanged;
     private final Lazy<Optional<CentralSurfaces>> mCentralSurfacesOptionalLazy;
     private final KeyguardStateController mKeyguardStateController;
     private final ShadeViewController mShadeViewController;
@@ -828,6 +833,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
 
         mLauncherProxyService.addCallback(mLauncherProxyListener);
         updateSystemUiStateFlags();
+        mSysUiFlagsContainer.addCallback(mLockScreenHandleCallback);
 
         // Currently there is no accelerometer sensor on non-default display.
         if (mIsOnDefaultDisplay) {
@@ -874,6 +880,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
         mView.setUpdateActiveTouchRegionsCallback(null);
         getBarTransitions().destroy();
         mLauncherProxyService.removeCallback(mLauncherProxyListener);
+        mSysUiFlagsContainer.removeCallback(mLockScreenHandleCallback);
         mUserTracker.removeCallback(mUserChangedCallback);
         mWakefulnessLifecycle.removeObserver(mWakefulnessObserver);
         mView.getViewTreeObserver().removeOnComputeInternalInsetsListener(
@@ -885,6 +892,20 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
         mPipOptional.ifPresent(mView::removePipExclusionBoundsChangeListener);
         mFrame = null;
         mContext.getContentResolver().unregisterContentObserver(mNavBarObserver);
+    }
+
+    private void onSysUiStateChanged(long flags, int displayId) {
+        if (displayId == mDisplayId) updateLockScreenHandle(flags);
+    }
+
+    /** HyperOS has no handle on its lock screen. An app over it, like the camera, keeps it. */
+    private void updateLockScreenHandle(long flags) {
+        final boolean isLockScreen = (flags & SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING) != 0;
+        final Configuration config = mContext.getResources().getConfiguration();
+        mView.setHomeHandleHidden(isLockScreen
+                && LockScreenLook.Companion.hasRoom(
+                        config.orientation, config.smallestScreenWidthDp)
+                && SystemStyle.of(mContext, SystemStyle.Part.LOCK_SCREEN) == SystemStyle.HYPER_OS);
     }
 
     // TODO: Remove this when we update nav bar recreation

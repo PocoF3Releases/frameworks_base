@@ -5,6 +5,7 @@
 
 package com.android.systemui.keyguard.ui
 
+import android.content.res.Configuration
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -33,6 +34,13 @@ class LockScreenLookTest : SysuiTestCase() {
     @Test
     fun oneUiHasTheLockAtAPartOfTheHeight() {
         assertThat(centerY(LockScreenLook.ONE_UI.lockIcon)).isEqualTo(124)
+    }
+
+    @Test
+    fun onItsSideAndOnALargeScreen_thePlacesAreThoseOfAosp() {
+        assertThat(LockScreenLook.hasRoom(Configuration.ORIENTATION_PORTRAIT, 393)).isTrue()
+        assertThat(LockScreenLook.hasRoom(Configuration.ORIENTATION_LANDSCAPE, 393)).isFalse()
+        assertThat(LockScreenLook.hasRoom(Configuration.ORIENTATION_PORTRAIT, 600)).isFalse()
     }
 
     @Test

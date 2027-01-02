@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: Synkaeon -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- The open lock to ic_lock_keyhole -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M4.5,10.6H14.1A2.3,2.3 0,0 1,16.4 12.9V18.8A2.3,2.3 0,0 1,14.1 21.1H4.5A2.3,2.3 0,0 1,2.2 18.8V12.9A2.3,2.3 0,0 1,4.5 10.6Z M9.3,13.3A1.5,1.5 0,0 0,8.6 16.1V17.7A0.7,0.7 0,0 0,10 17.7V16.1A1.5,1.5 0,0 0,9.3 13.3Z" />
+    <path
+        android:pathData="M13.4,10.6V7.1A3.9,3.9 0,0 1,21.2 7.1V8.6"
+        android:strokeWidth="2.1"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round" />
+</vector>
