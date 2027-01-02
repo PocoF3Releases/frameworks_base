@@ -21,7 +21,11 @@ private val SpaceBeforeValue = 16.dp
 
 /** The arrow at the end of a row in a look that has one. */
 @Composable
-internal fun RowArrow(look: SettingsLookStyle, opensMenu: Boolean, enabled: () -> Boolean) {
+fun RowArrow(
+    look: SettingsLookStyle,
+    opensMenu: Boolean = false,
+    enabled: () -> Boolean = { true },
+) {
     val arrow = if (opensMenu) look.menuArrow else look.arrow
     if (arrow == 0) return
     Icon(

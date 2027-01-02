@@ -118,13 +118,13 @@ internal fun SettingsSwitch(
 
 /** A switch in the sizes of [look]. Its thumb has no icon. */
 @Composable
-private fun LookSwitch(
+fun LookSwitch(
     look: SettingsLookStyle,
     checked: Boolean,
     enabled: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?,
-    interactionSource: MutableInteractionSource,
-    modifier: Modifier,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val track by animateColorAsState(

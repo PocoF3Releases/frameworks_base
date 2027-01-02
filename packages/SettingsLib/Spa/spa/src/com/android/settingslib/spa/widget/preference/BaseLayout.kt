@@ -99,7 +99,9 @@ internal fun BaseLayout(
                         )
                     }
                     .rowDivider(
-                        start = if (icon == null) paddingStart else paddingStart + IconSpace,
+                        start =
+                            if (icon == null) paddingStart
+                            else paddingStart + (look?.iconSpace ?: IconSpace),
                         end = paddingEnd,
                     )
                     .padding(end = paddingEnd),
@@ -112,7 +114,13 @@ internal fun BaseLayout(
                 titleContentDescription = titleContentDescription,
                 subTitle = subTitle,
                 isValueAtEnd = isValueAtEnd,
-                modifier = alphaModifier.weight(1f).padding(vertical = paddingVertical),
+                modifier = alphaModifier.weight(1f).padding(
+                    vertical =
+                        // A row with a height of its own keeps it.
+                        if (look != null && paddingVertical == SettingsDimension.itemPaddingVertical)
+                            look.rowPaddingVertical
+                        else paddingVertical
+                ),
             )
             widget()
         }
@@ -124,16 +132,19 @@ internal val IconSpace = SettingsSize.medium3 + SettingsSpace.extraSmall6
 
 @Composable
 internal fun BaseIcon(icon: @Composable (() -> Unit)?, modifier: Modifier, paddingStart: Dp) {
+    val look = LocalSettingsLook.current
     if (isSpaExpressiveEnabled) {
         Spacer(modifier = Modifier.width(width = paddingStart))
         if (icon != null) {
             Box(
-                modifier = modifier.size(SettingsSize.medium3),
+                modifier = modifier.size(look?.iconSize ?: SettingsSize.medium3),
                 contentAlignment = Alignment.Center,
             ) {
                 icon()
             }
-            Spacer(modifier = Modifier.width(width = SettingsSpace.extraSmall6))
+            Spacer(
+                modifier =
+                    Modifier.width(look?.run { iconSpace - iconSize } ?: SettingsSpace.extraSmall6))
         }
     } else {
         if (icon != null) {

@@ -42,6 +42,14 @@ class SettingsLookStyle private constructor(context: Context) {
     val sideMargin = dimension(context, LookR.attr.settingsLookSideMargin)
     val groupGap = dimension(context, LookR.attr.settingsLookGroupGap)
     val rowMinHeight = dimension(context, LookR.attr.settingsLookRowMinHeight)
+    val rowPaddingVertical = dimension(context, LookR.attr.settingsLookRowPaddingVertical)
+    val cardPadding = dimension(context, LookR.attr.settingsLookCardPadding)
+    val iconSize = dimension(context, LookR.attr.settingsLookIconSize)
+
+    /** From the start of an icon to the text after it. */
+    val iconSpace =
+        dimension(context, LookR.attr.settingsLookDividerStartWithIcon) -
+            dimension(context, LookR.attr.settingsLookRowPadding)
     val dividerHeight = dimension(context, LookR.attr.settingsLookDividerHeight)
     val switchWidth = dimension(context, LookR.attr.settingsLookSwitchWidth)
     val switchHeight = dimension(context, LookR.attr.settingsLookSwitchHeight)
@@ -56,6 +64,8 @@ class SettingsLookStyle private constructor(context: Context) {
     val sectionTextSize = textSize(context, LookR.attr.settingsLookSectionTextSize)
     val sectionTextWeight = weight(context, LookR.attr.settingsLookSectionTextWeight)
     val sectionPadding = dimension(context, LookR.attr.settingsLookSectionPadding)
+    val sectionPaddingTop = dimension(context, LookR.attr.settingsLookSectionPaddingTop)
+    val sectionPaddingBottom = dimension(context, LookR.attr.settingsLookSectionPaddingBottom)
 
     /** Whether a short summary is at the end of its row. */
     val isValueAtEnd = SettingsLook.has(context, LookR.attr.settingsLookValueAtEnd)
@@ -86,11 +96,15 @@ class SettingsLookStyle private constructor(context: Context) {
     private val onAccent = color(context, LookR.attr.settingsLookOnAccentColor)
     private val track = color(context, LookR.attr.settingsLookTrackColor)
     private val secondaryText = color(context, LookR.attr.settingsLookSecondaryTextColor)
+    private val sectionText = color(context, LookR.attr.settingsLookSectionTextColor)
     private val arrowTint = color(context, LookR.attr.settingsLookArrowColor)
     private val divider = color(context, LookR.attr.settingsLookDividerColor)
 
     /** The color of the line between two rows, [default] without a color of its own. */
     fun dividerColor(default: Color): Color = divider ?: default
+
+    /** The color of the title above a card. */
+    fun sectionColor(default: Color): Color = sectionText ?: default
 
     /** The color of an arrow at the end of a row. */
     fun arrowColor(default: Color): Color = arrowTint ?: default
@@ -135,6 +149,12 @@ class SettingsLookDialogStyle private constructor(context: Context) {
     val buttonSize = textSize(context, LookR.attr.settingsLookDialogButtonSize)
     val buttonShape =
         RoundedCornerShape(dimension(context, LookR.attr.settingsLookDialogButtonCorner))
+    val buttonHeight = dimension(context, LookR.attr.settingsLookDialogButtonHeight)
+
+    /** Whether the main button is filled with the accent color, all with gray, or none. */
+    val buttons =
+        Buttons.entries[
+            SettingsLook.numberOf(context, LookR.attr.settingsLookDialogButtons, 0f).toInt()]
     val buttonSpacing = dimension(context, LookR.attr.settingsLookDialogButtonSpacing)
     val maxButtonsInRow =
         resolve(context, LookR.attr.settingsLookDialogButtonsInRow)?.data ?: Int.MAX_VALUE
@@ -144,6 +164,9 @@ class SettingsLookDialogStyle private constructor(context: Context) {
     val isAtBottom =
         isTrue(context, LookR.attr.settingsLookDialogAtBottom) &&
             context.resources.configuration.smallestScreenWidthDp < TABLET_WIDTH_DP
+
+    /** The values of settingsLookDialogButtons, in their order. */
+    enum class Buttons { FILLED, TONAL, TEXT }
 
     private fun isTrue(context: Context, @AttrRes attr: Int): Boolean =
         (resolve(context, attr)?.data ?: 0) != 0
@@ -203,9 +226,13 @@ internal fun rememberSettingsLookDialogs(): SettingsLookDialogStyle? {
 
 /** The line between this row and the next one. It starts at [start], where the text is. */
 @Composable
-internal fun Modifier.rowDivider(start: Dp, end: Dp): Modifier {
+internal fun Modifier.rowDivider(start: Dp, end: Dp): Modifier =
+    if (LocalRowDivider.current) lookDivider(start, end) else this
+
+/** The same for a row that is not in a category of this library. */
+@Composable
+fun Modifier.lookDivider(start: Dp, end: Dp): Modifier {
     val look = LocalSettingsLook.current ?: return this
-    if (!LocalRowDivider.current) return this
     val color = look.dividerColor(MaterialTheme.colorScheme.outlineVariant)
     return drawWithContent {
         drawContent()

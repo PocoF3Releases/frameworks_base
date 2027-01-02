@@ -9,6 +9,7 @@ import android.view.Gravity
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -25,12 +26,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import com.android.settingslib.spa.framework.theme.LocalSettingsLookDialogs
 import com.android.settingslib.spa.framework.theme.SettingsLookDialogStyle
+import com.android.settingslib.spa.framework.theme.SettingsLookDialogStyle.Buttons
 
-private val ButtonMinHeight = 50.dp
 private val MaxWidth = 400.dp
 
 /** The shape of a dialog in the look that the user chose, or [stock] without one. */
@@ -86,22 +88,35 @@ fun LookDialogButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = ButtonMinHeight),
+        modifier = modifier.heightIn(min = look.buttonHeight),
         enabled = enabled,
         shape = look.buttonShape,
-        colors =
-            if (isMain) {
-                ButtonDefaults.buttonColors(
-                    containerColor = mainColor,
-                    contentColor = contentColorFor(mainColor),
-                )
-            } else {
-                ButtonDefaults.filledTonalButtonColors()
-            },
+        colors = buttonColors(look.buttons, isMain, mainColor),
     ) {
         ProvideTextStyle(LocalTextStyle.current.copy(fontSize = look.buttonSize)) { content() }
     }
 }
+
+@Composable
+private fun buttonColors(buttons: Buttons, isMain: Boolean, mainColor: Color): ButtonColors {
+    val scheme = MaterialTheme.colorScheme
+    // A button that deletes is red in all of them.
+    val isPlain = !isMain || (buttons == Buttons.TEXT && mainColor == scheme.primary)
+    return when {
+        isMain && buttons == Buttons.FILLED ->
+            ButtonDefaults.buttonColors(mainColor, contentColorFor(mainColor))
+        else ->
+            ButtonDefaults.buttonColors(
+                containerColor =
+                    if (buttons == Buttons.TEXT) Color.Transparent
+                    else scheme.onSurface.copy(alpha = TONAL_ALPHA),
+                contentColor = if (isPlain) scheme.onSurface else mainColor,
+                disabledContainerColor = Color.Transparent,
+            )
+    }
+}
+
+private const val TONAL_ALPHA = 0.1f
 
 /**
  * Puts the buttons in [buttons] next to each other, all with the same width. If the text of one does

@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.android.settingslib.spa.framework.theme.LocalRowDivider
+import com.android.settingslib.spa.framework.theme.LocalSettingsLook
 import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsOpacity.alphaForEnabled
 import com.android.settingslib.spa.framework.theme.SettingsSpace
@@ -50,6 +51,7 @@ internal fun TwoTargetPreference(
     icon: @Composable (() -> Unit)? = null,
     widget: @Composable () -> Unit,
 ) {
+    val look = LocalSettingsLook.current
     Row(
         modifier =
             Modifier.fillMaxWidth()
@@ -61,7 +63,7 @@ internal fun TwoTargetPreference(
                 .rowDivider(
                     start =
                         if (icon == null) SettingsDimension.itemPaddingStart
-                        else SettingsDimension.itemPaddingStart + IconSpace,
+                        else SettingsDimension.itemPaddingStart + (look?.iconSpace ?: IconSpace),
                     end = SettingsDimension.itemPaddingEnd,
                 )
                 .padding(end = SettingsDimension.itemPaddingEnd),
