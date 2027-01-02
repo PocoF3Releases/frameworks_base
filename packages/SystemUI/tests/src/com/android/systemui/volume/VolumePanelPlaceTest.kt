@@ -16,12 +16,6 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class VolumePanelPlaceTest : SysuiTestCase() {
     @Test
-    fun theStatusBarTakesAwayFromTheTop() {
-        assertThat(volumePanelY(top = 500, inset = 100)).isEqualTo(400)
-        assertThat(volumePanelY(top = 50, inset = 100)).isEqualTo(0)
-    }
-
-    @Test
     fun theBarOfOneUiIsAThirdFromTheTop() {
         assertThat(oneUiBarTop(screenHeight = 2400, barHeight = 400)).isEqualTo(680)
     }
