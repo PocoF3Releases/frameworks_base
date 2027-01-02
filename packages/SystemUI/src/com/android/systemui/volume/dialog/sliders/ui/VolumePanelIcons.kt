@@ -32,6 +32,7 @@ internal fun volumePanelIcon(style: VolumePanelStyle, stream: Int, icon: IconMod
         when (style) {
             VolumePanelStyle.ONE_UI -> oneUiIcon(stream, icon.resId)
             VolumePanelStyle.COLOR_OS -> colorOsIcon(stream, icon.resId)
+            VolumePanelStyle.HYPER_OS -> hyperOsIcon(icon.resId)
             else -> null
         }
     return own?.let { IconModel.Resource(it, icon.contentDescription) } ?: icon
@@ -81,6 +82,17 @@ private fun colorOsIcon(stream: Int, icon: Int?): Int? {
         else -> null
     }
 }
+
+@DrawableRes
+private fun hyperOsIcon(icon: Int?): Int? =
+    when (icon) {
+        R.drawable.ic_volume_media,
+        R.drawable.ic_volume_media_low -> R.drawable.ic_volume_panel_hyperos_media
+        R.drawable.ic_volume_media_mute -> R.drawable.ic_volume_panel_hyperos_media_mute
+        R.drawable.ic_volume_ringer -> R.drawable.ic_volume_panel_hyperos_notification
+        R.drawable.ic_volume_ringer_mute -> R.drawable.ic_volume_panel_hyperos_notification_mute
+        else -> null
+    }
 
 /** How much of the near and of the far wave of an icon of One UI can be seen. */
 @VisibleForTesting

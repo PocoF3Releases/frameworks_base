@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: Synkaeon
+     SPDX-License-Identifier: Apache-2.0
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group>
+        <clip-path android:pathData="M0,-3.666L24,20.33V0H0z" />
+        <group
+            android:translateX="3">
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M5.35,7.4H8.2C8.7,7.4 9,7.2 9.4,6.9L12.9,3.9C13.6,3.4 14.25,3.7 14.25,4.5V19.2C14.25,20 13.6,20.3 12.9,19.8L9.4,16.8C9,16.4 8.7,16.25 8.2,16.25H5.35A2.3,2.3 0,0 1,3.05 13.95V9.7A2.3,2.3 0,0 1,5.35 7.4z" />
+        </group>
+    </group>
+    <group>
+        <clip-path android:pathData="M0,1.566L24,25.57V24H0z" />
+        <group
+            android:translateX="3">
+            <path
+                android:fillColor="#FF000000"
+                android:pathData="M5.35,7.4H8.2C8.7,7.4 9,7.2 9.4,6.9L12.9,3.9C13.6,3.4 14.25,3.7 14.25,4.5V19.2C14.25,20 13.6,20.3 12.9,19.8L9.4,16.8C9,16.4 8.7,16.25 8.2,16.25H5.35A2.3,2.3 0,0 1,3.05 13.95V9.7A2.3,2.3 0,0 1,5.35 7.4z" />
+        </group>
+    </group>
+    <path
+        android:pathData="M3.8,2.75L20.2,19.15"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.9" />
+</vector>

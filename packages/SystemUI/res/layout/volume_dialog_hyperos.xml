@@ -96,7 +96,7 @@
                 android:padding="6dp"
                 android:scaleType="fitCenter"
                 android:soundEffectsEnabled="false"
-                android:src="@drawable/ic_volume_ringer_mute" />
+                android:src="@drawable/ic_volume_panel_hyperos_notification_mute" />
 
             <ImageButton
                 android:id="@+id/volume_dialog_hyperos_dnd"
@@ -107,7 +107,7 @@
                 android:padding="6dp"
                 android:scaleType="fitCenter"
                 android:soundEffectsEnabled="false"
-                android:src="@drawable/ic_qs_dnd_on" />
+                android:src="@drawable/ic_volume_panel_hyperos_dnd" />
         </LinearLayout>
 
         <!-- What the other panels have at their end, for the expanded card. -->

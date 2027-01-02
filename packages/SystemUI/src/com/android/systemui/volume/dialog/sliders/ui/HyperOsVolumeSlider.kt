@@ -54,6 +54,7 @@ import com.android.systemui.haptics.slider.SliderHapticFeedbackFilter
 import com.android.systemui.haptics.slider.compose.ui.SliderHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
+import com.android.systemui.volume.VolumePanelStyle
 import com.android.systemui.volume.dialog.sliders.ui.viewmodel.VolumeDialogSliderViewModel
 import com.android.systemui.volume.haptics.ui.VolumeHapticsConfigsProvider
 import kotlin.math.PI
@@ -216,14 +217,14 @@ internal fun HyperOsVolumeSlider(
     ) {
         if (!isExpanded) {
             MaterialIcon(
-                painter = painterResource(R.drawable.ic_volume_panel_oneui_more),
+                painter = painterResource(R.drawable.ic_volume_panel_hyperos_dots),
                 contentDescription = null,
                 tint = if (areDotsCovered) CoveredDots else OpenDots,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp).size(24.dp),
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.6.dp).size(24.dp),
             )
         }
         Icon(
-            icon = state.icon,
+            icon = volumePanelIcon(VolumePanelStyle.HYPER_OS, viewModel.stream, state.icon),
             tint = if (isLit) accent else OffIcon,
             modifier =
                 Modifier.align(Alignment.BottomCenter)
