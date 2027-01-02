@@ -56,6 +56,7 @@ import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
 import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements;
 import com.android.systemui.qs.logging.QSLogger;
+import com.android.systemui.qs.submenu.StyledSubmenus;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
 import com.android.systemui.qs.tiles.dialog.CastDetailsViewModel;
 import com.android.systemui.res.R;
@@ -68,6 +69,8 @@ import com.android.systemui.statusbar.policy.CastDevice;
 import com.android.systemui.statusbar.policy.HotspotController;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.util.DialogKt;
+
+import dagger.Lazy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -93,6 +96,7 @@ public class CastTile extends QSTileImpl<BooleanState> {
     private final CastDetailsViewModel.Factory mCastDetailsViewModelFactory;
     private final DialogCreator mDialogCreator;
     private final SystemUIDialog.DismissReceiver.Factory mDismissReceiverFactory;
+    private final Lazy<StyledSubmenus> mStyledSubmenus;
 
     @Inject
     public CastTile(
@@ -114,7 +118,8 @@ public class CastTile extends QSTileImpl<BooleanState> {
             ShadeDialogContextInteractor shadeDialogContextInteractor,
             CastDetailsViewModel.Factory castDetailsViewModelFactory,
             DialogCreator dialogCreator,
-            SystemUIDialog.DismissReceiver.Factory dismissReceiverFactory
+            SystemUIDialog.DismissReceiver.Factory dismissReceiverFactory,
+            Lazy<StyledSubmenus> styledSubmenus
     ) {
         super(host, uiEventLogger, backgroundLooper, mainHandler, falsingManager, metricsLogger,
                 statusBarStateController, activityStarter, qsLogger);
@@ -126,6 +131,7 @@ public class CastTile extends QSTileImpl<BooleanState> {
         mCastDetailsViewModelFactory = castDetailsViewModelFactory;
         mDialogCreator = dialogCreator;
         mDismissReceiverFactory = dismissReceiverFactory;
+        mStyledSubmenus = styledSubmenus;
         mController.observe(this, mCallback);
         mKeyguard.observe(this, mCallback);
         mJavaAdapter.bind(
@@ -262,10 +268,15 @@ public class CastTile extends QSTileImpl<BooleanState> {
 
     private void showDialog(@Nullable Expandable expandable) {
         mUiHandler.post(() -> {
+            final Context context = Flags.qsCastTileHsumFix() ? mHost.getUserContext()
+                    : mShadeDialogContextInteractor.getContext();
+            if (mStyledSubmenus.get().showCast(() -> mCastDetailsViewModelFactory.create(
+                    context, ROUTE_TYPE_REMOTE_DISPLAY), expandable)) {
+                return;
+            }
             final DialogHolder holder = new DialogHolder();
             final Dialog dialog = mDialogCreator.createDialog(
-                    Flags.qsCastTileHsumFix() ? mHost.getUserContext()
-                            : mShadeDialogContextInteractor.getContext(),
+                    context,
                     ROUTE_TYPE_REMOTE_DISPLAY,
                     v -> {
                         ActivityTransitionAnimator.Controller controller =

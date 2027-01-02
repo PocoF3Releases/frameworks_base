@@ -58,6 +58,7 @@ import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
 import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements;
 import com.android.systemui.qs.logging.QSLogger;
+import com.android.systemui.qs.submenu.StyledSubmenus;
 import com.android.systemui.qs.tiles.dialog.CastDetailsViewModel;
 import com.android.systemui.shade.domain.interactor.FakeShadeDialogContextInteractor;
 import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor;
@@ -113,6 +114,8 @@ public class CastTileTest extends SysuiTestCase {
     private CastDetailsViewModel.Factory mCastDetailsViewModelFactory;
     @Mock
     private SystemUIDialog.DismissReceiver.Factory mDismissReceiverFactory;
+    @Mock
+    private StyledSubmenus mStyledSubmenus;
 
     private final TileJavaAdapter mJavaAdapter = new TileJavaAdapter();
     private final FakeConnectivityRepository mConnectivityRepository =
@@ -686,7 +689,8 @@ public class CastTileTest extends SysuiTestCase {
                 mShadeDialogContextInteractor,
                 mCastDetailsViewModelFactory,
                 mDialogCreator,
-                mDismissReceiverFactory
+                mDismissReceiverFactory,
+                () -> mStyledSubmenus
         );
         mCastTile.initialize();
         mCastTile.setTileSpec(CastTile.TILE_SPEC);
