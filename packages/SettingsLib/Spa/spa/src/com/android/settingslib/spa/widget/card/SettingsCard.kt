@@ -45,12 +45,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.settingslib.spa.debug.UiModePreviews
 import com.android.settingslib.spa.framework.compose.contentDescription
+import com.android.settingslib.spa.framework.theme.LocalSettingsLook
 import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsShape.CornerExtraLarge1
 import com.android.settingslib.spa.framework.theme.SettingsShape.CornerExtraSmall2
@@ -60,15 +62,16 @@ import com.android.settingslib.spa.widget.ui.SettingsTitle
 
 @Composable
 fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    val look = LocalSettingsLook.current
     Card(
-        shape = CornerExtraLarge1,
+        shape = look?.cardShape ?: CornerExtraLarge1,
         colors = CardDefaults.cardColors(
             containerColor = Color.Transparent,
         ),
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                horizontal = SettingsDimension.itemPaddingEnd,
+                horizontal = look?.sideMargin ?: SettingsDimension.itemPaddingEnd,
                 vertical = SettingsDimension.itemPaddingAround,
             ),
         content = content,
@@ -80,14 +83,20 @@ fun SettingsCardContent(
     containerColor: Color = Color.Unspecified,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // In a look the parts of a card touch each other, and only the card has corners.
+    val look = LocalSettingsLook.current
+    val colors = MaterialTheme.colorScheme
     Card(
-        shape = CornerExtraSmall2,
+        shape = if (look == null) CornerExtraSmall2 else RectangleShape,
         colors = CardDefaults.cardColors(
-            containerColor = containerColor.takeOrElse { MaterialTheme.colorScheme.surface },
+            containerColor =
+                containerColor.takeOrElse {
+                    if (look == null) colors.surface else colors.surfaceBright
+                },
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 1.dp),
+            .padding(vertical = if (look == null) 1.dp else 0.dp),
         content = content,
     )
 }
