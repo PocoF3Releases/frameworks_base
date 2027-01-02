@@ -61,6 +61,7 @@ constructor(
     val maxBlurRadiusFlow: Flow<Float> = blurConfig.maxBlurRadiusFlow
 
     private var lastAppliedBlur = 0
+    private var isBackdropStatic = false
     private var lastTargetViewRootImpl: ViewRootImpl? = null
     private var _transactionApplier = SyncRtSurfaceTransactionApplier(null)
     @VisibleForTesting
@@ -139,12 +140,15 @@ constructor(
      * @param radius blur radius in pixels.
      * @param opaque if surface is opaque, regardless or having blurs or no.
      * @param scale blur scale effect relative to 1.0
+     * @param staticBackdrop whether the content behind the blur is drawn only once.
      */
+    @JvmOverloads
     fun applyBlur(
         viewRootImpl: ViewRootImpl?,
         radius: Int,
         opaque: Boolean,
         scale: Float = 1.0f,
+        staticBackdrop: Boolean = false,
     ): Boolean {
         if (viewRootImpl == null || !viewRootImpl.surfaceControl.isValid) {
             if (
@@ -167,6 +171,10 @@ constructor(
         if (shouldBlur(appliedRadius, blurSupported)) {
             builder.withBackgroundBlurRadius(appliedRadius)
             builder.withBackgroundBlurScale(scale)
+            if (staticBackdrop || isBackdropStatic) {
+                builder.withBlurThrottlingTargetFps(if (staticBackdrop) -1 else 0)
+                isBackdropStatic = staticBackdrop
+            }
             if (appliedRadius != 0) {
                 if (lastAppliedBlur == 0) {
                     Trace.instantForTrack(TRACE_TAG_APP, TRACK_NAME, "notifyRendererForGpuLoadUp")

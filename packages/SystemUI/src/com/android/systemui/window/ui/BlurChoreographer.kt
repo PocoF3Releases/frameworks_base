@@ -148,6 +148,7 @@ class DefaultBlurChoreographer(
                 lastScheduledBlurEffect.radius.toInt(),
                 false,
                 lastScheduledBlurEffect.scale,
+                lastScheduledBlurEffect.isBackdropStatic,
             )
             TrackTracer.legacyInstantForGroup(
                 traceTag,

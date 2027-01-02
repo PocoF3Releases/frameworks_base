@@ -63,6 +63,9 @@ interface WindowRootViewBlurRepository {
     /** [isBlurSupported] and [isShadeBlurEnabled]: whether the shade may blur right now. */
     val isShadeBlurSupported: StateFlow<Boolean>
 
+    /** Whether the content behind the shade is drawn only once while the shade blurs it. */
+    val isShadeBlurStatic: StateFlow<Boolean>
+
     /** Whether notification row translucency is enabled via user setting. */
     val isTranslucentSupported: StateFlow<Boolean>
 
@@ -139,6 +142,32 @@ constructor(
         combine(isShadeBlurEnabled, isBlurSupported) { enabled, supported -> enabled && supported }
             .stateIn(scope, SharingStarted.Eagerly, false)
 
+    override val isShadeBlurStatic: StateFlow<Boolean> =
+        conflatedCallbackFlow {
+            val sendUpdate = {
+                trySendWithFailureLogging(
+                    isShadeBlurStaticEnabled(),
+                    TAG,
+                    "unable to send static shade blur state change",
+                )
+            }
+            val observer =
+                object : ContentObserver(null) {
+                    override fun onChange(selfChange: Boolean) = sendUpdate()
+                }
+            val resolver = context.contentResolver
+            resolver.registerContentObserver(
+                Settings.Secure.getUriFor(SHADE_BLUR_STATIC),
+                false,
+                observer,
+                UserHandle.USER_ALL,
+            )
+            launch { LiquidGlassUser.switches.collect { sendUpdate() } }
+            sendUpdate()
+            awaitClose { resolver.unregisterContentObserver(observer) }
+        }
+        .stateIn(scope, SharingStarted.WhileSubscribed(), isShadeBlurStaticEnabled())
+
     override val isTranslucentSupported: StateFlow<Boolean> =
         conflatedCallbackFlow {
             val sendUpdate = {
@@ -195,6 +224,14 @@ constructor(
 
     override var blurAppliedListener: BlurAppliedListener? = null
 
+    private fun isShadeBlurStaticEnabled(): Boolean =
+        Settings.Secure.getIntForUser(
+            context.contentResolver,
+            SHADE_BLUR_STATIC,
+            if (SystemProperties.getBoolean("ro.custom.blur.static", false)) 1 else 0,
+            UserHandle.USER_CURRENT,
+        ) == 1
+
     private fun isTranslucentEnabled(): Boolean =
         Settings.Secure.getIntForUser(
             context.contentResolver,
@@ -215,5 +252,6 @@ constructor(
 
     companion object {
         const val TAG = "WindowRootViewBlurRepository"
+        private const val SHADE_BLUR_STATIC = "shade_blur_static"
     }
 }

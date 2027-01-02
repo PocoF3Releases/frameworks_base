@@ -121,6 +121,9 @@ constructor(
     /** The shade blur switch on its own. */
     val isShadeBlurEnabled: StateFlow<Boolean> = repository.isShadeBlurEnabled
 
+    /** Whether the content behind the shade is drawn only once while the shade blurs it. */
+    val isShadeBlurStatic: StateFlow<Boolean> = repository.isShadeBlurStatic
+
     /**
      * Whether the blurred wallpaper is supported when the shade is expanded. `false` on Desktop.
      */

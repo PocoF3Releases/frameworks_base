@@ -146,6 +146,9 @@ constructor(
     private val isShadeBlurEnabled: Boolean by
         windowRootViewBlurInteractor.isShadeBlurEnabled.hydratedStateOf()
 
+    private val isShadeBlurStatic: Boolean by
+        windowRootViewBlurInteractor.isShadeBlurStatic.hydratedStateOf()
+
     private val isBlurCurrentlySupported: Boolean by
         windowRootViewBlurInteractor.isBlurCurrentlySupported.hydratedStateOf()
 
@@ -315,7 +318,12 @@ constructor(
             )
         }
         v("Applying blur for TransitionState change", blurEffect.radius, blurEffect.scale)
-        applyBlur(blurEffect)
+        // Unlocking and the bouncer change what is behind the blur, so they keep it live.
+        val isBackdropStatic =
+            isShadeBlurStatic &&
+                deviceEntryInteractor.isDeviceEntered.value &&
+                transitionState.isShadeOrQuickSettingsActive()
+        applyBlur(blurEffect.copy(isBackdropStatic = isBackdropStatic))
     }
 
     private fun TransitionState.shouldBeIgnoredForBlur(): Boolean {

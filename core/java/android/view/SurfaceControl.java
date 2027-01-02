@@ -4457,7 +4457,8 @@ public final class SurfaceControl implements Parcelable {
          * If the target frame rate provided is between 1 and 29, it will be treated as 30.
          *
          * @param sc SurfaceControl.
-         * @param fps Target fps for blur throttling, pass 0 or a negative number to disable.
+         * @param fps Target fps for blur throttling, pass 0 to disable or a negative number to keep
+         *            the content behind a full-screen blur static.
          * @return itself.
          */
         @Hide

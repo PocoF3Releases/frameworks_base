@@ -19,5 +19,10 @@ package com.android.systemui.window.shared.model
 /**
  * @property radius Blur radius in px
  * @property scale Scale applied to the blur, any value between 0 and 1.
+ * @property isBackdropStatic Whether the content behind the blur is drawn only once.
  */
-data class BlurEffect(val radius: Float, val scale: Float = 1.0f)
+data class BlurEffect(
+    val radius: Float,
+    val scale: Float = 1.0f,
+    val isBackdropStatic: Boolean = false,
+)
