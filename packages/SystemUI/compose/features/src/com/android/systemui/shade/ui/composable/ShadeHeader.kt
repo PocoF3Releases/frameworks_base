@@ -898,7 +898,7 @@ fun ContentScope.QuickSettingsOverlayPrivacyChip(
  * Assumes it is globally positioned at (0, 0) and the same size as the screen.
  */
 @Composable
-private fun CutoutAwareShadeHeader(
+internal fun CutoutAwareShadeHeader(
     statusBarHeightPx: Int,
     modifier: Modifier = Modifier,
     startContent: @Composable () -> Unit,
@@ -1092,7 +1092,7 @@ private fun AgentIcon(
 }
 
 @Composable
-private fun BatteryInfo(
+internal fun BatteryInfo(
     viewModel: ShadeHeaderViewModel,
     showIcon: Boolean,
     useExpandedFormat: Boolean,
@@ -1263,7 +1263,7 @@ private fun ShadeCarrierGroupKairos(
 }
 
 @Composable
-private fun ContentScope.StatusIcons(
+internal fun ContentScope.StatusIcons(
     viewModel: ShadeHeaderViewModel,
     systemStatusIconBlocklistInteractor: SystemStatusIconBlocklistInteractor,
     useExpandedFormat: Boolean,
@@ -1363,7 +1363,7 @@ private fun CarrierTextWithSubscriptionIdKairos(
 }
 
 @Composable
-private fun ContentScope.PrivacyChip(
+internal fun ContentScope.PrivacyChip(
     privacyList: List<PrivacyItem>,
     onClick: (AbstractOngoingPrivacyChip) -> Unit,
     modifier: Modifier = Modifier,

@@ -65,7 +65,7 @@ object CosFont {
     }
 
     /** Whether the font of the system is the default. One that the user has picked stays. */
-    private fun isSystemFontDefault(context: Context): Boolean {
+    internal fun isSystemFontDefault(context: Context): Boolean {
         val name = context.getString(com.android.internal.R.string.config_bodyFontFamily)
         return DEFAULT_FAMILIES.any { name.startsWith(it) }
     }

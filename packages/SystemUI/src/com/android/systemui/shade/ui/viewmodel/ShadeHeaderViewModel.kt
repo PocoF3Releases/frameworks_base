@@ -283,6 +283,18 @@ constructor(
         )
     }
 
+    /** Notifies that the button for the settings was clicked, which a styled header has. */
+    fun onSettingsClicked() = openSettings(Settings.ACTION_SETTINGS)
+
+    /** Notifies that a styled header was asked for the settings of the notifications. */
+    fun onNotificationSettingsClicked() = openSettings(Settings.ACTION_NOTIFICATION_SETTINGS)
+
+    /** Notifies that a styled header was asked for the notification history. */
+    fun onNotificationHistoryClicked() = openSettings(Settings.ACTION_NOTIFICATION_HISTORY)
+
+    private fun openSettings(action: String) =
+        activityStarter.postStartActivityDismissingKeyguard(Intent(action), 0)
+
     override suspend fun onActivated() {
         coroutineScope {
             launch { clockViewModel.activate() }

@@ -28,6 +28,10 @@ enum class ShadeFrame(
     val cardsTop: Int,
     /** The space between the footer and the lower edge of the screen. */
     val footerBottom: Int,
+    /** The name of a group of notifications, such as the silent ones. */
+    val section: ShadeLabel,
+    /** The line that is there without notifications. */
+    val empty: ShadeLabel,
     /** What lies on the dimmed blur, in the light and in the dark theme. */
     private val lightBackdrop: Long,
     private val darkBackdrop: Long,
@@ -40,6 +44,8 @@ enum class ShadeFrame(
         headerMargin = 24,
         cardsTop = 9,
         footerBottom = 32,
+        section = ShadeLabel(size = 24f, weight = 600),
+        empty = ShadeLabel(size = 16f, weight = 500, alpha = .3f),
         lightBackdrop = 0x00000000,
         darkBackdrop = 0x00000000,
         solidBackdrop = 0xFF1A1A1A,
@@ -50,8 +56,11 @@ enum class ShadeFrame(
         SystemStyle.ONE_UI,
         cardMargin = 14,
         headerMargin = 26,
-        cardsTop = 8,
+        // The header has the rest, as its button is larger than it looks.
+        cardsTop = 1,
         footerBottom = 6,
+        section = ShadeLabel(size = 13f, weight = 600, height = 40),
+        empty = ShadeLabel(size = 17f, weight = 400, alpha = .7f),
         lightBackdrop = 0x3CAAAAAA,
         darkBackdrop = 0x33AAAAAA,
         solidBackdrop = 0xFF252525,
@@ -62,6 +71,8 @@ enum class ShadeFrame(
         headerMargin = 28,
         cardsTop = 16,
         footerBottom = 40,
+        section = ShadeLabel(size = 18f, weight = 400),
+        empty = ShadeLabel(size = 15f, weight = 400, alpha = .4f),
         lightBackdrop = 0xAD262626,
         darkBackdrop = 0xAD262626,
         solidBackdrop = 0xFF1B1B1B,
@@ -95,6 +106,14 @@ enum class ShadeFrame(
         fun of(style: SystemStyle): ShadeFrame? = entries.firstOrNull { it.style == style }
     }
 }
+
+/** A light text. Its [size] is in sp, and [height] in dp, or 0 for that of the stock look. */
+class ShadeLabel(
+    val size: Float,
+    val weight: Int,
+    val alpha: Float = 1f,
+    val height: Int = 0,
+)
 
 /** The frame that the shade has now, null for the stock one. */
 @Composable fun rememberShadeFrame(): ShadeFrame? = ShadeFrame.of(rememberShadeStyle())

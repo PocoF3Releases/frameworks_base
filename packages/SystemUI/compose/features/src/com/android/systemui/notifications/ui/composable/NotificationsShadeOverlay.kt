@@ -22,8 +22,10 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -86,8 +88,14 @@ import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
+import com.android.systemui.shade.ui.composable.ShadeFrameButton
+import com.android.systemui.shade.ui.composable.ShadeFrameHeader
+import com.android.systemui.shade.ui.composable.ShadeFrameStatusBar
+import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
+import com.android.systemui.style.ShadeFrame
+import com.android.systemui.style.rememberShadeFrame
 import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -125,9 +133,14 @@ constructor(
         val isFullWidth = ShadeDimens.IsFullWidth
         val shadeDimensions =
             if (Flags.unifiedShadeDimensions()) ShadeDimens.Notifications else null
+        // What a system style has around the cards, null for the stock panel.
+        val frame = rememberShadeFrame()
         val notificationStackPadding =
-            shadeDimensions?.contentPaddingHorizontal
+            frame?.cardMargin?.dp
+                ?: shadeDimensions?.contentPaddingHorizontal
                 ?: dimensionResource(id = R.dimen.notification_side_paddings_dual)
+
+        val navigationBars = WindowInsets.navigationBars
 
         val viewModel =
             rememberViewModel("NotificationsShadeOverlay-viewModel") {
@@ -141,6 +154,15 @@ constructor(
             if (NotificationRulesUi.isEnabled) {
                 rememberViewModel("NotificationsShadeOverlay-notifRulesParentViewModel") {
                     notificationRulesParentViewModelFactory.create()
+                }
+            } else {
+                null
+            }
+
+        val frameHeaderViewModel =
+            if (frame != null) {
+                rememberViewModel("NotificationsShadeOverlay-frameHeader") {
+                    viewModel.shadeHeaderViewModelFactory.create()
                 }
             } else {
                 null
@@ -198,9 +220,17 @@ constructor(
                     LocalConfiguration.current.smallestScreenWidthDp < 600 ||
                         layoutState.transitionState.currentScene == Scenes.Lockscreen,
                 onBackgroundPlaced = { bounds, _, _ -> viewModel.onShadeOverlayBoundsChanged(bounds) },
+                frame = frame,
                 backdrop = { QsHeaderImagePanelLayer(qsHeaderImageInteractor) },
                 header = {
-                    if (viewModel.showHeader) {
+                    if (viewModel.showHeader && frame != null && frameHeaderViewModel != null) {
+                        ShadeFrameStatusBar(
+                            frame = frame,
+                            viewModel = frameHeaderViewModel,
+                            isFullWidth = isFullWidth,
+                            modifier = Modifier.element(NotificationsShade.Elements.StatusBar),
+                        )
+                    } else if (viewModel.showHeader) {
                         val headerViewModel =
                             rememberViewModel("NotificationsShadeOverlayHeader") {
                                 viewModel.shadeHeaderViewModelFactory.create()
@@ -233,7 +263,15 @@ constructor(
                             .semantics { paneTitle = accessibilityTitle }
                             .sysuiResTag("notifications_container")
                 ) {
-                    if (isFullWidth) {
+                    if (frame != null && frameHeaderViewModel != null) {
+                        ShadeFrameHeader(
+                            frame = frame,
+                            viewModel = frameHeaderViewModel,
+                            isFullWidth = isFullWidth,
+                            onClockClick = viewModel::onClockClicked,
+                            buttons = { SettingsButton(frame, frameHeaderViewModel) },
+                        )
+                    } else if (isFullWidth) {
                         ClockColors()
                         Box(
                             Modifier.padding(
@@ -270,23 +308,31 @@ constructor(
                         viewModel = placeholderViewModel,
                         jankMonitor = jankMonitor,
                         stackTopPadding = {
-                            (shadeDimensions?.contentPaddingTop ?: notificationStackPadding).roundToPx()
-                        },
-                        stackBottomPadding = {
-                            (shadeDimensions?.contentPaddingBottom ?: notificationStackPadding)
+                            (frame?.cardsTop?.dp
+                                    ?: shadeDimensions?.contentPaddingTop
+                                    ?: notificationStackPadding)
                                 .roundToPx()
                         },
+                        stackBottomPadding = {
+                            if (frame != null) {
+                                // At the side of the screen the panel ends above the bar itself.
+                                val bar = if (isFullWidth) navigationBars.getBottom(this) else 0
+                                frame.footerSpace(bar.toDp().value).dp.roundToPx()
+                            } else {
+                                (shadeDimensions?.contentPaddingBottom ?: notificationStackPadding)
+                                    .roundToPx()
+                            }
+                        },
+                        // The footer of a frame is at the bottom of the screen, see
+                        // NotificationScrollView.setFooterPinned.
+                        shouldFillMaxHeight = frame != null,
                         shouldDrawScrimBackground = false,
                         modifier = Modifier.fillMaxWidth(),
                         scrollableContent = {
                             if (viewModel.showMedia) {
                                 val mediaModifier =
                                     Modifier.padding(bottom = notificationStackPadding)
-                                        .padding(
-                                            horizontal =
-                                                shadeDimensions?.contentPaddingHorizontal
-                                                    ?: notificationStackPadding
-                                        )
+                                        .padding(horizontal = notificationStackPadding)
                                         .doNotClipByShadeIf(
                                             isLockscreenToNotificationShadeTransition,
                                             shadeContainerState,
@@ -355,6 +401,37 @@ constructor(
                     )
                 }
             }
+        }
+    }
+
+    /** The gear of ColorOS and One UI, for which HyperOS has no place. */
+    @Composable
+    private fun SettingsButton(frame: ShadeFrame, viewModel: ShadeHeaderViewModel) {
+        val notificationSettings = stringResource(R.string.notification_settings_button_description)
+        when (frame) {
+            // The footer has only the button to clear all.
+            ShadeFrame.COLOR_OS ->
+                ShadeFrameButton(
+                    frame = frame,
+                    icon = R.drawable.ic_settings_24dp,
+                    contentDescription = notificationSettings,
+                    onClick = viewModel::onNotificationSettingsClicked,
+                    longClickLabel =
+                        stringResource(R.string.notification_history_button_description),
+                    onLongClick = viewModel::onNotificationHistoryClicked,
+                )
+            // The footer has the settings of the notifications.
+            ShadeFrame.ONE_UI ->
+                ShadeFrameButton(
+                    frame = frame,
+                    icon = R.drawable.ic_settings_24dp,
+                    contentDescription =
+                        stringResource(R.string.accessibility_quick_settings_settings),
+                    onClick = viewModel::onSettingsClicked,
+                    longClickLabel = notificationSettings,
+                    onLongClick = viewModel::onNotificationSettingsClicked,
+                )
+            ShadeFrame.HYPER_OS -> {}
         }
     }
 
