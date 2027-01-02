@@ -8,6 +8,8 @@ package com.android.systemui.wallpapers
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.wallpaper.GlassPattern
+import com.android.settingslib.wallpaper.LockWallpaperCopy
+import com.android.settingslib.wallpaper.LockWallpaperCopy.Step
 import com.android.settingslib.wallpaper.WallpaperEffectKeys
 import com.android.settingslib.wallpaper.WallpaperEffects
 import com.android.systemui.SysuiTestCase
@@ -68,6 +70,23 @@ class WallpaperEffectStoreTest : SysuiTestCase() {
         assertThat(underTest.read(OTHER_USER, isLockScreen = true).glass)
             .isEqualTo(GlassPattern.REEDED)
     }
+
+    @Test
+    fun copy_isMadeAndTakenBackForEachUser() {
+        secureSettings.putIntForUser(WallpaperEffectKeys.GLASS_LOCK, 1, USER)
+        assertThat(copyStep(USER, lockId = -1)).isEqualTo(Step.COPY)
+        assertThat(copyStep(OTHER_USER, lockId = -1)).isEqualTo(Step.NONE)
+
+        underTest.storeCopy(USER, LockWallpaperCopy(lockId = 3, homeId = 2))
+        assertThat(copyStep(USER, lockId = 3)).isEqualTo(Step.NONE)
+
+        secureSettings.putStringForUser(WallpaperEffectKeys.GLASS_LOCK, null, USER)
+        assertThat(copyStep(USER, lockId = 3)).isEqualTo(Step.TAKE_BACK)
+        assertThat(copyStep(USER, lockId = 4)).isEqualTo(Step.NONE)
+    }
+
+    private fun copyStep(user: Int, lockId: Int) =
+        underTest.nextCopyStep(user, lockId, homeId = 2, isHomeLive = false)
 
     private companion object {
         const val USER = 0

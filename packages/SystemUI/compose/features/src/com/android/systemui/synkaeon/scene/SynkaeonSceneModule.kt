@@ -19,6 +19,7 @@ package com.android.systemui.synkaeon.scene
 import com.android.systemui.CoreStartable
 import com.android.systemui.clocks.CustomClockStartable
 import com.android.systemui.synkaeon.scene.lockscreen.DepthWallpaperSceneStartable
+import com.android.systemui.wallpapers.LockWallpaperCopyStartable
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
@@ -45,4 +46,10 @@ interface SynkaeonSceneModule {
     @IntoMap
     @ClassKey(CustomClockStartable::class)
     fun customClockStartable(impl: CustomClockStartable): CoreStartable
+
+    /** Effects for one screen of a shared wallpaper: see [LockWallpaperCopyStartable]. */
+    @Binds
+    @IntoMap
+    @ClassKey(LockWallpaperCopyStartable::class)
+    fun lockWallpaperCopyStartable(impl: LockWallpaperCopyStartable): CoreStartable
 }

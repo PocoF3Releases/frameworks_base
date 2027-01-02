@@ -9,6 +9,7 @@ import android.database.ContentObserver
 import android.os.SystemProperties
 import android.os.UserHandle
 import android.provider.Settings
+import com.android.settingslib.wallpaper.LockWallpaperCopy
 import com.android.settingslib.wallpaper.WallpaperEffectKeys
 import com.android.settingslib.wallpaper.WallpaperEffects
 import com.android.systemui.dagger.SysUISingleton
@@ -25,10 +26,33 @@ constructor(private val secureSettings: SecureSettings, private val systemSettin
     /** Reads the effects that the lock or the home screen of [user] has now. */
     fun read(user: Int, isLockScreen: Boolean): WallpaperEffects {
         takeOldProperties(user) { SystemProperties.get(WallpaperEffectKeys.OLD_PREFIX + it) }
-        val isDepthOn = systemSettings.getIntForUser(WallpaperEffectKeys.DEPTH_ENABLED, 0, user) != 0
-        return WallpaperEffects.read(isLockScreen, isDepthOn) { key ->
-            secureSettings.getStringForUser(key, user)?.toIntOrNull()
+        return WallpaperEffects.read(isLockScreen, isDepthOn(user)) { number(it, user) }
+    }
+
+    private fun isDepthOn(user: Int) =
+        systemSettings.getIntForUser(WallpaperEffectKeys.DEPTH_ENABLED, 0, user) != 0
+
+    private fun number(key: String, user: Int) =
+        secureSettings.getStringForUser(key, user)?.toIntOrNull()
+
+    /** Whether the lock screen of [user] needs its own copy of the wallpaper now, or no longer. */
+    fun nextCopyStep(
+        user: Int,
+        lockId: Int,
+        homeId: Int,
+        isHomeLive: Boolean,
+    ): LockWallpaperCopy.Step {
+        takeOldProperties(user) { SystemProperties.get(WallpaperEffectKeys.OLD_PREFIX + it) }
+        val copy =
+            LockWallpaperCopy.parse(
+                secureSettings.getStringForUser(LockWallpaperCopy.SETTING, user))
+        return LockWallpaperCopy.nextStep(lockId, homeId, copy, isHomeLive, isDepthOn(user)) {
+            number(it, user)
         }
+    }
+
+    fun storeCopy(user: Int, copy: LockWallpaperCopy?) {
+        secureSettings.putStringForUser(LockWallpaperCopy.SETTING, copy?.toString(), user)
     }
 
     /** Whether the wallpaper of [user] is shown larger than the screen, see WallpaperController. */

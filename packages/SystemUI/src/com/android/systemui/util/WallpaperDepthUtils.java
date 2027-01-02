@@ -102,6 +102,7 @@ public class WallpaperDepthUtils {
     private String mWallpaperSubjectPath;
     private int mSubjectWallpaperId;
     private int mSubjectUserId;
+    private volatile boolean mSameWallpaperRunning;
     private boolean mDozing;
     private boolean mAodEnabled;
     private boolean mAodShowsWallpaper;
@@ -265,8 +266,27 @@ public class WallpaperDepthUtils {
         }
     };
 
+    /**
+     * The lock screen gets or loses a copy of the wallpaper of the home screen. That changes its ID
+     * but not the picture, so the subject stays. Can be called from any thread.
+     */
+    public void onSameWallpaperStarted() {
+        mSameWallpaperRunning = true;
+    }
+
+    /** The end of {@link #onSameWallpaperStarted}, also if nothing was changed. */
+    public void onSameWallpaperFinished() {
+        mMainHandler.post(() -> {
+            if (mWallpaperSubjectPath != null && mSubjectUserId == mUserTracker.getUserId()) {
+                mSubjectWallpaperId = getLockWallpaperId(mSubjectUserId);
+            }
+            mSameWallpaperRunning = false;
+            clearDepthWallpaperIfChanged();
+        });
+    }
+
     private void clearDepthWallpaperIfChanged() {
-        if (mWallpaperSubjectPath == null) {
+        if (mWallpaperSubjectPath == null || mSameWallpaperRunning) {
             return;
         }
         if (mSubjectUserId != mUserTracker.getUserId()) {
