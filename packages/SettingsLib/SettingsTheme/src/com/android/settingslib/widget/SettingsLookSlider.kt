@@ -7,7 +7,13 @@ package com.android.settingslib.widget
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.view.Gravity
 import android.view.ViewGroup
+import androidx.annotation.ColorInt
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import com.android.settingslib.look.R as LookR
@@ -44,10 +50,39 @@ object SettingsLookSlider {
             slider.trackInactiveTintList = off
         }
         slider.setCustomThumbDrawable(
-            context.getDrawable(
-                if (slider.isEnabled) R.drawable.settingslib_look_slider_thumb
-                else R.drawable.settingslib_look_slider_thumb_disabled)!!)
+            if (slider.isEnabled) context.getDrawable(R.drawable.settingslib_look_slider_thumb)!!
+            else disabledThumb(context, height, knob))
     }
+
+    /**
+     * A gray knob on the round end of the track. Its colors are opaque, as the see-through ones of
+     * some looks would show the edge of the track below it.
+     */
+    private fun disabledThumb(context: Context, height: Int, knob: Int): Drawable {
+        val card = SettingsLook.colorOf(context, LookR.attr.settingsLookCardColor, Color.GRAY)
+        val track =
+            ColorUtils.compositeColors(
+                SettingsLook.colorOf(context, LookR.attr.settingsLookTrackColor, Color.GRAY),
+                ColorUtils.setAlphaComponent(card, 0xFF),
+            )
+        val text =
+            SettingsLook.colorOf(context, LookR.attr.settingsLookSecondaryTextColor, Color.GRAY)
+        val gray = ColorUtils.blendARGB(track, ColorUtils.compositeColors(text, track), KNOB_PART)
+        return LayerDrawable(arrayOf(circle(track), circle(gray))).apply {
+            setLayerSize(0, height, height)
+            setLayerGravity(0, Gravity.CENTER)
+            setLayerSize(1, knob, knob)
+            setLayerGravity(1, Gravity.CENTER)
+        }
+    }
+
+    private fun circle(@ColorInt color: Int) =
+        GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(color)
+        }
+
+    private const val KNOB_PART = 0.6f
 
     /**
      * Lets the track of [slider] start and end where the texts of its row do, and not after the

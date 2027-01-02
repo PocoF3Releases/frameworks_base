@@ -30,7 +30,7 @@
         <item name="settingsLookHeaderHeight">128dp</item>
         <item name="settingsLookHeaderProportion">0</item>
         <item name="settingsLookHeaderTextSize">40sp</item>
-        <item name="settingsLookHeaderTextWeight">600</item>
+        <item name="settingsLookHeaderTextWeight">700</item>
         <item name="settingsLookHeaderMargin">24dp</item>
         <item name="settingsLookHeaderCentered">false</item>
         <item name="settingsLookBarTextSize">18sp</item>
