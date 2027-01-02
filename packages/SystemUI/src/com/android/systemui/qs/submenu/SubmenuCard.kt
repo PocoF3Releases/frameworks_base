@@ -1,0 +1,460 @@
+/*
+ * SPDX-FileCopyrightText: Synkaeon
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package com.android.systemui.qs.submenu
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.LookaheadScope
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.common.ui.compose.Icon
+import com.android.systemui.res.R
+
+/**
+ * The card of a submenu: its title with the switch, the list that scrolls and the button at the
+ * bottom, which always stays visible.
+ *
+ * @param isBlurred whether what is behind the card is blurred, so that it can be seen through
+ */
+@Composable
+internal fun SubmenuCard(
+    submenu: Submenu,
+    look: SubmenuLook,
+    isBlurred: Boolean,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(look.corner)
+    val title = submenu.title
+    CompositionLocalProvider(LocalContentColor provides look.content) {
+        Column(
+            modifier
+                .heightIn(max = look.maxHeight)
+                .background(if (isBlurred) look.card else look.plainCard, shape)
+                .then(if (look.rim != null) Modifier.border(1.dp, look.rim, shape) else Modifier)
+                .semantics { paneTitle = title }
+        ) {
+            SubmenuHeader(title, submenu.toggle, submenu::onToggle, look)
+            val list =
+                Modifier.fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .heightIn(min = look.minListHeight)
+            val content = submenu.content
+            if (content != null) {
+                Box(list.verticalScroll(rememberScrollState())) {
+                    // The details of AOSP expect one around them.
+                    LookaheadScope { content() }
+                }
+            } else {
+                val notice = submenu.notice
+                val sections = submenu.sections
+                LazyColumn(list) {
+                    if (notice != null) {
+                        item(key = NOTICE_KEY) { SubmenuNotice(notice, look) }
+                    }
+                    sections.forEachIndexed { index, section ->
+                        submenuSection(section, submenu, look, isFirst = index == 0)
+                    }
+                }
+            }
+            SubmenuButtons(submenu::onMoreSettings, onDone, look)
+        }
+    }
+}
+
+@Composable
+private fun SubmenuHeader(
+    title: String,
+    toggle: SubmenuTrailing.Toggle?,
+    onToggle: (Boolean) -> Unit,
+    look: SubmenuLook,
+) {
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .then(
+                    if (toggle != null) {
+                        // The whole line is the switch, as a larger target and for TalkBack.
+                        Modifier.toggleable(
+                            value = toggle.isChecked,
+                            enabled = toggle.isEnabled,
+                            role = Role.Switch,
+                            interactionSource = null,
+                            indication = null,
+                            onValueChange = onToggle,
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
+                .heightIn(min = look.headerHeight)
+                .padding(horizontal = look.inset),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = look.title,
+            color = look.content,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        if (toggle != null) {
+            Spacer(Modifier.width(12.dp))
+            SubmenuSwitch(toggle, look)
+        }
+    }
+}
+
+private fun LazyListScope.submenuSection(
+    section: SubmenuSection,
+    submenu: Submenu,
+    look: SubmenuLook,
+    isFirst: Boolean,
+) {
+    if (section.rows.isEmpty()) return
+    val title = section.title
+    if (title != null) {
+        item(key = "$TITLE_KEY${section.key}") { SubmenuSectionTitle(title, look) }
+    } else if (!isFirst) {
+        item(key = "$GAP_KEY${section.key}") { Spacer(Modifier.height(SectionGap)) }
+    }
+    itemsIndexed(section.rows, key = { _, row -> "${section.key}/${row.key}" }) { index, row ->
+        SubmenuRowItem(
+            row = row,
+            isFirst = section.rows.getOrNull(index - 1)?.isActive != row.isActive || row.isActive,
+            isLast = section.rows.getOrNull(index + 1)?.isActive != row.isActive || row.isActive,
+            look = look,
+            onClick = { submenu.onRowClick(row) },
+            onTrailingClick = { submenu.onRowTrailingClick(row) },
+        )
+        // What is connected has a surface of its own for each row.
+        if (row.isActive && index < section.rows.lastIndex && look.rows.corner > 0.dp) {
+            Spacer(Modifier.height(ActiveGap))
+        }
+    }
+}
+
+@Composable
+private fun SubmenuSectionTitle(title: String, look: SubmenuLook) {
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = look.sectionTitleHeight)
+                .padding(horizontal = look.sectionTitleInset)
+                .padding(top = 4.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            text = title,
+            style = look.sectionTitle,
+            color = look.secondaryContent,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+@Composable
+private fun SubmenuNotice(text: String, look: SubmenuLook) {
+    Text(
+        text = text,
+        style = look.rows.summary,
+        color = look.secondaryContent,
+        textAlign = TextAlign.Center,
+        modifier =
+            Modifier.fillMaxWidth().padding(horizontal = look.sectionTitleInset, vertical = 16.dp),
+    )
+}
+
+/** A row, with round corners where its group starts and ends. */
+@Composable
+private fun SubmenuRowItem(
+    row: SubmenuRow,
+    isFirst: Boolean,
+    isLast: Boolean,
+    look: SubmenuLook,
+    onClick: () -> Unit,
+    onTrailingClick: () -> Unit,
+) {
+    val rows = look.rows
+    val top = if (isFirst) rows.corner else 0.dp
+    val bottom = if (isLast) rows.corner else 0.dp
+    val surface by
+        animateColorAsState(
+            if (row.isActive) rows.activeSurface else rows.surface,
+            label = "SubmenuRowSurface",
+        )
+    val toggle = row.trailing as? SubmenuTrailing.Toggle
+    val touch =
+        when {
+            row.isClickable ->
+                Modifier.clickable(
+                    enabled = row.isEnabled,
+                    onClickLabel = row.clickLabel,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+            toggle != null ->
+                Modifier.toggleable(
+                    value = toggle.isChecked,
+                    enabled = row.isEnabled && toggle.isEnabled,
+                    role = Role.Switch,
+                    onValueChange = { onTrailingClick() },
+                )
+            // Only tells something, so TalkBack reads it in one piece.
+            else -> Modifier.semantics(mergeDescendants = true) {}
+        }
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = rows.inset)
+                .clip(RoundedCornerShape(top, top, bottom, bottom))
+                .background(surface)
+                .then(touch)
+                .heightIn(min = if (row.isActive) rows.activeMinHeight else rows.minHeight)
+                .padding(horizontal = rows.padding, vertical = 6.dp)
+                .alpha(if (row.isEnabled) 1f else DISABLED_ALPHA),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SubmenuRowIcon(row, look)
+        Spacer(Modifier.width(rows.iconGap))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = row.title,
+                style = rows.title,
+                color = if (row.isActive) rows.activeContent else look.content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!row.summary.isNullOrEmpty()) {
+                Text(
+                    text = row.summary,
+                    style = rows.summary,
+                    color = if (row.isActive) rows.activeSummary else look.secondaryContent,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+        if (row.trailing != null) {
+            Spacer(Modifier.width(8.dp))
+            SubmenuRowTrailing(row, row.trailing, look, onTrailingClick)
+        }
+    }
+}
+
+@Composable
+private fun SubmenuRowIcon(row: SubmenuRow, look: SubmenuLook) {
+    val circle = look.rows.iconCircle
+    val tint = if (row.isActive) look.rows.activeIcon else look.content
+    Box(
+        modifier =
+            if (circle != null) {
+                Modifier.size(circle.size)
+                    .background(if (row.isActive) circle.activeColor else circle.color, CircleShape)
+            } else {
+                Modifier.size(look.rows.iconSize)
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        row.icon?.let { Icon(it, Modifier.size(look.rows.iconSize), tint) }
+    }
+}
+
+@Composable
+private fun SubmenuRowTrailing(
+    row: SubmenuRow,
+    trailing: SubmenuTrailing,
+    look: SubmenuLook,
+    onClick: () -> Unit,
+) {
+    val color = if (row.isActive) look.rows.activeSummary else look.secondaryContent
+    when (trailing) {
+        SubmenuTrailing.Lock ->
+            Icon(
+                Icon.Resource(R.drawable.ic_friction_lock_closed, contentDescription = null),
+                Modifier.size(TrailingIconSize),
+                color,
+            )
+        is SubmenuTrailing.Button ->
+            Box(
+                modifier =
+                    Modifier.size(width = ButtonTouchWidth, height = TouchHeight)
+                        .clip(CircleShape)
+                        .clickable(enabled = row.isEnabled, role = Role.Button, onClick = onClick)
+                        .semantics { contentDescription = trailing.label },
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Icon(
+                    Icon.Resource(trailing.icon, contentDescription = null),
+                    Modifier.size(TrailingIconSize),
+                    color,
+                )
+            }
+        is SubmenuTrailing.Toggle ->
+            if (row.isClickable) {
+                Box(
+                    modifier =
+                        Modifier.defaultMinSize(minHeight = TouchHeight)
+                            .toggleable(
+                                value = trailing.isChecked,
+                                enabled = row.isEnabled && trailing.isEnabled,
+                                role = Role.Switch,
+                                interactionSource = null,
+                                indication = null,
+                                onValueChange = { onClick() },
+                            )
+                            .semantics { contentDescription = row.title },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SubmenuSwitch(trailing, look)
+                }
+            } else {
+                SubmenuSwitch(trailing, look)
+            }
+    }
+}
+
+/** Only the drawing, what is around it takes the touches. */
+@Composable
+private fun SubmenuSwitch(toggle: SubmenuTrailing.Toggle, look: SubmenuLook) {
+    val track by
+        animateColorAsState(
+            if (toggle.isChecked) look.accent else look.switchOff,
+            label = "SubmenuSwitchTrack",
+        )
+    val place by
+        animateFloatAsState(if (toggle.isChecked) 1f else -1f, label = "SubmenuSwitchThumb")
+    Box(
+        modifier =
+            Modifier.size(look.switchSize)
+                .alpha(if (toggle.isEnabled) 1f else DISABLED_ALPHA)
+                .background(track, CircleShape)
+                .padding(SwitchInset),
+        // At the other side where the text runs from right to left.
+        contentAlignment = BiasAlignment(horizontalBias = place, verticalBias = 0f),
+    ) {
+        Box(
+            Modifier.size(look.switchSize.height - SwitchInset * 2)
+                .background(Color.White, CircleShape)
+        )
+    }
+}
+
+@Composable
+private fun SubmenuButtons(onMoreSettings: () -> Unit, onDone: () -> Unit, look: SubmenuLook) {
+    val button = look.button
+    val shape = button.corner?.let { RoundedCornerShape(it) } ?: RoundedCornerShape(percent = 50)
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = look.buttonInset)
+                .padding(top = button.top, bottom = button.bottom),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SubmenuButton(
+            text = stringResource(R.string.notification_more_settings),
+            shape = shape,
+            look = look,
+            onClick = onMoreSettings,
+            modifier = Modifier.weight(1f),
+        )
+        if (button.hasDone) {
+            Box(Modifier.size(1.dp, 16.dp).background(Color.White.copy(alpha = .2f)))
+            SubmenuButton(
+                text = stringResource(R.string.quick_settings_done),
+                shape = shape,
+                look = look,
+                onClick = onDone,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SubmenuButton(
+    text: String,
+    shape: Shape,
+    look: SubmenuLook,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier =
+            modifier
+                .clip(shape)
+                .background(look.button.surface)
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = look.button.height)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = look.button.text,
+            color = look.content,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private const val NOTICE_KEY = "notice"
+private const val TITLE_KEY = "title/"
+private const val GAP_KEY = "gap/"
+private const val DISABLED_ALPHA = .4f
+
+private val SectionGap = 12.dp
+private val ActiveGap = 8.dp
+private val TrailingIconSize = 22.dp
+private val TouchHeight = 48.dp
+private val ButtonTouchWidth = 40.dp
+private val SwitchInset = 4.dp

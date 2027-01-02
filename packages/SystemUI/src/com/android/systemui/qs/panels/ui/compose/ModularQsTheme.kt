@@ -730,7 +730,7 @@ private fun oneUiPalette(): ModularQsPalette {
 
 /** The text sizes of One UI, in its font where that is used. */
 @Composable
-private fun oneUiTypography(): Typography {
+internal fun oneUiTypography(): Typography {
     val base = MaterialTheme.typography
     val context = LocalContext.current
     val configuration = LocalConfiguration.current

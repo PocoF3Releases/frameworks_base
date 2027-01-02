@@ -1,0 +1,155 @@
+/*
+ * SPDX-FileCopyrightText: Synkaeon
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package com.android.systemui.qs.submenu
+
+import android.graphics.drawable.ColorDrawable
+import android.view.View
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SmallTest
+import com.android.settingslib.bluetooth.CachedBluetoothDevice
+import com.android.systemui.SysuiTestCase
+import com.android.systemui.bluetooth.qsdialog.DeviceItem
+import com.android.systemui.bluetooth.qsdialog.DeviceItemType
+import com.android.systemui.bluetooth.ui.viewModel.BluetoothDetailsContentViewModel.AudioSharingButton
+import com.android.systemui.bluetooth.ui.viewModel.BluetoothDetailsContentViewModel.BluetoothAutoOn
+import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.qs.panels.shared.model.ModularQsStyle
+import com.android.systemui.res.R
+import com.android.systemui.statusbar.policy.ui.dialog.viewmodel.ModeTileViewModel
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+
+@SmallTest
+@RunWith(AndroidJUnit4::class)
+class SubmenuRowsTest : SysuiTestCase() {
+    @Test
+    fun onlyThreeStylesHaveSubmenus() {
+        assertThat(ModularQsStyle.entries.filter { it.hasSubmenus })
+            .containsExactly(
+                ModularQsStyle.COLOR_OS,
+                ModularQsStyle.ONE_UI,
+                ModularQsStyle.HYPER_OS,
+            )
+    }
+
+    @Test
+    fun bluetooth_connectedDevicesComeFirst() {
+        val sections =
+            bluetoothSections(
+                BluetoothSubmenuState(
+                    isEnabled = true,
+                    devices =
+                        listOf(
+                            device("a", DeviceItemType.ACTIVE_MEDIA_BLUETOOTH_DEVICE),
+                            device("b", DeviceItemType.CONNECTED_BLUETOOTH_DEVICE),
+                            device("c", DeviceItemType.SAVED_BLUETOOTH_DEVICE),
+                        ),
+                    canSeeAll = true,
+                    canPair = true,
+                ),
+                context,
+            )
+
+        assertThat(sections.map { section -> section.rows.map { it.key } })
+            .containsExactly(listOf("a", "b"), listOf("c", SEE_ALL_KEY), listOf(PAIR_KEY))
+            .inOrder()
+        assertThat(sections[0].rows.all { it.isActive }).isTrue()
+        assertThat(sections[1].rows.none { it.isActive }).isTrue()
+    }
+
+    @Test
+    fun bluetooth_deviceHasItsStateAndSettings() {
+        val item = device("a", DeviceItemType.SAVED_BLUETOOTH_DEVICE).copy(isEnabled = false)
+
+        val row =
+            bluetoothSections(BluetoothSubmenuState(true, listOf(item)), context)
+                .single()
+                .rows
+                .single()
+
+        assertThat(row.title).isEqualTo("Name a")
+        assertThat(row.summary).isEqualTo("Summary a")
+        assertThat(row.isEnabled).isFalse()
+        assertThat((row.trailing as SubmenuTrailing.Button).icon)
+            .isEqualTo(R.drawable.ic_settings_24dp)
+    }
+
+    @Test
+    fun bluetooth_off_onlyOffersToTurnItOnTomorrow() {
+        val sections =
+            bluetoothSections(
+                BluetoothSubmenuState(
+                    isEnabled = false,
+                    devices = listOf(device("a", DeviceItemType.SAVED_BLUETOOTH_DEVICE)),
+                    canSeeAll = true,
+                    autoOn = BluetoothAutoOn(true, R.string.turn_on_bluetooth_auto_info_enabled),
+                ),
+                context,
+            )
+
+        val row = sections.single().rows.single()
+        assertThat(row.key).isEqualTo(AUTO_ON_KEY)
+        assertThat(row.isClickable).isFalse()
+        assertThat(row.trailing).isEqualTo(SubmenuTrailing.Toggle(isChecked = true))
+    }
+
+    @Test
+    fun bluetooth_audioSharing_isActiveWhileItRuns() {
+        val sections =
+            bluetoothSections(
+                BluetoothSubmenuState(
+                    isEnabled = true,
+                    sharing = AudioSharingButton(View.VISIBLE, "Share", isActive = true),
+                ),
+                context,
+            )
+
+        val row = sections.single().rows.single()
+        assertThat(row.key).isEqualTo(SHARING_KEY)
+        assertThat(row.title).isEqualTo("Share")
+        assertThat(row.isActive).isTrue()
+    }
+
+    @Test
+    fun modes_keepTheirOrder() {
+        val rows = modesSections(listOf(mode("1", false), mode("2", true))).single().rows
+
+        assertThat(rows.map { it.key }).containsExactly("1", "2").inOrder()
+        assertThat(rows.map { it.isActive }).containsExactly(false, true).inOrder()
+        assertThat(rows[1].summary).isEqualTo("State 2")
+    }
+
+    private fun device(address: String, type: DeviceItemType): DeviceItem {
+        val device = mock<CachedBluetoothDevice> { on { this.address } doReturn address }
+        return DeviceItem(
+            type = type,
+            cachedBluetoothDevice = device,
+            deviceName = "Name $address",
+            connectionSummary = "Summary $address",
+            iconWithDescription = ColorDrawable() to "",
+            actionIconRes = R.drawable.ic_settings_24dp,
+            actionIconAccessibilityLabelRes =
+                R.string.accessibility_bluetooth_device_settings_gear_with_name,
+        )
+    }
+
+    private fun mode(id: String, isOn: Boolean) =
+        ModeTileViewModel(
+            id = id,
+            icon = Icon.Resource(R.drawable.ic_add, null),
+            text = "Mode $id",
+            subtext = "State $id",
+            subtextDescription = "",
+            enabled = isOn,
+            stateDescription = "",
+            onClick = {},
+            onLongClick = {},
+            onLongClickLabel = "",
+        )
+}

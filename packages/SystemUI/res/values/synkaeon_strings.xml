@@ -441,4 +441,13 @@
 
     <!-- Second line of the menu that a long press on the lock screen shows. Opens the editor of Aeon Lab [CHAR LIMIT=32] -->
     <string name="keyguard_menu_edit_lock_screen">Edit lock screen</string>
+
+    <!-- Titles in the submenus of Quick Settings, above the networks and devices that are known [CHAR LIMIT=40] -->
+    <string name="qs_submenu_saved_networks">Saved networks</string>
+    <!-- Title above the Wi-Fi networks in range that were never used [CHAR LIMIT=40] -->
+    <string name="qs_submenu_nearby_networks">Nearby networks</string>
+    <!-- Title above the Bluetooth devices that are paired and not connected [CHAR LIMIT=40] -->
+    <string name="qs_submenu_paired_devices">Paired devices</string>
+    <!-- Leads to the setting that lets apps look for Wi-Fi networks while Wi-Fi is off [CHAR LIMIT=40] -->
+    <string name="qs_submenu_wifi_scanning">Wi\u2011Fi scanning is on</string>
 </resources>
