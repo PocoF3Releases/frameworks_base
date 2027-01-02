@@ -919,6 +919,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             return PowerMenuRole.RESTART;
         } else if (action instanceof EmergencyAction) {
             return PowerMenuRole.EMERGENCY;
+        } else if (action instanceof LockDownAction) {
+            return PowerMenuRole.LOCKDOWN;
         } else if (action instanceof UsersAction) {
             return PowerMenuRole.USERS;
         } else if (action instanceof SoundModesAction) {

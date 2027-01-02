@@ -10,6 +10,7 @@ enum class PowerMenuRole {
     POWER_OFF,
     RESTART,
     EMERGENCY,
+    LOCKDOWN,
     /** Opens the list of the users. */
     USERS,
     /** Opens the list of the sound modes. */
@@ -31,15 +32,18 @@ private constructor(
     val users: List<T>,
     val soundModes: List<T>,
     private val emergency: T?,
+    /** The lockdown, which is one of [others] as well. */
+    val lockdown: T?,
 ) {
     /** The actions beside the large controls, and the ones that are behind "More". */
     class Row<T>(val shown: List<T>, val more: List<T>)
 
     /**
      * Splits [others] for a row with [places]. If they do not fit, the last place is for the button
-     * "More". An emergency call never is behind it.
+     * "More". An emergency call never is behind it. [apart] has a place of its own elsewhere.
      */
-    fun row(places: Int): Row<T> {
+    fun row(places: Int, apart: T? = null): Row<T> {
+        val others = if (apart == null) others else others - apart
         if (others.size <= places) return Row(others, emptyList())
         val shown = others.take((places - 1).coerceAtLeast(1)).toMutableList()
         if (emergency != null && emergency !in shown) shown[shown.lastIndex] = emergency
@@ -69,6 +73,7 @@ private constructor(
                         PowerMenuRole.USERS -> users.isNotEmpty()
                         PowerMenuRole.SOUND_MODE -> soundModes.isNotEmpty()
                         PowerMenuRole.EMERGENCY,
+                        PowerMenuRole.LOCKDOWN,
                         PowerMenuRole.OTHER -> true
                     }
                 }
@@ -80,6 +85,7 @@ private constructor(
                 users.toList(),
                 soundModes.toList(),
                 others.firstOrNull { roleOf(it) == PowerMenuRole.EMERGENCY },
+                others.firstOrNull { roleOf(it) == PowerMenuRole.LOCKDOWN },
             )
         }
     }

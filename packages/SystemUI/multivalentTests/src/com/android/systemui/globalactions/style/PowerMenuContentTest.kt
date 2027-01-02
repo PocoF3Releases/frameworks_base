@@ -28,6 +28,7 @@ class PowerMenuContentTest : SysuiTestCase() {
             "power" -> PowerMenuRole.POWER_OFF
             "restart" -> PowerMenuRole.RESTART
             "emergency" -> PowerMenuRole.EMERGENCY
+            "lockdown" -> PowerMenuRole.LOCKDOWN
             "users" -> PowerMenuRole.USERS
             "silent" -> PowerMenuRole.SOUND_MODE
             else -> PowerMenuRole.OTHER
@@ -67,6 +68,15 @@ class PowerMenuContentTest : SysuiTestCase() {
         val row = content("a", "b", "c", "d", "e", "restart").row(4)
         assertThat(row.shown).containsExactly("a", "b", "c").inOrder()
         assertThat(row.more).containsExactly("d", "e").inOrder()
+    }
+
+    @Test
+    fun row_leavesOutWhatIsApart() {
+        val content = content("lockdown", "a", "b", "emergency")
+        assertThat(content.lockdown).isEqualTo("lockdown")
+        val row = content.row(3, apart = content.lockdown)
+        assertThat(row.shown).containsExactly("a", "b", "emergency").inOrder()
+        assertThat(row.more).isEmpty()
     }
 
     @Test

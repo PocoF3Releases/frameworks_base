@@ -440,6 +440,8 @@
 
     <!-- Link at the bottom of the power menu to the settings of the power button [CHAR LIMIT=40] -->
     <string name="power_menu_key_settings">Power button settings</string>
+    <!-- At the bottom of the power menu. Says how to restart a device that does not react any more [CHAR LIMIT=100] -->
+    <string name="power_menu_restart_hint">Press and hold the Power button for several seconds to force your device to restart</string>
     <!-- How to use the slider of the power menu, for TalkBack. %s is the name of the action, like "Restart". [CHAR LIMIT=NONE] -->
     <string name="power_menu_slide_up">Slide up: %s</string>
     <string name="power_menu_slide_down">Slide down: %s</string>

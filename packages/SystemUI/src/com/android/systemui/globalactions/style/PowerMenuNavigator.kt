@@ -69,6 +69,7 @@ internal class PowerMenuNavigator<T : Any>(
             PowerMenuRole.USERS -> open(PowerMenuPage.Users)
             PowerMenuRole.SOUND_MODE -> open(PowerMenuPage.SoundModes)
             PowerMenuRole.EMERGENCY,
+            PowerMenuRole.LOCKDOWN,
             PowerMenuRole.OTHER -> perform(action)
         }
     }

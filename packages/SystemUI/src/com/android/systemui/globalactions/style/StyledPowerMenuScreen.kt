@@ -39,7 +39,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -78,6 +80,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.android.systemui.globalactions.GlobalActionsDialogLite.Action
 import com.android.systemui.res.R
+import kotlin.math.abs
 
 /** All pages of the power menu in a [look]. */
 @Composable
@@ -231,22 +234,114 @@ private class PowerMenuScope(
 @Composable
 private fun PowerMenuScope.MainPage(notice: CharSequence?, onKeySettings: (() -> Unit)?) {
     val title = stringResource(com.android.internal.R.string.global_actions)
+    val slide = remember { mutableFloatStateOf(0f) }
+    // While the knob is on its way only its action counts.
+    val besides = Modifier.graphicsLayer { alpha = 1f - abs(slide.floatValue) }
+    val slider = look.slider?.takeIf { content.powerOff != null || content.restart != null }
+    val lock = content.lockdown?.takeIf { slider != null && look.hasLockOnTop }
+    PowerMenuFrame(
+        modifier = Modifier.fillMaxSize().semantics { paneTitle = title },
+        top = {
+            if (lock != null && slider != null) LockButton(lock, slider.width, besides)
+            if (notice != null) Notice(notice)
+        },
+        middle = { if (slider != null) SliderWithNames(slider, slide) else ButtonGrid() },
+        bottom = {
+            if (slider != null) {
+                if (look.hasTextButtons) TextButtonRow(besides) else ButtonRow(lock, besides)
+                if (look.hasRestartHint) RestartHint(besides)
+            }
+            if (onKeySettings != null) KeySettingsLink(onKeySettings)
+        },
+    )
+}
+
+/** The lockdown, which is in reach also where there is no room for it in the row. */
+@Composable
+private fun PowerMenuScope.LockButton(action: Action, size: Dp, modifier: Modifier) {
     Column(
-        Modifier.fillMaxSize().semantics { paneTitle = title },
+        modifier
+            .padding(top = 8.dp, bottom = 8.dp)
+            .size(size)
+            .clip(CircleShape)
+            .background(look.buttonFill)
+            .actionClickable(action)
+            .padding(horizontal = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (notice != null) Notice(notice)
-        val slider = look.slider
-        if (slider != null && (content.powerOff != null || content.restart != null)) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                SliderWithNames(slider)
-            }
-            ButtonRow(Modifier.padding(top = 16.dp, bottom = 28.dp))
-        } else {
-            Box(Modifier.weight(1f).fillMaxWidth()) { ButtonGrid() }
+        iconOf(action, look.buttonIconSize)?.let {
+            Image(
+                it,
+                contentDescription = null,
+                modifier = Modifier.size(look.buttonIconSize),
+                colorFilter = WhiteTint,
+            )
         }
-        if (onKeySettings != null) KeySettingsLink(onKeySettings)
+        Text(
+            labelOf(action, LocalContext.current),
+            style = textStyle(10.sp, FontWeight.Medium, look.labelColor),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
+}
+
+/** The actions beside the slider as texts, each one on a pill. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PowerMenuScope.TextButtonRow(modifier: Modifier) {
+    if (content.others.isEmpty()) return
+    val row = content.row(MAX_TEXT_ROW)
+    FlowRow(
+        modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+    ) {
+        for (action in row.shown) {
+            TextButton(
+                labelOf(action, LocalContext.current),
+                Modifier.actionClickable(action)
+                    .alpha(if (action.isEnabled) 1f else DISABLED_ALPHA),
+            )
+        }
+        if (row.more.isNotEmpty()) {
+            TextButton(
+                stringResource(com.android.internal.R.string.more_item_label),
+                Modifier.clickable(role = Role.Button) { navigator.openMore(row.more) },
+            )
+        }
+    }
+}
+
+/** A pill with [label]. The room around it belongs to what [clickable] does. */
+@Composable
+private fun PowerMenuScope.TextButton(label: String, clickable: Modifier) {
+    Box(
+        Modifier.clip(CircleShape).then(clickable).heightIn(min = 48.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = textStyle(look.labelSize, FontWeight.Medium, White60),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier =
+                Modifier.background(look.buttonFill, CircleShape)
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+        )
+    }
+}
+
+/** How to restart a device that does not react any more, when this menu would not open either. */
+@Composable
+private fun PowerMenuScope.RestartHint(modifier: Modifier) {
+    Text(
+        stringResource(R.string.power_menu_restart_hint),
+        style = textStyle(14.sp, FontWeight.Medium, White60),
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.padding(horizontal = 40.dp).padding(bottom = 20.dp),
+    )
 }
 
 /** The way to choose what the power button does, as it may have opened this menu by mistake. */
@@ -286,13 +381,20 @@ private fun PowerMenuScope.Notice(text: CharSequence) {
 
 /** The slider and the names of its two actions, which are buttons for who can't or won't drag. */
 @Composable
-private fun PowerMenuScope.SliderWithNames(slider: PowerMenuLook.Slider) {
+private fun PowerMenuScope.SliderWithNames(
+    slider: PowerMenuLook.Slider,
+    slide: MutableFloatState,
+) {
     val first = if (slider.isPowerOffFirst) content.powerOff else content.restart
     val second = if (slider.isPowerOffFirst) content.restart else content.powerOff
     val firstSide = first?.let { PowerSliderSide(iconOf(it, slider.iconSize), fillOf(it)) }
     val secondSide = second?.let { PowerSliderSide(iconOf(it, slider.iconSize), fillOf(it)) }
     val fontScale = LocalDensity.current.fontScale
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val firstAlpha =
+        Modifier.graphicsLayer { alpha = otherSideAlpha(slide.floatValue.coerceAtLeast(0f)) }
+    val secondAlpha =
+        Modifier.graphicsLayer { alpha = otherSideAlpha((-slide.floatValue).coerceAtLeast(0f)) }
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
         // Room for a name of one line above and below, or of two lines beside the slider.
         val nameHeight = NameMinHeight + slider.nameGap
         val nameWidth = NameMinWidth * fontScale.coerceIn(1f, 1.5f) + slider.nameGap
@@ -314,6 +416,7 @@ private fun PowerMenuScope.SliderWithNames(slider: PowerMenuLook.Slider) {
                     second = secondSide,
                     isVertical = fit.isVertical,
                     length = fit.length.dp,
+                    slide = slide,
                     onSlid = { end ->
                         val action = if (end == PowerSliderEnd.FIRST) first else second
                         if (action != null) navigator.onSlid(action)
@@ -323,16 +426,20 @@ private fun PowerMenuScope.SliderWithNames(slider: PowerMenuLook.Slider) {
             }
         if (fit.isVertical) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                SliderName(first, slider, Modifier.padding(bottom = slider.nameGap))
+                SliderName(first, slider, firstAlpha.padding(bottom = slider.nameGap))
                 bar()
-                SliderName(second, slider, Modifier.padding(top = slider.nameGap))
+                SliderName(second, slider, secondAlpha.padding(top = slider.nameGap))
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val name = Modifier.width(nameWidth - slider.nameGap)
-                SliderName(first, slider, Modifier.padding(end = slider.nameGap).then(name))
+                SliderName(first, slider, firstAlpha.padding(end = slider.nameGap).then(name))
                 bar()
-                SliderName(second, slider, Modifier.padding(start = slider.nameGap).then(name))
+                SliderName(
+                    second,
+                    slider,
+                    secondAlpha.padding(start = slider.nameGap).then(name),
+                )
             }
         }
     }
@@ -359,21 +466,26 @@ private fun PowerMenuScope.SliderName(
     ) {
         Text(
             labelOf(action, LocalContext.current),
-            style = textStyle(slider.nameSize, FontWeight.Medium),
+            style = textStyle(slider.nameSize, FontWeight.Medium, look.labelColor),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** What is beside the slider, in one row. What does not fit is behind "More". */
+/**
+ * What is beside the slider, in one row, but without [apart]. What does not fit is behind "More".
+ */
 @Composable
-private fun PowerMenuScope.ButtonRow(modifier: Modifier) {
-    if (content.others.isEmpty()) return
-    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+private fun PowerMenuScope.ButtonRow(apart: Action?, modifier: Modifier) {
+    if (content.others.all { it == apart }) return
+    BoxWithConstraints(
+        modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
         val itemWidth = ItemWidth * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
         val places = (maxWidth / itemWidth).toInt().coerceIn(2, MAX_ROW)
-        val row = content.row(places)
+        val row = content.row(places, apart)
         Row(verticalAlignment = Alignment.Top) {
             for (action in row.shown) ActionButton(action, itemWidth)
             if (row.more.isNotEmpty()) MoreButton(row.more, itemWidth)
@@ -384,7 +496,7 @@ private fun PowerMenuScope.ButtonRow(modifier: Modifier) {
 /** Everything as round buttons, with power off and restart first. */
 @Composable
 private fun PowerMenuScope.ButtonGrid() {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints {
         val large = listOfNotNull(content.powerOff, content.restart)
         val itemWidth = GridItemWidth * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
         val isWide = maxWidth > maxHeight
@@ -393,23 +505,24 @@ private fun PowerMenuScope.ButtonGrid() {
         val others = row.shown.size + if (row.more.isEmpty()) 0 else 1
         // Two by two while that is enough, like the large ones above them.
         val columns = if (others <= 2) 2 else 3
+        val rowGap = if (large.size + others == 4) look.squareRowGap else look.rowGap
         Column(
             Modifier.fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .heightIn(min = this@BoxWithConstraints.maxHeight)
-                .padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+                // The real one is a little below the middle.
+                .padding(top = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(rowGap),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (isWide) {
-                CenteredFlow(fits) {
+                CenteredFlow(fits, rowGap) {
                     for (action in large) ActionButton(action, itemWidth)
                     for (action in row.shown) ActionButton(action, itemWidth)
                     if (row.more.isNotEmpty()) MoreButton(row.more, itemWidth)
                 }
             } else {
-                CenteredFlow(2) { for (action in large) ActionButton(action, itemWidth) }
-                CenteredFlow(columns.coerceAtMost(fits)) {
+                CenteredFlow(2, rowGap) { for (action in large) ActionButton(action, itemWidth) }
+                CenteredFlow(columns.coerceAtMost(fits), rowGap) {
                     for (action in row.shown) ActionButton(action, itemWidth)
                     if (row.more.isNotEmpty()) MoreButton(row.more, itemWidth)
                 }
@@ -420,10 +533,10 @@ private fun PowerMenuScope.ButtonGrid() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CenteredFlow(columns: Int, content: @Composable () -> Unit) {
+private fun CenteredFlow(columns: Int, rowGap: Dp, content: @Composable () -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.Center,
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(rowGap),
         maxItemsInEachRow = columns,
     ) {
         content()
@@ -442,7 +555,7 @@ private fun PowerMenuScope.ListPage(
         val itemWidth = GridItemWidth * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             val columns = (maxWidth / itemWidth).toInt().coerceIn(1, MAX_ROW)
-            CenteredFlow(if (actions.size == 4 && columns == 3) 2 else columns) {
+            CenteredFlow(if (actions.size == 4 && columns == 3) 2 else columns, look.rowGap) {
                 for (action in actions) ActionButton(action, itemWidth, isTinted)
             }
         }
@@ -574,10 +687,10 @@ private fun PowerMenuScope.RoundButton(
                 )
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(look.labelGap))
         Text(
             label,
-            style = textStyle(labelSize, FontWeight.Medium),
+            style = textStyle(labelSize, FontWeight.Medium, look.labelColor),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 4.dp),
@@ -598,17 +711,21 @@ private fun labelOf(action: Action, context: Context): String =
     action.message?.toString()
         ?: action.messageResId.takeIf { it != 0 }?.let(context::getString).orEmpty()
 
-private fun PowerMenuScope.textStyle(size: TextUnit, weight: FontWeight) =
+private fun PowerMenuScope.textStyle(
+    size: TextUnit,
+    weight: FontWeight,
+    color: Color = Color.White,
+) =
     TextStyle(
-        color = Color.White,
+        color = color,
         fontSize = size,
         fontWeight = weight,
         fontFamily = look.fontFamily,
-        shadow = look.textShadow,
         textAlign = TextAlign.Center,
     )
 
 private val WhiteTint = ColorFilter.tint(Color.White)
+private val White60 = Color.White.copy(alpha = .6f)
 private val NameMinHeight = 48.dp
 private val NameMinWidth = 104.dp
 private val ItemWidth = 84.dp
@@ -617,6 +734,7 @@ private val ConfirmButtonSize = 96.dp
 private val ConfirmIconSize = 40.dp
 private const val MORE_ICON_PX = 96
 private const val MAX_ROW = 4
+private const val MAX_TEXT_ROW = 3
 private const val MAX_GRID = 6
 private const val CLOSED_SCALE = .94f
 private const val DISABLED_ALPHA = .4f

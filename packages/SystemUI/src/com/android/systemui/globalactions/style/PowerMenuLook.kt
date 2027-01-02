@@ -7,7 +7,6 @@ package com.android.systemui.globalactions.style
 
 import android.content.Context
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.Typeface
 import androidx.compose.ui.unit.Dp
@@ -30,6 +29,8 @@ internal class PowerMenuLook(
     val buttonIconSize: Dp,
     val buttonFill: Color,
     val labelSize: TextUnit,
+    /** Of the names, and of what is less important than they are. */
+    val labelColor: Color,
     val powerOffFill: Color,
     val restartFill: Color,
     val emergencyFill: Color,
@@ -39,9 +40,24 @@ internal class PowerMenuLook(
     val fontFamily: FontFamily?,
     /** Whether the settings of the power button are a link at the bottom. */
     val hasKeySettings: Boolean = false,
-    /** Keeps the texts readable where little dims what is behind them. */
-    val textShadow: Shadow? = null,
+    /** Whether the other actions are texts on a pill, and not round buttons. */
+    val hasTextButtons: Boolean = false,
+    /** Whether the lockdown is at the top, in a circle as wide as the slider. */
+    val hasLockOnTop: Boolean = false,
+    /** Whether a text at the bottom says how to restart a device that hangs. */
+    val hasRestartHint: Boolean = false,
+    /** Between an icon and its name, and between two rows of them. */
+    val labelGap: Dp = 6.dp,
+    val rowGap: Dp = 20.dp,
+    /** The same when there are two rows of two. */
+    val squareRowGap: Dp = rowGap,
 ) {
+    /** What moves in the slider while nobody holds it. */
+    enum class Trail {
+        ARROWS,
+        DOTS,
+    }
+
     class Slider(
         val width: Dp,
         val length: Dp,
@@ -52,19 +68,24 @@ internal class PowerMenuLook(
         val fill: Color,
         /** How much the knob grows under the finger. */
         val heldScale: Float,
-        /** From the slider to the two names, and their size. */
+        /** From the slider to the room for the two names, and their size. */
         val nameGap: Dp,
         val nameSize: TextUnit,
         /** Whether it is up for power off and down for restart, or the other way around. */
         val isPowerOffFirst: Boolean,
-        /** Whether arrows run from the knob to both ends while nobody holds it. */
-        val hasTrail: Boolean = false,
+        val trail: Trail,
+        /** From the place of the knob at an end to the icon there. */
+        val iconShift: Dp = 0.dp,
+        /** The two arrows on the knob, null for an empty one. */
+        val arrowColor: Color? = null,
+        val hasRim: Boolean = false,
+        /** Whether the color of an action comes in from its end, and not everywhere at once. */
+        val isFilledFromEnd: Boolean = false,
     )
 
     companion object {
         private val White = Color.White
         private const val PLAIN_DIM = .88f
-        private const val TEXT_SHADOW_DP = 4f
 
         fun of(context: Context, style: SystemStyle): PowerMenuLook =
             when (style) {
@@ -73,37 +94,42 @@ internal class PowerMenuLook(
                 else -> colorOs(context)
             }
 
-        private fun colorOs(context: Context) =
-            PowerMenuLook(
+        private fun colorOs(context: Context): PowerMenuLook {
+            val isNight = context.resources.configuration.isNightModeActive
+            return PowerMenuLook(
                 slider =
                     Slider(
                         width = 78.dp,
                         length = 300.dp,
                         knobSize = 48.dp,
-                        inset = 15.dp,
+                        inset = 12.dp,
                         iconSize = 24.dp,
                         fill = White.copy(alpha = .2f),
-                        heldScale = 1.06f,
-                        nameGap = 10.dp,
-                        nameSize = 13.sp,
+                        heldScale = 1.14f,
+                        nameGap = 0.dp,
+                        nameSize = 14.sp,
                         isPowerOffFirst = false,
-                        hasTrail = true,
+                        trail = Trail.ARROWS,
+                        iconShift = 3.dp,
+                        isFilledFromEnd = true,
                     ),
                 buttonSize = 46.dp,
                 buttonIconSize = 20.dp,
                 buttonFill = White.copy(alpha = .2f),
-                labelSize = 12.sp,
-                powerOffFill = Color(0xFFE5432F),
-                restartFill = Color(0xFF35A853),
-                emergencyFill = Color(0xFFD6403B),
+                labelSize = 14.sp,
+                labelColor = White.copy(alpha = .5f),
+                powerOffFill = Color(if (isNight) 0xFFEB493D else 0xFFEB3B2F),
+                restartFill = Color(if (isNight) 0xFF24B232 else 0xFF00BD13),
+                emergencyFill = Color(0xFFDF3F3A),
                 blurredDim = .54f,
                 plainDim = PLAIN_DIM,
                 fontFamily = CosFont.family(context),
+                hasLockOnTop = true,
             )
+        }
 
         private fun hyperOs(context: Context): PowerMenuLook {
-            val resources = context.resources
-            val isNight = resources.configuration.isNightModeActive
+            val isNight = context.resources.configuration.isNightModeActive
             return PowerMenuLook(
                 slider =
                     Slider(
@@ -112,27 +138,28 @@ internal class PowerMenuLook(
                         knobSize = 72.dp,
                         inset = 6.dp,
                         iconSize = 28.dp,
-                        fill = White.copy(alpha = .22f),
+                        fill = White.copy(alpha = .35f),
                         heldScale = 1.1f,
-                        nameGap = 14.dp,
+                        nameGap = 0.dp,
                         nameSize = 14.5.sp,
                         isPowerOffFirst = true,
+                        trail = Trail.DOTS,
+                        arrowColor = Color(0xFF4078EF),
+                        hasRim = true,
                     ),
                 buttonSize = 50.dp,
                 buttonIconSize = 22.dp,
-                buttonFill = White.copy(alpha = .16f),
-                labelSize = 12.sp,
+                buttonFill = White.copy(alpha = .1f),
+                labelSize = 15.sp,
+                labelColor = White.copy(alpha = .51f),
                 powerOffFill = Color(if (isNight) 0xFFE52C20 else 0xFFFA311B),
                 restartFill = Color(if (isNight) 0xFF10C550 else 0xFF36D167),
-                emergencyFill = White.copy(alpha = .16f),
+                emergencyFill = White.copy(alpha = .1f),
                 blurredDim = .3f,
                 plainDim = PLAIN_DIM,
                 fontFamily = null,
-                textShadow =
-                    Shadow(
-                        color = Color.Black.copy(alpha = .5f),
-                        blurRadius = TEXT_SHADOW_DP * resources.displayMetrics.density,
-                    ),
+                hasTextButtons = true,
+                hasRestartHint = true,
             )
         }
 
@@ -143,6 +170,7 @@ internal class PowerMenuLook(
                 buttonIconSize = 28.dp,
                 buttonFill = Color(0x3DFCFCFF),
                 labelSize = 18.sp,
+                labelColor = Color(0xFFFAFAFA),
                 powerOffFill = Color(0xFFC93C32),
                 restartFill = Color(0xFF2B8059),
                 emergencyFill = Color(0xFFB95522),
@@ -152,6 +180,9 @@ internal class PowerMenuLook(
                     if (OneUiFont.isUsed(context)) FontFamily(Typeface(OneUiFont.typeface(context, 600)))
                     else null,
                 hasKeySettings = true,
+                labelGap = 1.dp,
+                rowGap = 21.dp,
+                squareRowGap = 30.dp,
             )
     }
 }
