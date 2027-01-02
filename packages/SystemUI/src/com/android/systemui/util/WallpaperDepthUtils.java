@@ -27,6 +27,8 @@ import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.BlendMode;
+import android.graphics.BlendModeColorFilter;
 import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
@@ -75,6 +77,8 @@ public class WallpaperDepthUtils {
     private static final String WALLPAPER_DEPTH_BOTTOM_INSET_KEY = "system:depth_wallpaper_bottom_inset";
     private static final String WALLPAPER_DEPTH_SPATIAL_KEY = "system:depth_wallpaper_spatial_effect";
 
+    private static final String WALLPAPER_DEPTH_AOD_KEY = "system:depth_wallpaper_aod";
+
     private static final int DEFAULT_FADE_CURVE_PERCENT = 50;
     private static final int DEFAULT_BOTTOM_FADE_DP = 100;
     private static final int DEFAULT_BOTTOM_INSET_DP = 180;
@@ -99,6 +103,9 @@ public class WallpaperDepthUtils {
     private int mSubjectWallpaperId;
     private int mSubjectUserId;
     private boolean mDozing;
+    private boolean mAodEnabled;
+    private boolean mAodShowsWallpaper;
+    private float mAodDim;
     private boolean mBouncerShowing;
     private boolean mGlanceableHubShowing;
     private boolean mDynamicBarExpanded;
@@ -223,7 +230,8 @@ public class WallpaperDepthUtils {
                 WALLPAPER_DEPTH_ENABLED_KEY, WALLPAPER_DEPTH_OPACITY_KEY,
                 WALLPAPER_DEPTH_OFFSET_X_KEY, WALLPAPER_DEPTH_OFFSET_Y_KEY,
                 WALLPAPER_DEPTH_BOTTOM_FADE_KEY, WALLPAPER_DEPTH_FADE_CURVE_KEY,
-                WALLPAPER_DEPTH_BOTTOM_INSET_KEY, WALLPAPER_DEPTH_SPATIAL_KEY);
+                WALLPAPER_DEPTH_BOTTOM_INSET_KEY, WALLPAPER_DEPTH_SPATIAL_KEY,
+                WALLPAPER_DEPTH_AOD_KEY);
     }
 
     private int getLockWallpaperId(int userId) {
@@ -320,12 +328,60 @@ public class WallpaperDepthUtils {
             return;
         }
         mDozing = dozing;
-        if (mDozing) {
+        if (mDozing && !isOnAod()) {
             hideDepthWallpaper();
         } else {
             updateDepthWallpaperVisibility();
         }
         updateSpatialEffectActive();
+        if (!mDozing && mAodEnabled) {
+            mLockScreenSubject.post(() -> moveLayers(0f, 0f));
+        }
+    }
+
+    private boolean isOnAod() {
+        return mAodEnabled && mAodShowsWallpaper;
+    }
+
+    /**
+     * Scene container only: whether the always-on display shows the wallpaper now, and how dark the
+     * scrim over the wallpaper is, from 0 to 1. The subject is in front of that scrim and gets as
+     * dark on its own.
+     */
+    public void setAodWallpaper(boolean shown, float dim) {
+        boolean changed = mAodShowsWallpaper != shown;
+        mAodShowsWallpaper = shown;
+        if (mAodDim != dim) {
+            mAodDim = dim;
+            applyAodDim();
+        }
+        if (changed && mDozing) {
+            updateDepthWallpaperVisibility();
+        }
+    }
+
+    /** Moves the subject and the picture behind it together, so they stay one picture. */
+    public void setBurnInOffset(float x, float y) {
+        if (mDozing && isOnAod()) {
+            moveLayers(x, y);
+        }
+    }
+
+    private void moveLayers(float x, float y) {
+        mLockScreenSubject.setTranslationX(x);
+        mLockScreenSubject.setTranslationY(y);
+        mLockScreenBackground.setTranslationX(x);
+        mLockScreenBackground.setTranslationY(y);
+    }
+
+    private void applyAodDim() {
+        Drawable subject = mLockScreenSubject.getBackground();
+        if (subject == null) {
+            return;
+        }
+        float dim = mAodEnabled ? mAodDim : 0f;
+        subject.setColorFilter(dim <= 0f ? null : new BlendModeColorFilter(
+                Color.argb(Math.min(dim, 1f), 0f, 0f, 0f), BlendMode.SRC_ATOP));
     }
 
     public void onBouncerShowingChanged(boolean showing) {
@@ -418,6 +474,12 @@ public class WallpaperDepthUtils {
                     mBottomInsetDp = TunerService.parseInteger(
                             newValue, DEFAULT_BOTTOM_INSET_DP);
                     applyBottomInset();
+                    break;
+
+                case WALLPAPER_DEPTH_AOD_KEY:
+                    mAodEnabled = TunerService.parseIntegerSwitch(newValue, false);
+                    applyAodDim();
+                    updateDepthWallpaperVisibility();
                     break;
 
                 case WALLPAPER_DEPTH_SPATIAL_KEY:
@@ -563,7 +625,7 @@ public class WallpaperDepthUtils {
         return mLockScreenSubject != null
                 && isDWallpaperEnabled()
                 && mWallpaperLoaded
-                && !mDozing
+                && (!mDozing || isOnAod())
                 && !mBouncerShowing
                 && !mGlanceableHubShowing
                 && !mDynamicBarExpanded
@@ -669,7 +731,7 @@ public class WallpaperDepthUtils {
             return;
         }
 
-        boolean active = mSpatialEffectEnabled && canShowDepthWallpaper();
+        boolean active = mSpatialEffectEnabled && !mDozing && canShowDepthWallpaper();
         mSpatialEffectController.setActive(active);
     }
 
@@ -1042,6 +1104,7 @@ public class WallpaperDepthUtils {
             mLockScreenBackground.setBackground(layers.background);
             mLockScreenSubject.setBackground(layers.subject);
             layers.subject.setAlpha(mDWallOpacity);
+            applyAodDim();
             applyBottomFade();
             applyFadeCurve();
             applyBottomInset();
