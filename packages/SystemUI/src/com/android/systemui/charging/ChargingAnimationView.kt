@@ -61,6 +61,13 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
         private const val MAX_MATRIX_CHARS = 30
         private const val MAX_GEO_SHAPES = 25
         private const val MAX_TRAIL_SIZE = 10
+
+        // The styles look as they were designed at the defaults of the three sliders
+        private const val DEFAULT_RIPPLE_OPACITY = 0.6f
+        private const val DEFAULT_GLOW_INTENSITY = 0.8f
+        private const val BEAM_COLUMN_WIDTH = 80f / 3f
+        private const val BEAM_SPAWN_PER_WAVE = 0.05f
+        private const val BLOBS_PER_WAVE = 5f / 3f
     }
 
     private val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -302,6 +309,15 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
         resetPlasmaBlobs()
     }
 
+    private val rippleScale: Float
+        get() = rippleOpacity / DEFAULT_RIPPLE_OPACITY
+
+    private val glowScale: Float
+        get() = glowIntensity / DEFAULT_GLOW_INTENSITY
+
+    private fun scaledAlpha(alpha: Float, scale: Float): Int =
+        (alpha * scale).toInt().coerceIn(0, 255)
+
     private fun getCurrentColor(): Int {
         return when (colorMode) {
             COLOR_MODE_ACCENT -> accentColor
@@ -390,7 +406,9 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
 
     private fun spawnBeamParticle() {
         val particle = acquireBeamParticle() ?: return
-        particle.x = usbPortX + (Random.nextFloat() - 0.5f) * 80f
+        // One column for each wave
+        val column = Random.nextInt(arcCount) - (arcCount - 1) / 2f
+        particle.x = usbPortX + (column + Random.nextFloat() - 0.5f) * BEAM_COLUMN_WIDTH
         particle.y = usbPortY
         particle.velocityY = -4f - Random.nextFloat() * 6f
         particle.size = 6f + Random.nextFloat() * 10f
@@ -422,8 +440,9 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
         val centerX = width / 2f
         val centerY = height / 2f
         
-        for (i in 0 until 5) {
-            val angle = (i.toFloat() / 5f) * PI.toFloat() * 2f
+        val count = (arcCount * BLOBS_PER_WAVE).roundToInt()
+        for (i in 0 until count) {
+            val angle = (i.toFloat() / count) * PI.toFloat() * 2f
             val distance = 100f + Random.nextFloat() * 50f
             
             plasmaBlobs.add(
@@ -434,7 +453,7 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
                     velocityX = (Random.nextFloat() - 0.5f) * 2f,
                     velocityY = (Random.nextFloat() - 0.5f) * 2f,
                     phase = Random.nextFloat() * PI.toFloat() * 2f,
-                    hueOffset = (i.toFloat() / 5f) * 360f,
+                    hueOffset = (i.toFloat() / count) * 360f,
                     active = true
                 )
             )
@@ -711,7 +730,7 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
             addUpdateListener { animator ->
                 beamProgress = animator.animatedValue as Float
                 
-                if (Random.nextFloat() < 0.15f) {
+                if (Random.nextFloat() < BEAM_SPAWN_PER_WAVE * arcCount) {
                     spawnBeamParticle()
                 }
                 
@@ -1109,6 +1128,7 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
             val heightFade = 1f - (heightProgress * 0.5f)
             
             val baseAlpha = (255 * glowIntensity * heightFade).toInt()
+            val rippleAlpha = scaledAlpha(baseAlpha / 2f, rippleScale)
             
             val blobColor = if (colorMode == COLOR_MODE_RAINBOW) {
                 hsvToColor((rainbowHue + blob.hueOffset) % 360f)
@@ -1120,7 +1140,7 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
                 blob.x, blob.y, radius,
                 intArrayOf(
                     blobColor and 0x00FFFFFF or (baseAlpha shl 24),
-                    blobColor and 0x00FFFFFF or ((baseAlpha / 2) shl 24),
+                    blobColor and 0x00FFFFFF or (rippleAlpha shl 24),
                     Color.TRANSPARENT
                 ),
                 floatArrayOf(0f, 0.6f, 1f),
@@ -1138,7 +1158,7 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
         quantumSparks.forEach { spark ->
             for (i in spark.sparkTrail.indices) {
                 val trailFade = (1f - (i.toFloat() / spark.sparkTrail.size))
-                val alpha = (255 * spark.life * trailFade * 0.5f).toInt()
+                val alpha = scaledAlpha(255 * spark.life * trailFade * 0.5f, glowScale)
                 
                 sparkPaint.color = currentColor and 0x00FFFFFF or (alpha shl 24)
                 canvas.drawCircle(
@@ -1149,7 +1169,7 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
                 )
             }
             
-            val alpha = (255 * spark.life * spark.brightness).toInt()
+            val alpha = scaledAlpha(255 * spark.life * spark.brightness, glowScale)
             val glowRadius = spark.size * 2f
             
             val gradient = RadialGradient(
@@ -1184,7 +1204,9 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
             
             for (layer in 0..2) {
                 val layerScale = 1f + (layer * 0.3f)
-                val layerAlpha = (alpha / (layer + 1f)).toInt()
+                // The outer layers are the ripple around the cloud
+                val layerAlpha =
+                    scaledAlpha(alpha / (layer + 1f), if (layer == 0) 1f else rippleScale)
                 
                 val gradient = RadialGradient(
                     cloud.x, cloud.y, expandedRadius * layerScale,
@@ -1217,13 +1239,13 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
             for (i in char.trail.indices) {
                 val trailFade = (1f - (i.toFloat() / char.trail.size))
                 val (tx, ty, brightness) = char.trail[i]
-                val alpha = (255 * char.life * heightFade * trailFade * 0.4f).toInt()
+                val alpha = scaledAlpha(255 * char.life * heightFade * trailFade * 0.4f, glowScale)
                 
                 matrixPaint.color = currentColor and 0x00FFFFFF or (alpha shl 24)
                 canvas.drawText(char.char, tx, ty, matrixPaint)
             }
             
-            val alpha = (255 * char.life * heightFade * char.brightness).toInt()
+            val alpha = scaledAlpha(255 * char.life * heightFade * char.brightness, glowScale)
             
             matrixPaint.setShadowLayer(10f, 0f, 0f, currentColor and 0x00FFFFFF or (alpha shl 24))
             matrixPaint.color = currentColor and 0x00FFFFFF or (alpha shl 24)
@@ -1241,7 +1263,7 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
         geoShapes.forEach { shape ->
             val heightProgress = (usbY - shape.y) / maxHeight
             val heightFade = (1f - heightProgress.coerceIn(0f, 1f))
-            val alpha = (255 * shape.life * heightFade).toInt()
+            val alpha = scaledAlpha(255 * shape.life * heightFade, rippleScale)
             
             canvas.save()
             canvas.translate(shape.x, shape.y)
